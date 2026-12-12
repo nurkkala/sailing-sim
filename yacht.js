@@ -155,12 +155,14 @@ function headsail(group,foot,head,span,lift){
  const clew=vec3()
  const stayAxis=new T.Vector3(0,rise,run).normalize()
  const p=new T.Vector3()
- return (angle,time,loose)=>{
+ // The headsails roll up around their stays as they come down.
+ return (angle,time,loose,furl)=>{
+  sail.visible=rope.visible=furl>.03
   const side=Math.tanh(angle*7)
   for(let i=0;i<clothPos.count;i++){
    const s=sail.geometry.attributes.uv.getX(i),t=sail.geometry.attributes.uv.getY(i)
    let billow=span*.119*side*sin(PI*s)*(1-.8*loose)+loose*.09*sin(s*16+time*16)*s
-   p.set(billow,lift*s,span*s).multiplyScalar(1-t).applyAxisAngle(stayAxis,angle)
+   p.set(billow,lift*s,span*s).multiplyScalar((1-t)*furl).applyAxisAngle(stayAxis,angle)
    p.y+=rise*t;p.z+=run*t
    clothPos.setXYZ(i,p.x,p.y,p.z)
    if(i===22)clew.copy(p).add(group.position)
@@ -180,13 +182,15 @@ const staysail=new T.Group();boat.add(staysail)
 const flyingJib=headsail(jib,-6.99,16.37,5.76,1.12)
 const inner=headsail(staysail,-4.98,12.1,3.16,.5)
 const sheet=rod(boat,ivory,[0,1,2],[0,2,2],.022)
-function rig(t,angles,loose,rudder,heading){
+function rig(t,angles,loose,rudder,heading,hoist){
  compassCard.rotation.y=-heading
  const [angle,outer,stay]=angles
  wheel.rotation.z=-rudder*PI*1.28
  boom.rotation.y=angle+.012*loose[0]*sin(16*t)
  boom.children[1].scale.x=-Math.tanh(angle*9)*(1-loose[0]*.82)
- flyingJib(outer,t,loose[1]);inner(stay,t,loose[2])
+ // The mainsail drops onto the boom.
+ boom.children[1].scale.y=Math.max(.03,hoist[0]);boom.children[1].visible=hoist[0]>.03
+ flyingJib(outer,t,loose[1],hoist[1]);inner(stay,t,loose[2],hoist[2])
  flag.scale.x=-Math.sign(angle)||1
  setRope(sheet,new T.Vector3(sin(angle)*4.7,2.85,cos(angle)*4.7-1.5),new T.Vector3(0,1.25,2.62))
 }

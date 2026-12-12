@@ -128,11 +128,14 @@ export function dinghy(){
   jibsail=surface(jib,24,36,(s,t)=>[.195*sin(PI*s)*(1-t),rise*t+.24*s*(1-t),run*t+1.57*s*(1-t),s,t,.98-.17*s],sailcloth(true))
   jibsheet=sheet(boat,blue)
  }
- const rig=(t,angles,loose,rudder)=>{
+ const rig=(t,angles,loose,rudder,heading,hoist)=>{
   wheel.rotation.y=rudder*35*rad
   const angle=angles[0]+loose[0]*.026*sin(17*t)
   rigGroup.rotation.y=angle
   main.scale.x=Math.tanh(angle*8)*(1-.9*loose[0])
+  // The sloop's main drops onto its boom. The Sunfish lowers yard and sail together onto the boom.
+  const up=Math.max(.05,hoist[0]),lowered=fish?rigGroup:main
+  lowered.scale.y=up;lowered.position.y=tackY*(1-up);main.visible=hoist[0]>.03
   flag.scale.x=-Math.sign(angle)||1
   const sheetZ=fish?clew-.88:clew
   const end=vec(sin(angle)*sheetZ,tackY+(clewY-tackY)*(sheetZ-foot)/(clew-foot),mast+cos(angle)*sheetZ)
@@ -142,6 +145,8 @@ export function dinghy(){
    const a=angles[1]+loose[1]*.04*sin(21*t)
    jib.quaternion.setFromAxisAngle(jibAxis,a)
    jibsail.scale.x=Math.tanh(8*a)*(1-.85*loose[1])
+   // The jib comes down onto the foredeck.
+   jibsail.scale.y=Math.max(.04,hoist[1]);jibsail.visible=hoist[1]>.03
    jibsheet(vec(0,.24,1.57).applyQuaternion(jib.quaternion).add(jib.position),vec(.47*Math.sign(a),.41,.15))
   }
  }

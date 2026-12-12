@@ -189,3 +189,10 @@ nav,footer,.round{z-index:2}
 #keyList{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 4px;color:#d9e8ef}
 #keyList dt{font:600 12px 'Inter Variable',sans-serif;color:#a4eff4;white-space:nowrap}
 #keyList dd{margin:0}
+/* Sails up or down, and the motor */
+.hoist{cursor:pointer;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.hoist:hover{background:#ffffff14}
+.sail.doused b{color:#ffb358}
+.sail.doused button{opacity:.4}
+#motor[aria-pressed=true]{background:#1c5164;border-color:#83d9e1;color:#a4eff4}
+@media(max-width:400px){nav{gap:2px}nav button{width:30px;height:30px}}

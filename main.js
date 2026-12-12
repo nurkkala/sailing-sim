@@ -11,7 +11,7 @@ import '@fontsource-variable/inter'
 import * as T from 'three'
 import {scene,cam,water,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
 import {boat,rig,wheel} from './yacht.js'
-import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock} from 'lucide'
+import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan} from 'lucide'
 const $=id=>document.getElementById(id)
 if(!$("scene").getContext("webgl2",{antialias:true,powerPreference:"high-performance"})){$("loading").textContent="To sail, open in a browser with WebGL 2 and hardware acceleration enabled."}
 const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'})
@@ -27,6 +27,9 @@ let keys={},panel=$('panel'),rudder=0,helm=null,locationId=skylineStart?1:0
 const trims=[38,27,22],angles=[0,0,0],loose=[0,0,0],sailKeys=['ws','rf','tg']
 const power=[0,0,0]
 const ideal=[38,27,22]
+// Each sail is raised or doused on its own. hoist follows as the sail goes up or comes down.
+const raised=[true,true,true],hoist=[1,1,1]
+let motor=false
 const maxTrim=[87,76,67]
 import {Weather,scenarios,getCurrentWeather} from './weather.js'
 import {bearing,degrees,skyAt,ll} from './sky.js'
@@ -102,6 +105,11 @@ function lakeEpoch(){
 function dateNow(){
  return $('clockMode').value==='now'?Date.now():epoch+simTime*1000
 }
+// Beaufort forces by their lower bound in knots, with a typical speed for each.
+const forces=[['Calm',0,0],['Light air',1,2],['Light breeze',4,5],['Gentle breeze',7,9],['Moderate breeze',11,13],['Fresh breeze',17,19],['Strong breeze',22,25],['Near gale',28,31],['Gale',34,37]]
+const beaufort=knots=>forces.findLastIndex(([,low])=>knots>=low)
+forces.forEach(([name],i)=>$('beaufort').add(new Option('Force '+i+' · '+name,i)))
+$('beaufort').onchange=()=>{$('strength').value=forces[$('beaufort').value][2];$('strength').oninput();$('beaufort').blur()}
 for(const el of [$('scenario'),$('wxSetting')]){
  for(const [key,title] of Object.entries({...scenarios,live:'Current weather'}))el.add(new Option(title,key))
  el.onchange=()=>{setWeather(el.value);el.blur()}
@@ -125,7 +133,7 @@ function setWeather(mode){
  abort?.abort();fetching=false;weatherFailed=false
  const live=mode==='live'
  $('wxSetting').value=$('scenario').value=mode
- $('strength').disabled=$('direction').disabled=live
+ $('strength').disabled=$('direction').disabled=$('beaufort').disabled=live
  $('wxNote').textContent=live?'Current estimates from Open-Meteo at your boat. Radar uses IEM NEXRAD. Wind controls are disabled.':'Base wind varies with gusts, squalls and passing rain.'
  if(live){
   savedClock??=$('clockMode').value
@@ -214,6 +222,21 @@ function restart(){
  document.body.classList.remove('cockpit');resize()
  trims.splice(0,3,38,27,22)
  for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
+ raised.fill(true);hoist.fill(1);setMotor(false)
+}
+function setMotor(on){
+ motor=on
+ $('motor').setAttribute('aria-pressed',on)
+ $('motor').title=(on?'Stop':'Start')+' the motor (E)'
+}
+$('motor').onclick=()=>setMotor(!motor)
+function setSail(i,up){
+ if(i<sailsCount)raised[i]=up
+}
+for(const el of document.querySelectorAll('.hoist')){
+ const i=+el.dataset.hoist
+ el.onclick=()=>setSail(i,!raised[i])
+ el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();el.click()}}
 }
 // Stored settings are applied only where a value exists, so the page's own defaults hold on a first visit.
 const stored=loadSettings(),showcase=['shore','skyline'].includes(params.get('view'))
@@ -239,7 +262,7 @@ function saveLog(){
  saveSettings(settings)
  // Showcase views and a sail that has barely begun are not worth resuming.
  if(showcase||leaving||(simTime<5&&!waypoints.length&&!fix))return
- saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix})
+ saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix,raised,motor})
 }
 function resume(log){
  if(!log)return
@@ -248,7 +271,8 @@ function resume(log){
  $('direction').value=starts[locationId][4]
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
  waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
- for(let i=0;i<3;i++)trims[i]=clamp(log.trims[i],4,maxTrim[i])
+ for(let i=0;i<3;i++){trims[i]=clamp(log.trims[i],4,maxTrim[i]);raised[i]=log.raised[i];hoist[i]=+raised[i]}
+ setMotor(log.motor)
  relative=wrap(+$('direction').value-a+180)-180
  for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
  depth=sound(x,z);yaw=initialYaw()
@@ -290,9 +314,9 @@ $('skylineView').onclick=$('skylineSight').onclick=skylineView
 const input=k=>keys[k]?1:0
 function simulate(dt){
  t+=dt
- const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value}
- const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,small,maxTrim},wind,direction:wx.direction,inland,feetWarning,gap,sound,inBounds,docks:shore&&shore.docks}
- let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,notice,relative},controls,env,dt)
+ const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,raised,motor}
+ const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim},wind,direction:wx.direction,inland,feetWarning,gap,sound,inBounds,docks:shore&&shore.docks}
+ let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
  if($('scenario').value!=='live'||wx.observed)wx.advance(dt*s.rate,x,z,+$('direction').value,+$('strength').value)
@@ -301,7 +325,7 @@ function simulate(dt){
  if(controls.auto&&!s.auto)$('auto').checked=false
  x=s.x;z=s.z;a=s.a;speed=s.speed;heel=s.heel;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice;relative=s.relative
  // Save code and the HUD hold these arrays, so they are filled in place.
- for(let i=0;i<3;i++){trims[i]=s.trims[i];angles[i]=s.angles[i];loose[i]=s.loose[i];power[i]=s.power[i];ideal[i]=s.ideal[i]}
+ for(let i=0;i<3;i++){trims[i]=s.trims[i];angles[i]=s.angles[i];loose[i]=s.loose[i];power[i]=s.power[i];ideal[i]=s.ideal[i];hoist[i]=s.hoist[i]}
 }
 function draw(){
  updateSky()
@@ -309,11 +333,14 @@ function draw(){
  const brightness=environment(wx,sky,t,x,z)
  for(const sail of sails)sail.color.setScalar(brightness)
  drawTraffic(traffic.update(simTime),x,z,t)
- if(audio)volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
+ if(audio){
+  volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
+  engine.gain.setTargetAtTime(enabled&&motor?.06:0,audio.currentTime,.3)
+ }
  let h=a*rad,b=view===3?-yaw:h-yaw,roll=(heel+wave*(1.3*sin(1.44*t)+.4*sin(2.3*t)))*rad
  boat.position.set(x,wave*.08*sin(t*1.64+x*.74+z*.54),z)
  boat.rotation.set(wave*.013*sin(1.5*t),-h,roll,'YXZ')
- updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h)
+ updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h,hoist)
  if(sight){
   cam.position.set(x,(small?1.38:3.35)+boat.position.y,z)
   cam.rotation.set(sightAlt*rad,-sightYaw*rad,0,'YXZ')
@@ -346,8 +373,8 @@ function loop(now){
  logbook(now)
  requestAnimationFrame(loop)
 }
-function icon(el,name){$(el).innerHTML='<i data-lucide="'+name+'"></i>';createIcons({icons:{VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock}})}
-for(let [k,v] of Object.entries({sound:'volume-x',camera:'camera',settings:'settings',pause:'pause',expand:'maximize-2'}))icon(k,v)
+function icon(el,name){$(el).innerHTML='<i data-lucide="'+name+'"></i>';createIcons({icons:{VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan}})}
+for(let [k,v] of Object.entries({sound:'volume-x',motor:'fan',camera:'camera',settings:'settings',pause:'pause',expand:'maximize-2'}))icon(k,v)
 T.DefaultLoadingManager.onLoad=()=>{$("loading")?.remove();previous=performance.now();requestAnimationFrame(loop)}
 const dirs=['N','NE','E','SE','S','SW','W','NW']
 function ctx(id){
@@ -708,16 +735,18 @@ function zoomChart(delta,anchor){
 }
 $('plus').onclick=()=>zoomChart(1)
 $('minus').onclick=()=>zoomChart(-1)
-const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[data-key='+tighten+']'),ease:document.querySelector('[data-key='+ease+']'),bar:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.power')}))
+const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[data-key='+tighten+']'),ease:document.querySelector('[data-key='+ease+']'),bar:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.power'),hoist:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.hoist')}))
 function updateUI(){
  $('speed').textContent=speed.toFixed(1)
  $('wind').textContent=wind.toFixed(1)
  for(let i=0;i<sailsCount;i++){
-  $(['trim','jib','stay'][i]).textContent=Math.round(trims[i])+'°'
+  const down=!raised[i]
+  $(['trim','jib','stay'][i]).textContent=down?'Down':Math.round(trims[i])+'°'
   const gauge=gauges[i],level=Math.round(power[i]*25)/25
   // Too far out wants In. Sheeted too hard wants Out. Neither helps in irons.
-  const want=$('auto').checked||abs(relative)<34||abs(trims[i]-ideal[i])<4?0:Math.sign(trims[i]-ideal[i])
+  const want=down||$('auto').checked||abs(relative)<34||abs(trims[i]-ideal[i])<4?0:Math.sign(trims[i]-ideal[i])
   if(gauge.level!==level){gauge.level=level;gauge.bar.style.setProperty('--power',level);gauge.bar.classList.toggle('weak',level<.6)}
+  if(gauge.down!==down){gauge.down=down;gauge.bar.parentElement.classList.toggle('doused',down);gauge.hoist.setAttribute('aria-pressed',!down)}
   if(gauge.want!==want){gauge.want=want;gauge.tighten.classList.toggle('want',want>0);gauge.ease.classList.toggle('want',want<0)}
  }
  $('depth').textContent=depth===null?'—':(depth/.3048).toFixed(1)
@@ -741,14 +770,24 @@ function changeCamera(){
  view=view>=2?0:view+1;document.body.classList.toggle("cockpit",view===1);resize()
  yaw=[initialYaw(),0,.02][view];zoom=view===2?53*vessel.size:vessel.zoom;elev=[vesselId==='sunfish'?.32:.256,small?-.29:-.19,1.07][view]
 }
-let audio,volume,enabled=false
+let audio,volume,engine,enabled=false
 function volumeUpdate(){
- if(audio)volume.gain.setTargetAtTime(enabled&&!panel.open?.32:0,audio.currentTime,.12)
+ if(audio){
+  volume.gain.setTargetAtTime(enabled&&!panel.open?.32:0,audio.currentTime,.12)
+  engine.gain.setTargetAtTime(enabled&&motor&&!panel.open?.06:0,audio.currentTime,.12)
+ }
 }
 $('sound').onclick=()=>{
  if(!audio){
  audio=new AudioContext()
  volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination)
+ // A low two-tone hum while the motor runs.
+ engine=audio.createGain();engine.gain.value=0;engine.connect(audio.destination)
+ for(const [pitch,shape] of [[46,'sawtooth'],[92,'triangle']]){
+  const tone=audio.createOscillator(),muffle=audio.createBiquadFilter()
+  tone.type=shape;tone.frequency.value=pitch;muffle.type='lowpass';muffle.frequency.value=210
+  tone.connect(muffle).connect(engine);tone.start()
+ }
  let buffer=audio.createBuffer(1,audio.sampleRate*6,audio.sampleRate)
  let data=buffer.getChannelData(0)
  for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1
@@ -793,7 +832,10 @@ $('close').onclick=$('resume').onclick=()=>panel.close()
 panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
 for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
 for(let el of document.querySelectorAll('input[type=range]')){
- el.oninput=()=>el.previousElementSibling.textContent=el.value+(el.id==='strength'?' kn':'°')
+ el.oninput=()=>{
+  el.previousElementSibling.textContent=el.value+(el.id==='strength'?' kn':'°')
+  if(el.id==='strength')$('beaufort').value=beaufort(+el.value)
+ }
  el.oninput()
 }
 function press(k,down){
@@ -817,6 +859,8 @@ window.onkeydown=e=>{
  if(k==='m'){if(sight)binoculars(false);show('atlas')}
  if(k==='c'){if(sight)binoculars(false);changeCamera()}
  if(k==='h')document.body.classList.toggle('clean')
+ if(k==='e')setMotor(!motor)
+ if(k.length===1&&'123'.includes(k))setSail(+k-1,!raised[+k-1])
  if(k==='?'){if(sight)binoculars(false);show('guide')}
  press(k,true)
 }

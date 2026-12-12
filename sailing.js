@@ -1,11 +1,13 @@
 // Boat physics with no DOM or globals, so it can be stepped and tested in Node.
-// state: {x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,notice,relative,rate,auto}
+// state: {x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative,rate,auto}
 // power is each sail's share of full drive, 0 to 1. ideal is the trim that gives 1.
-// controls: {rudder,manual:[-1|0|1 per sail],auto,rate}
-// env: {boat:{drive,draft,limit,small,maxTrim},wind,direction,inland,feetWarning,gap,sound,inBounds,docks}
+// hoist runs from 0 for a doused sail to 1 for one fully raised.
+// controls: {rudder,manual:[-1|0|1 per sail],auto,rate,raised:[true|false per sail],motor}
+// env: {boat:{drive,draft,limit,small,maxTrim,motor},wind,direction,inland,feetWarning,gap,sound,inBounds,docks}
+// Sails are raised and the motor is off unless the controls say otherwise.
 const {sin,cos,abs}=Math,rad=Math.PI/180
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
-const copy=s=>({...s,trims:[...s.trims],angles:[...s.angles],loose:[...s.loose],power:[...(s.power||[0,0,0])],ideal:[...(s.ideal||[0,0,0])]})
+const copy=s=>({...s,trims:[...s.trims],angles:[...s.angles],loose:[...s.loose],power:[...(s.power||[0,0,0])],ideal:[...(s.ideal||[0,0,0])],hoist:[...(s.hoist||[1,1,1])]})
 // Rudder, turn and heading, then the passage rate, which the weather needs
 // before the sails are worked out.
 export function steer(state,controls,env,dt){
@@ -25,7 +27,7 @@ export function sail(state,controls,env,dt){
  const angle=abs(relative)
  const reach=clamp((angle-29)*.565,6,85)
  const flow=clamp((angle-31)/21,0,1)
- let drive=0,err=0
+ let drive=0,err=0,canvas=0
  s.notice=''
  for(let i=0;i<boat.drive.length;i++){
   const opt=clamp(reach*[1,.72,.58][i],4,boat.maxTrim[i])
@@ -34,19 +36,27 @@ export function sail(state,controls,env,dt){
   if(manual)auto=false
   s.trims[i]=clamp(s.trims[i]+dt*(auto?(opt-s.trims[i])*2:manual*28),4,boat.maxTrim[i])
   const error=(s.trims[i]-opt)/[38,30,24][i]
-  const power=flow*Math.exp(-error*error)
+  // A sail takes a second and a half to go up or come down, and draws in proportion.
+  const up=!controls.raised||controls.raised[i]?1:0
+  s.hoist[i]=clamp(s.hoist[i]+clamp(up-s.hoist[i],-dt/1.5,dt/1.5),0,1)
+  canvas+=s.hoist[i]
+  const power=flow*Math.exp(-error*error)*s.hoist[i]
   s.power[i]=power;s.ideal[i]=opt
   drive+=power*boat.drive[i]
   s.loose[i]=1-flow*clamp(1.35-error,0,1)
   s.angles[i]+=(-Math.sign(relative)*Math.min(s.trims[i],angle)-s.angles[i])*dt*2.8
-  if(abs(error)>Math.max(.8,err)){
+  if(s.hoist[i]>.5&&abs(error)>Math.max(.8,err)){
    err=abs(error)
    s.notice=['Main','Jib','Staysail'][i]+(error>0?' · Trim in':' · Ease out')
   }
  }
  s.auto=auto
- if(angle<34)s.notice='In irons · Turn away from the wind'
- const target=Math.min(boat.limit,wind*(small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive
+ const motoring=!!(controls.motor&&boat.motor)
+ if(angle<34&&canvas>.5&&!motoring)s.notice='In irons · Turn away from the wind'
+ if(canvas<.5&&!motoring&&s.speed<1)s.notice='Sails down · Raise a sail or start the motor'
+ const sailing=Math.min(boat.limit,wind*(small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive
+ // The motor holds its cruising speed. Sails add to it only once they would go faster.
+ const target=motoring?Math.max(sailing,boat.motor):sailing
  s.speed+=(target-s.speed)*dt*(small?.59:.27)
  s.heel+=(Math.sign(relative)*Math.min(small?25:29,wind*(small?1.31:.95))*sin(angle*rad)*drive-s.heel)*dt
  let distance=s.speed*.51444*dt*rate

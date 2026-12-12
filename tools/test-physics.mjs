@@ -176,4 +176,41 @@ assert.ok(run(start({speed:4}),{...hands,rudder:1},sea(sunfish),1).a>run(start({
  assert.equal(step(start({speed:3}),{...hands,rate:60},sea(sloop,{inland:true}),.02).rate,5)
  assert.equal(step(start({speed:6}),{...hands,rate:600},calm,.02).rate,60)
 }
-console.log('Sailing physics: speed, irons, trim, helm, heel, grounding, docks, chart limit and passage rate passed')
+// Dousing: each sail comes down on its own, takes its drive with it and goes back up.
+{
+ const env=sea(cutter),all=run(start(),hands,env,120)
+ const noJib=run(start(),{...hands,raised:[true,false,true]},env,120)
+ assert.deepEqual(noJib.hoist,[1,0,1])
+ assert.equal(noJib.power[1],0);assert.ok(noJib.power[0]>.99&&noJib.power[2]>.99)
+ assert.ok(noJib.speed<all.speed&&noJib.speed>all.speed*.5,'jib down '+noJib.speed+' of '+all.speed)
+ assert.equal(noJib.notice,'')
+ // Halfway down after three quarters of a second.
+ near(run(start(),{...hands,raised:[false,true,true]},env,.75).hoist[0],.5,.02)
+ // No trim advice for a sail that is down, however badly it is sheeted.
+ assert.equal(run(start({trims:[87,27,22]}),{...hands,auto:false,raised:[false,true,true]},env,5).notice,'')
+ const bare=run(all,{...hands,raised:[false,false,false]},env,60)
+ assert.deepEqual(bare.hoist,[0,0,0]);assert.deepEqual(bare.power,[0,0,0])
+ assert.ok(bare.speed<.01&&Math.abs(bare.heel)<.01)
+ assert.equal(bare.notice,'Sails down · Raise a sail or start the motor')
+ const again=run(bare,hands,env,120)
+ near(again.speed,all.speed,1e-3);assert.deepEqual(again.hoist,[1,1,1])
+}
+// Motor: every boat makes its motoring speed with the sails down, even dead upwind.
+for(const [boat,knots] of [[cutter,6.4],[sloop,4.4],[sunfish,4]]){
+ const powered={...boat,motor:knots},down={...hands,raised:[false,false,false],motor:true}
+ const upwind=run(start({a:270}),down,sea(powered),90)
+ near(upwind.speed,knots,.01);assert.equal(upwind.notice,'');assert.ok(upwind.x<-100)
+ // Sails up head to wind flog without stopping the boat or raising the irons notice.
+ const flogging=run(start({a:270}),{...hands,motor:true},sea(powered),90)
+ near(flogging.speed,knots,.01);assert.equal(flogging.notice,'')
+ // Motorsailing never goes slower than either alone.
+ const reach=run(start(),hands,sea(powered),120),both=run(start(),{...hands,motor:true},sea(powered),120)
+ assert.ok(both.speed>=Math.max(reach.speed,knots)-.01)
+ // Without the switch on, or without an engine fitted, nothing changes.
+ near(run(start(),hands,sea(powered),120).speed,run(start(),hands,sea(boat),120).speed)
+ near(run(start(),{...hands,motor:true},sea(boat),120).speed,reach.speed)
+ // Aground is aground under power too.
+ const stuck=run(start({a:270}),down,sea(powered,{sound:()=>.3}),10)
+ assert.equal(stuck.speed,0);assert.equal(stuck.notice,'Aground · Steer toward deeper water')
+}
+console.log('Sailing physics: speed, irons, trim, helm, heel, grounding, docks, chart limit, passage rate, dousing and motor passed')
