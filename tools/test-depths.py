@@ -3,9 +3,12 @@ from pathlib import Path
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  page=b.new_page()
- source=Path('sounder.js').read_text().replace('export ','').replace("import superior from './depth.json'","const superior="+Path('depth.json').read_text())
- source+=Path('geography.js').read_text().replace('export ','').replace("import coast from './coast.json'","\nconst coast="+Path('coast.json').read_text())
- source="const inland=null,lake={};"+source.replace("import {lake,inland} from './voyage.js'","").replace("import {inland} from './voyage.js'","")
+ source=Path('geography.js').read_text().replace('export ','')
+ source+=Path('sounder.js').read_text().replace('export ','')
+ for line in ("import {lake,inland,coast} from './voyage.js'","import {inland,superior} from './voyage.js'","import {onLand} from './geography.js'"):
+  assert line in source,line
+  source=source.replace(line,'')
+ source="const inland=null,lake={},superior="+Path('depth.json').read_text()+",coast="+Path('coast.json').read_text()+";"+source
  page.add_script_tag(content=source)
  print(page.evaluate('starts.map(([name,x,z])=>[name,gap(x,z),sound(x,z)])'))
  print(page.evaluate('''()=>{

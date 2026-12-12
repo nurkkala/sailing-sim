@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "offline": "npm run build && python package-offline.py",
+    "offline": "vite build --mode offline && python package-offline.py",
     "pages": "vite build --outDir docs"
   },
   "keywords": [],

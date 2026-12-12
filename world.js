@@ -50,7 +50,7 @@ const atmo={
  field:{value:clouds},randomMap:{value:noiseMap},flow:{value:new T.Vector2()},sunVec:{value:vec()},moonVec:{value:vec()},
  light:{value:1},dim:{value:0},cover:{value:0},mist:{value:0},flash:{value:0},starTime:{value:0}
 }
-const sky=tex('sky.jpg')
+const sky=tex('sky.webp')
 sky.mapping=T.EquirectangularReflectionMapping
 const dome=mesh(scene,new T.SphereGeometry(17300,48,32),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:{...atmo,sky:{value:sky}},
@@ -152,8 +152,8 @@ export function water(t,x,z,a,v){
  sea.position.set(cam.position.x,0,cam.position.z)
  u.time.value=t;u.boat.value.set(x,z,a);u.speed.value=Math.min(1,v/(small?5:6))
 }
-let stone=tex('stone.jpg'),rock=new T.MeshLambertMaterial({map:stone,color:new T.Color(2.65,1.94,1.51),side:T.DoubleSide,vertexColors:true})
-let detail=tex('detail.jpg')
+let stone=tex('stone.webp'),rock=new T.MeshLambertMaterial({map:stone,color:new T.Color(2.65,1.94,1.51),side:T.DoubleSide,vertexColors:true})
+let detail=tex('detail.webp')
 rock.onBeforeCompile=shader=>{
  shader.uniforms.detail={value:detail}
  shader.fragmentShader='uniform sampler2D detail;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -166,7 +166,7 @@ rock.onBeforeCompile=shader=>{
  diffuseColor.rgb*=clamp(pow(grit.r*4.8,1.38)*(.32+4.8*layer)*(.57+.52*cracks),.17,2.5);
  `)
 }
-let woods=tex("pine.png"),treeMat=new T.MeshBasicMaterial({map:woods,transparent:false,alphaTest:.37,side:T.DoubleSide,vertexColors:true})
+let woods=tex("pine.webp"),treeMat=new T.MeshBasicMaterial({map:woods,transparent:false,alphaTest:.37,side:T.DoubleSide,vertexColors:true})
 // Lower detail terrain spans the entire chart. Nearby segments get relief and trees.
 let soil=new T.MeshLambertMaterial({map:detail,color:0x648750,side:T.DoubleSide})
 if(shore)addShore(scene,treeMat)

@@ -1,6 +1,5 @@
 import {onLand} from './geography.js'
-import {inland} from './voyage.js'
-import superior from './depth.json'
+import {inland,superior} from './voyage.js'
 const data=inland?.depth||superior
 export const {points,bands}=data
 const {triangles,nodes}=data,grid=new Map()

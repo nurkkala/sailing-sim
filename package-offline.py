@@ -4,7 +4,8 @@ from pathlib import Path
 
 def data(path):
     encoded=base64.b64encode(path.read_bytes()).decode()
-    return 'data:'+mimetypes.guess_type(path)[0]+';base64,'+encoded
+    kind='image/webp' if path.suffix=='.webp' else mimetypes.guess_type(path)[0]
+    return 'data:'+kind+';base64,'+encoded
 
 build=Path('dist')
 assets=build/'assets'
@@ -13,7 +14,7 @@ css=next(assets.glob('*.css')).read_text()
 js=next(assets.glob('*.js')).read_text()
 for font in assets.glob('*.woff2'):
     css=re.sub(r'(?:/?assets/|\./)?'+re.escape(font.name),lambda _:data(font),css)
-images={p.name:data(p) for p in build.glob('*') if p.suffix in ('.jpg','.png')}
+images={p.name:data(p) for p in build.glob('*') if p.suffix in ('.jpg','.png','.webp')}
 notices=(build/'THIRD_PARTY_NOTICES.txt').read_text()
 html=re.sub('<link rel="stylesheet".*?>',lambda _:'<style>'+css+'</style>',html)
 inline='<script>window.sailingAssets='+json.dumps(images)+'</script><script type="module">'+js.replace('</script','<\\/script')+'</script>'

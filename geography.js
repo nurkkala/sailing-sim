@@ -1,5 +1,4 @@
-import {lake,inland} from './voyage.js'
-import coast from './coast.json'
+import {lake,inland,coast} from './voyage.js'
 export const {land,shoals,lights}=inland||coast
 // Local transverse Mercator metres, origin at Devils Island Light. +z points south.
 export const starts=lake.starts||[

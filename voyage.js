@@ -1,4 +1,3 @@
-import lakes from './lakes.json'
 // A launch is encoded in the URL so a chosen lake and vessel can be bookmarked.
 export const waters={
  apostles:{name:'Apostle Islands',region:'Lake Superior',origin:[47.07945,-90.72804],scale:.0206,mini:.092,wind:13,defaultBoat:'cutter'},
@@ -18,7 +17,14 @@ export const fleet={
 }
 export const params=new URLSearchParams(location.search)
 export const lakeId=Object.hasOwn(waters,params.get('lake'))?params.get('lake'):'apostles'
-export const lake=waters[lakeId],inland=lakes[lakeId]
+export const lake=waters[lakeId]
+// Each location's survey data is a separate download, fetched only for the
+// chosen lake. The offline build packs all of it into the single page.
+const fetched=(...files)=>Promise.all(files).then(all=>all.map(file=>file.default))
+const greatLake=lakeId==='apostles'
+export const [coast,superior]=greatLake?await fetched(import('./coast.json'),import('./depth.json')):[]
+const [lakes,scenery]=greatLake?[]:await fetched(import('./lakes.json'),lakeId==='harriet'?import('./harriet.json'):import('./dowling.json'))
+export const inland=lakes?.[lakeId],shore=scenery||null
 export const vesselId=Object.hasOwn(fleet,params.get('boat'))?params.get('boat'):lake.defaultBoat
 export const vessel=fleet[vesselId],small=vesselId!=='cutter'
 export const [lat0,lon0]=inland?.origin||lake.origin
