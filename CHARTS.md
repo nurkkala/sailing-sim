@@ -1,10 +1,23 @@
-# Apostle Islands sailing simulator
+# Sailing Sim · Charts and instruments
 
 Run `npm ci` and `npm run dev` to work locally. Run `npm run offline` with Python 3 and Node 22.12 or later to produce the single-file HTML version. The simulator requires WebGL 2. No chart downloads are needed at runtime.
 
-## Sources
+## Data sources
 
 This is an independent simulation. It is unsuitable for real navigation. The chart display and sounder are derived from static data. They omit hazards and aids, do not receive corrections, and do not account for waves, actual lake level or changing shoals.
+
+### Inland lakes
+
+The [USGS National Hydrography Dataset](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12) supplies the shoreline polygons for Lake Harriet (permanent ID 34131552) and Dowling Lake (permanent ID 111727325), including the small island on Dowling. Each has its own local projection, chart scale, weather coordinates and sky position. Shore vegetation, elevations, buildings and launch positions are illustrative.
+
+* **Lake Harriet, Minneapolis, MN** uses [Minnesota DNR bathymetric contours](https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_dnr/water_lake_bathymetry/MapServer/0) for lake 27001600. Shallow shading extends to 10 ft.
+* **Dowling Lake, Douglas County, WI** uses [Wisconsin DNR lake 2858300](https://apps.dnr.wi.gov/lakes/lakepages/LakeDetail.aspx?wbic=2858300&page=facts). Key contours were traced by hand from the [July 1971 survey](https://apps.dnr.wi.gov/swims/Documents/DownloadDocument?id=29818361) and aligned approximately to the newer shoreline. The shallow northeast shoal and eastern deep basin are represented. Intermediate depths in the broad western basin are modeled. Shallow shading extends to 4 ft.
+
+Depths on both lakes are estimates interpolated from the shoreline and sampled contour lines. Small changes in the mapped shore and actual water levels can substantially affect shallow depths. Inland traffic is limited to small simulated sailboats unless an AIS feed is selected. Expect few or no AIS reports. Passage acceleration is limited to 5× on these lakes.
+
+Run `python tools/lakes.py` to rebuild `lakes.json` with requests, shapely 2.1+, numpy, scipy and pyproj. The script caches the public source geometry in `.lake-cache/`.
+
+### Apostle Islands
 
 [NOAA electronic navigational chart catalog](https://www.charts.noaa.gov/ENCs/ENCProdCat.xml) provides the following 1:45,000 Lake Superior cells. These links point to NOAA's evolving datasets. Editions and update numbers below identify the input to this build.
 
@@ -25,13 +38,13 @@ Extract all six chart archives and place the three TIFFs in a common directory. 
 
 The origin is near Devils Island Light at 47.07945° N, 90.72804° W. Coordinates use a local WGS84 transverse Mercator projection with metre units. One simulation unit equals a metre. North is grid north. The land mesh samples a 210 m interior grid plus the shoreline, using an approximate lake surface of 183.5 m for land relief. Shore faces have a minimum height for rendering. Trees, caves and light structures are illustrative. Long Island is a labeled region of the mainland shoreline.
 
-The sounder reports interpolated water depth in feet relative to chart datum, from SOUNDG, DEPCNT and DEPARE records. The model triangulates spot depths, contour samples and shoreline vertices, then limits the estimate using local charted ranges. Close to charted spot depths, individual readings take priority. A dash means missing coverage. The simulated shoal warning begins at 10 ft. The grounding model uses a nominal 1.37 m draft and a shoreline collision margin. The cutter and its sail forces approximate a cruising yacht. No manufacturer performance data or measured hull lines are implied.
+The sounder reports interpolated water depth in feet relative to chart datum, from SOUNDG, DEPCNT and DEPARE records. The model triangulates spot depths, contour samples and shoreline vertices, then limits the estimate using local charted ranges. Close to charted spot depths, individual readings take priority. A dash means missing coverage. The shoal warning begins at 10 ft on the cutter and 5 ft on the dinghies, or 4 ft on Dowling Lake. The model uses a shoreline margin and nominal drafts of 1.37 m for the cutter, 0.86 m for the sloop and 0.83 m for the Sunfish. The cutter and its sail forces approximate a cruising yacht. No manufacturer performance data or measured hull lines are implied.
 
 The chart opens north up. Zoom in twice to show spot depths in feet. The gold dots represent selected light locations. The lighter water highlights areas with a charted lower depth bound under 5.4 m. The optional passage multiplier speeds up travel in open water, returning to normal near shoals or when steering.
 
 ## Using the instruments
 
-Tap the round chart or press M. The full plotter pauses sailing for planning. Select **Add waypoints**, tap open water for each mark and choose **Done**. Drag a zoomed chart to pan. **Locate** recenters the boat. **Resume sailing** keeps the chart open while sailing. The small chart and waypoint guidance also update at the helm. The cyan line records past positions and the pink line joins planned waypoints. Bearing is true and ETA assumes direct travel at current speed. Marks advance within 40 m. A route can cross land or shoals. It does not steer the boat. Restarting clears the track, route and bearing.
+Tap the round chart or press M. The full plotter pauses sailing for planning. Select **Add waypoints**, tap open water for each mark and choose **Done**. Drag a zoomed chart to pan. **Locate** recenters the boat. **Resume sailing** keeps the chart open while sailing. The small chart and waypoint guidance also update at the helm. The cyan line records past positions and the pink line joins planned waypoints. Bearing is true and ETA assumes direct travel at current speed. Marks advance within 40 m on Lake Superior and 12 m on the inland lakes. A route can cross land or shoals. It does not steer the boat. Restarting clears the track, route and bearing.
 
 Use the binoculars or B, drag to scan and tap the magnification to cycle through 3×, 7× and 12×. **Mark** plots a line from that position along the sighted bearing. The sun and moon buttons aim at the computed positions when above the horizon. The settings panel accepts local Central time or the real clock. Solar and lunar positions and moon phase are approximate. The instrument strip reads air temperature in °F, relative humidity in percent, sea-level pressure in inches of mercury and local time.
 

@@ -1,3 +1,4 @@
+import {inland,lakeId,small,vessel,vesselId} from './voyage.js'
 import {land,lights,segments,distanceTo} from './geography.js'
 import * as T from 'three'
 import {Water} from 'three/addons/objects/Water.js'
@@ -125,6 +126,9 @@ sm.fragmentShader='uniform float rough,gray,daylight;uniform vec3 boat;uniform f
 vec2 d=worldPosition.xz-boat.xy;
 vec2 q=vec2(dot(d,vec2(cos(boat.z),sin(boat.z))),dot(d,vec2(-sin(boat.z),cos(boat.z))));
 float f=noise.x+noise.y;
+// Keep the water plane out of the recessed dinghy cockpit.
+${!small?'':vesselId==='sloop'?'if(abs(q.x)<.50 && q.y>-.60 && q.y<1.56)discard;':'if(abs(q.x)<.36 && q.y>-.12 && q.y<1.15)discard;'}
+q/=${vessel.size.toFixed(3)};
 q.x+=sin(q.y*.7+time)*.12;
 float spray=texture2D(normalSampler,worldPosition.xz*.48+time*.03).g;
 float x=abs(q.x+.25*f),z=q.y+5.;
@@ -144,7 +148,7 @@ albedo=mix(albedo,vec3(.69,.85,.97)*dot(albedo,vec3(.22,.62,.16)),gray*.73);
 vec3 outgoingLight = albedo*(.14+.86*daylight);`)
 export function water(t,x,z,a,v){
  sea.position.set(cam.position.x,0,cam.position.z)
- u.time.value=t;u.boat.value.set(x,z,a);u.speed.value=Math.min(1,v/6)
+ u.time.value=t;u.boat.value.set(x,z,a);u.speed.value=Math.min(1,v/(small?5:6))
 }
 let stone=tex('stone.jpg'),rock=new T.MeshLambertMaterial({map:stone,color:new T.Color(2.65,1.94,1.51),side:T.DoubleSide,vertexColors:true})
 let detail=tex('detail.jpg')
@@ -171,7 +175,7 @@ for(const {verts,faces,edge} of land){
  surface(scene,edge.length,1,(s,t,i)=>{
   const [x,z,h]=edge[i%edge.length]
   return [x,t?h:-3,z,i*.4,t,t?.8:.22]
- },rock)
+ },inland?soil:rock)
 }
 const near=new Map(),rocks=new T.MeshLambertMaterial({map:stone,color:0xaf9890})
 function landscape(segment){
@@ -186,16 +190,18 @@ function landscape(segment){
   let d=s*len+distance,top=h+(H-h)*s+.34*sin((x+dx*s)*.37+(z+dz*s)*.29)
   let y=-2+(top+2)*t,arch=Math.max(0,sin(d*.132+1.35*sin(d*.067)+.43*sin(d*.34))-.24)
   let cave=caveCoast?Math.min(1,Math.max(0,(arch*9-y*y/6)*.51)):0
-  let off=(1-t**12)*(1.35+.23*sin(y*3.1+.65*sin(d*.13))+.44*sin(y*1.3)+.36*sin(d*.76)+rand()*.48+1.55*cave)
+  let off=(inland?.34:1)*(1-t**12)*(1.35+.23*sin(y*3.1+.65*sin(d*.13))+.44*sin(y*1.3)+.36*sin(d*.76)+rand()*.48+1.55*cave)
   return [x+dx*s+nx*off,y,z+dz*s+nz*off,d/10,y/5,.97*(1-cave*.99)*(.7+rand()*.45)*(y<.8?.34:y<1.6?.72:1)]
- },rock)
+ },inland?soil:rock)
  let vertices=[],uv=[],colors=[],idx=[]
  const cuts=[0,382,690,1060,1460,1774]
  for(let j=0;j<len*.84;j++){
   let s=rand(),dist=rand()**1.5*66+1
-  let X=x+dx*s-nx*dist,Z=z+dz*s-nz*dist,Y=h+(H-h)*s-2.1
+  let X=x+dx*s-nx*dist,Z=z+dz*s-nz*dist,Y=h+(H-h)*s-(inland?.72:2.1)
+  if(inland&&name==='Island'&&dist>6)continue
+  if(lakeId==='harriet'&&Math.hypot(X+321,Z+586)<42)continue
   if(lights.some(([a,b])=>Math.hypot(a-X,b-Z)<25 || (name==="Devils" && Z<10 && Math.abs(X+1.22*Z)<31)))continue
-  let size=(8+rand()*13)*(name==='Long'?.53:1),kind=Math.floor(rand()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=.19+rand()*.59
+  let size=(inland?9+rand()*17:8+rand()*13)*(name==='Long'?.53:1),kind=Math.floor(rand()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=.19+rand()*.59
   let angle=Math.atan2(dz,dx)+rand()-.5
   for(let m=0;m<2;m++){
    let b=vertices.length/3
@@ -212,7 +218,7 @@ function landscape(segment){
  g.setIndex(idx);mesh(group,g,treeMat)
  let debris=[]
  for(let j=0;j<len*.22;j++){
-  let s=rand(),r=rand()*4,b=rand()**3*2.1+.32
+  let s=rand(),r=rand()*(inland?.6:4),b=(rand()**3*2.1+.32)*(inland?.18:1)
   debris.push(new T.DodecahedronGeometry(b,0).scale(1.4,.53,1).rotateY(rand()*PI).translate(x+dx*s+nx*r,-.1,z+dz*s+nz*r))
  }
  mesh(group,mergeGeometries(debris),rocks)
@@ -230,7 +236,7 @@ export function updateLand(x,z){
   }
  }
 }
-const tower=new T.Group();scene.add(tower);tower.position.set(0,10,0)
+const tower=new T.Group();if(!inland)scene.add(tower);tower.position.set(0,10,0)
 let white=0xfbf3df,red=0x9e2616,dark=0x15232c
 cyl(tower,white,0,9,0,1.7,21,3.2)
 cyl(tower,dark,0,19,0,2.7,.5,2)
@@ -324,7 +330,7 @@ export function environment(wx,sky,t,x,z){
  treeMat.color.setScalar(bright)
  u.sunDirection.value.copy(atmo.sunVec.value)
  u.sunColor.value.setScalar(sun.intensity*.45)
- u.rough.value=Math.min(3.4,wx.waves/.32)
+ u.rough.value=Math.min(small?.88:3.4,wx.waves/(inland?.65:.32))
  u.gray.value=Math.min(1,dark+.65*(1-day))
  u.daylight.value=Math.max(.08,gloom)
  const speed=wx.wind*.5144,angle=wx.direction*rad
@@ -339,4 +345,62 @@ export function environment(wx,sky,t,x,z){
  for(const axis of ['x','y','z'])rain.travel.value[axis]%=34
  rain.alpha.value=(wx.snow?.95:.28+.4*wet)*(.4+.6*day)
  return bright
+}
+
+// Inland parkland and cabins are illustrative. Shoreline vertices are surveyed.
+if(inland){
+ const trunks=[],crowns=[]
+ const park=lakeId==='harriet'
+ for(const {x,z,len,dx,dz,name} of segments){
+  if(name==='Island')continue
+  for(let i=0;i<len/(park?6:14);i++){
+   const s=rng(),offset=5+rng()*32
+   const X=x+s*dx+offset*dz/len,Z=z+s*dz-offset*dx/len
+   if(park&&Math.hypot(X+321,Z+586)<41)continue
+   const height=5+rng()*12
+   trunks.push([X,height*.27,Z,.29,height*.54,.29])
+   for(let j=0;j<3;j++){
+    let r=height*(.2+.11*rng())
+    crowns.push([X+(rng()-.5)*6,height*(.63+rng()*.39),Z+(rng()-.5)*6,r,r*1.26,r])
+   }
+  }
+ }
+ for(const [items,geometry,color] of [[trunks,new T.CylinderGeometry(.6,1,1,6),0x60462e],[crowns,new T.IcosahedronGeometry(1,1),0xffffff]]){
+  const trees=new T.InstancedMesh(geometry,new T.MeshLambertMaterial({color}),items.length)
+  items.forEach(([x,y,z,w,h,d],i)=>{
+   const matrix=new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z)
+   trees.setMatrixAt(i,matrix)
+   if(items===crowns)trees.setColorAt(i,new T.Color().setHSL(.21+rng()*.08,.34+rng()*.28,.12+.15*rng()))
+  })
+  scene.add(trees)
+ }
+ if(park){
+  const pavilion=new T.Group()
+  scene.add(pavilion);pavilion.position.set(-323,1,-586);pavilion.rotation.y=1
+  // Lake Harriet's lakeside bandshell, with a central spire and two wings.
+  box(pavilion,0xa6bfd0,0,4,0,29,8,12)
+  box(pavilion,0x142935,0,3.8,6.1,16,7.5,.4)
+  for(const x of [-12,0,12]){
+   const size=x?4.6:10,base=x?7:10
+   cyl(pavilion,0xb4c6c9,x,base*.5,0,size*.88,base)
+   mesh(pavilion,new T.ConeGeometry(size,base*1.21,8),0x335576,x,base*1.6,0)
+   cyl(pavilion,0xede1b0,x,base*2.24,0,.09,3)
+   for(let j=0;j<8;j++)cyl(pavilion,0xfff5dc,x+size*.93*sin(j*PI/4),base*.48,size*.93*cos(j*PI/4),.23,base)
+  }
+  box(pavilion,0xb79573,0,.25,20,2.4,.5,39)
+  box(pavilion,0xe4d2af,0,.25,38,19,.5,2.4)
+ }else{
+  for(const {x,z,dx,dz,len,name} of segments){
+   if(name==='Island'||len<20||rng()>.52)continue
+   const cabin=new T.Group()
+   cabin.position.set(x+dx*.5+dz/len*13,1,z+dz*.5-dx/len*13)
+   cabin.rotation.y=Math.atan2(-dz,dx)
+   scene.add(cabin)
+   box(cabin,rng()<.5?0xb47549:0xeadbc0,0,2.3,0,10,4.6,7)
+   for(let sign of [-1,1]){
+    box(cabin,0x483d39,0,5.42,sign*2,11,.25,4.6).rotation.x=sign*.46
+    box(cabin,0x203d4f,sign*2.3,2.6,3.55,2.6,1.7,.12)
+   }
+  }
+ }
 }

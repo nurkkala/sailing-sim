@@ -1,7 +1,8 @@
+import {lake,inland} from './voyage.js'
 import coast from './coast.json'
-export const {land,shoals,lights}=coast
+export const {land,shoals,lights}=inland||coast
 // Local transverse Mercator metres, origin at Devils Island Light. +z points south.
-export const starts=[
+export const starts=lake.starts||[
  ['Devils Island • sea caves',240,-178,271,7],
  ['Raspberry Island Light',-6150,12210,330,66],
  ['Sand Island Light',-15740,8160,260,356],
@@ -10,7 +11,7 @@ export const starts=[
  ['Bayfield • East Channel',-5840,29960,42,138],
  ['Outer Island Light',23780,-70,260,356]
 ]
-export const bounds=[-28300,-1620,30500,42900]
+export const bounds=lake.bounds||[-28300,-1620,30500,42900]
 const buckets=new Map()
 export const segments=[]
 for(const island of land){
@@ -33,6 +34,8 @@ for(const island of land){
   }
  })
  island.outline.closePath()
+ // Surrounding land has a lake-shaped hole. The USGS water ring winds clockwise.
+ if(island.surround)island.outline.rect(70000,-70000,-140000,140000)
 }
 export function distanceTo({x,z,dx,dz,len},X,Z){
  const t=Math.max(0,Math.min(1,((X-x)*dx+(Z-z)*dz)/(len*len)))

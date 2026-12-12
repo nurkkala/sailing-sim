@@ -1,4 +1,6 @@
-import data from './depth.json'
+import {inland} from './voyage.js'
+import superior from './depth.json'
+const data=inland?.depth||superior
 export const {points,bands}=data
 const {triangles,nodes}=data,grid=new Map()
 const bin=(x,z)=>Math.floor(x/400)+1000*Math.floor(z/400)
@@ -59,6 +61,7 @@ function sample(x,z){
   let u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/det,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/det
   if(u< -1e-7||v< -1e-7||u+v>1.0000001)continue
   let depth=u*a+v*b+(1-u-v)*c
+  if(inland)return depth
   let bounded=Math.max(9.1,depth)
   for(const band of bucket[1]){
    if(ctx.isPointInPath(band.path,x,z,'evenodd')){bounded=Math.max(band[0],Math.min(band[1],depth));break}

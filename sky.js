@@ -1,23 +1,24 @@
 // Low precision geocentric solar/lunar ephemerides, equatorial to local horizon.
 // Time is UTC. Bearings clockwise from north. Local grid correction < 0.4°.
+import {lat0,lon0} from './voyage.js'
 const {PI,sin,cos,asin,atan2,acos}=Math, r=PI/180
 export const degrees=x=>(x%360+360)%360
 export const bearing=x=>String(Math.round(degrees(x))%360).padStart(3,'0')+'°'
 export function ll(x,z){
- const lat=47.07945-z/111172
+ const lat=lat0-z/111172
  const lon=x/(111508*cos(lat*r))
- return [lat-lon*lon*r*sin(lat*r)*cos(lat*r)/2,-90.72804+lon]
+ return [lat-lon*lon*r*sin(lat*r)*cos(lat*r)/2,lon0+lon]
 }
 export function grid(lat,lon){
- const dl=(lon+90.72804)*r
- return [dl*6389550*cos(lat*r),-(lat-47.07945)*111172-dl*dl*3194775*sin(lat*r)*cos(lat*r)]
+ const dl=(lon-lon0)*r
+ return [dl*6389550*cos(lat*r),-(lat-lat0)*111172-dl*dl*3194775*sin(lat*r)*cos(lat*r)]
 }
 export function skyAt(timestamp,x,z){
  const [lat,lon]=ll(x,z),phi=lat*r
  const d=timestamp/86400000-10957.5
  const sidereal=(280.46061837+360.98564736629*d+lon)*r
  const eps=r*(23.4393-.0000003563*d)
- const gridAngle=(lon+90.72804)*sin(phi)
+ const gridAngle=(lon-lon0)*sin(phi)
  function position(l,b,moon=false){
   const ra=atan2(sin(l)*cos(eps)-Math.tan(b)*sin(eps),cos(l))
   const dec=asin(sin(b)*cos(eps)+cos(b)*sin(eps)*sin(l))

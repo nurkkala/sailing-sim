@@ -119,3 +119,13 @@ body.sighting>:is(footer,header,#dial,#map,#weatherUI,nav,#compass,#navLeg,#stat
  #atlas .plot-tools button{font-size:11px;padding:7px 5px}
  #trafficLabel{font-size:11px}
 }
+header{cursor:pointer}
+header .down{font:500 .66em sans-serif;vertical-align:middle;color:#c3f4ff}
+header small{letter-spacing:1.7px}
+.launch{padding:12px 15px 15px;background:#19384d;border:1px solid #93d6ee42;border-radius:14px}
+.launch label{margin:0 0 12px;font-size:12px;color:#add8e7}
+#prefs .launch select{padding:8px;color:white;background:#0d2639;font-size:14px}
+.launch p{margin:6px 0;font-size:12px}
+#launch{background:#a4eff4;color:#052131;font-weight:650;margin-top:10px}
+@media(max-width:740px){header small{font-size:8px;letter-spacing:1px}header{font-size:18px}.launch{padding:10px}#prefs .launch select{font-size:13px}}
+@media(max-width:372px){header svg{display:none}}

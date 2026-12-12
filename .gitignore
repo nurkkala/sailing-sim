@@ -4,3 +4,4 @@ Apostle-Islands.html
 .env*
 .DS_Store
 __pycache__/
+.lake-cache/

@@ -1,6 +1,10 @@
 import * as T from 'three'
 import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,rng} from './world.js'
-export const boat=new T.Group(), boom=new T.Group(), jib=new T.Group()
+import {small} from './voyage.js'
+import {dinghy} from './dinghy.js'
+export const {boat,rig,wheel}=small?dinghy():cutter()
+function cutter(){
+const boat=new T.Group(), boom=new T.Group(), jib=new T.Group()
 scene.add(boat);boat.add(boom,jib)
 const navy=0x102b48,ivory=0xf8edd0,black=0x151e28,silver=0xa8b6c0,teak=0xa66439
 const metal=new T.MeshPhongMaterial({color:0xa2a6ae,specular:0xffffff,shininess:19})
@@ -87,7 +91,7 @@ surface(boat,22,5,(s,t)=>[(s-.5)*2.4,2.33-.23*(s*2-1)**4-.18*(1-t)**3,.64+t*.98]
 surface(boat,16,4,(s,t)=>[(s-.5)*2.4,1.74+t*(.41-.23*(s*2-1)**4),.43+t*.21],new T.MeshPhongMaterial({color:0x89bac9,transparent:true,opacity:.28,side:T.DoubleSide}))
 for(const v of [-1,-.37,.37,1])rod(boat,navy,[v*1.2,1.74,.43],[v*1.2,2.15-.23*v**4,.64],.025)
 // Wheel, king spoke and compass pedestal rotate independently of hull heel.
-export const wheel=new T.Group()
+const wheel=new T.Group()
 boat.add(wheel);wheel.position.set(0,1.93,3.68)
 cyl(boat,ivory,0,1.56,3.39,.135,1.1,.175)
 cyl(boat,black,0,2.13,3.39,.18,.19)
@@ -176,7 +180,7 @@ const staysail=new T.Group();boat.add(staysail)
 const flyingJib=headsail(jib,-6.99,16.37,5.76,1.12)
 const inner=headsail(staysail,-4.98,12.1,3.16,.5)
 const sheet=rod(boat,ivory,[0,1,2],[0,2,2],.022)
-export function rig(t,angles,loose,rudder,heading){
+function rig(t,angles,loose,rudder,heading){
  compassCard.rotation.y=-heading
  const [angle,outer,stay]=angles
  wheel.rotation.z=-rudder*PI*1.28
@@ -185,4 +189,7 @@ export function rig(t,angles,loose,rudder,heading){
  flyingJib(outer,t,loose[1]);inner(stay,t,loose[2])
  flag.scale.x=-Math.sign(angle)||1
  setRope(sheet,new T.Vector3(sin(angle)*4.7,2.85,cos(angle)*4.7-1.5),new T.Vector3(0,1.25,2.62))
+}
+
+return {boat,rig,wheel}
 }

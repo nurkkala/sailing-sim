@@ -1,8 +1,16 @@
-# Sailing Sim · Apostle Islands
+# Sailing Sim
 
 [**Launch the sailing simulator**](https://nurkkala.github.io/sailing-sim/)
 
-Sail an Island Packet–style cutter through the Apostle Islands on Lake Superior. Trim the main, jib and staysail separately, steer from the cockpit or an outside view, and plot a course on a NOAA-based chart.
+Choose any boat on any of three lakes. Tap the lake name or settings gear, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Bookmark the resulting URL to return to the same combination.
+
+| Quick start | Rig and controls |
+| --- | --- |
+| [Apostle Islands, Lake Superior](https://nurkkala.github.io/sailing-sim/) | Island Packet 38 cutter with a wheel, main, jib and staysail |
+| [Lake Harriet, Minneapolis](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop) | 12-foot training sloop with a tiller, main and jib |
+| [Dowling Lake, Douglas County, Wisconsin](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sunfish) | Sunfish with a tiller and a single lateen sail |
+
+Drag a tiller to the left to turn the bow right. Drag right to turn left. You can use the tiller in cockpit view or the one on the round dial. The Port and Stbd buttons always indicate where the bow will turn. Release to center. Use the minus and plus buttons to trim and ease each sail independently.
 
 **For simulation only.** Do not use this app for navigation. [Read about the controls, datasets and limitations](CHARTS.md).
 

@@ -1,7 +1,7 @@
 {
   "name": "sailing-sim",
   "version": "1.0.0",
-  "description": "A browser-based sailing simulator for the Apostle Islands on Lake Superior",
+  "description": "Sail the Apostle Islands, Lake Harriet and Dowling Lake in a cutter, training sloop or Sunfish",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

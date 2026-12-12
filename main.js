@@ -1,4 +1,5 @@
-import {starts,land,shoals,lights,gap,inBounds} from './geography.js'
+import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
+import {starts,land,shoals,lights,gap,inBounds,bounds} from './geography.js'
 import {sound,points} from './sounder.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
@@ -23,6 +24,45 @@ import {bearing,degrees,skyAt,ll} from './sky.js'
 import {Traffic,drawTraffic} from './traffic.js'
 import {radar,toggleRadar,resetTargets} from './radar.js'
 const traffic=new Traffic()
+const sailsCount=vessel.drive.length
+document.title=lake.name+' · '+vessel.name+' · Sailing Sim'
+$('lakeTitle').textContent=lake.name
+$('vesselTitle').textContent=vessel.name
+$('pauseName').textContent=lake.name+' · '+vessel.name
+$('boatName').textContent=vessel.name
+if(inland){
+ $('chartNote').textContent=lake.note
+ $('sounder').title=lake.note
+}
+if(small){
+ $('steerHelp').textContent='Drag the tiller on the boat or on the round dial. Push left to turn the bow right. Release to center. Port and Stbd (A and D) turn the bow in the named direction. Use − and + or W/S for the mainsail.'+(sailsCount>1?' R/F trims and eases the jib.':'')
+ $('dial').title='Drag tiller opposite the desired turn'
+ $('dial').setAttribute('aria-label',$('dial').title)
+ $('stay').closest('.control').hidden=true
+ $('jib').closest('.control').hidden=sailsCount<2
+}
+for(const [id,place] of Object.entries(waters))$('water').add(new Option(place.name+' · '+place.region,id))
+for(const [id,boat] of Object.entries(fleet))$('vessel').add(new Option(boat.name,id))
+let choseBoat=false
+function updateLaunch(){
+ $('boatInfo').textContent=fleet[$('vessel').value].description
+}
+$('water').onchange=()=>{
+ if(!choseBoat)$('vessel').value=waters[$('water').value].defaultBoat
+ updateLaunch()
+}
+$('vessel').onchange=()=>{choseBoat=true;updateLaunch()}
+$('launch').onclick=()=>{
+ const url=new URL(location.href)
+ url.search=new URLSearchParams({lake:$('water').value,boat:$('vessel').value})
+ if($('scenario').value!=='showers')url.searchParams.set('weather',$('scenario').value)
+ if(traffic.mode!=='sim')url.searchParams.set('traffic',traffic.mode)
+ if(url.href===location.href)location.reload()
+ else location.assign(url.href)
+}
+$('direction').value=starts[0][4]
+$('strength').value=lake.wind
+
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
 let waypoints=[],track=[],chartTransform,plotting=false,underway=false,plotWarningUntil=0
@@ -138,12 +178,17 @@ function restart(){
  x=east;z=south;a=heading
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
- t=turn=rudder=0;helm=null;speed=6.3;heel=10;wind=+$('strength').value
+ t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
  relative=wrap(+$('direction').value-a+180)-180
- view=0;yaw=.535;elev=.256;zoom=33.8;notice='';depth=sound(x,z)
+ view=0;yaw=.535;elev=.256;zoom=vessel.zoom;notice='';depth=sound(x,z)
  document.body.classList.remove('cockpit');resize()
  trims.splice(0,3,38,27,22)
- for(let i=0;i<3;i++)angles[i]=-Math.sign(relative)*trims[i]
+ for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
+}
+if(Array.from($('scenario').options).some(o=>o.value===params.get('weather')))$('scenario').value=params.get('weather')
+if(['hub','public'].includes(params.get('traffic'))){
+ $('traffic').value=params.get('traffic')
+ setTraffic($('traffic').value)
 }
 restart()
 const input=k=>keys[k]?1:0
@@ -151,9 +196,9 @@ function simulate(dt){
  t+=dt
  let targetRudder=helm?helm.value:input('d')-input('a')
  rudder+=(targetRudder-rudder)*dt*8
- turn+=(rudder*(6+speed*1.4)-turn)*dt*3
+ turn+=(rudder*(small?10+speed*4.3:6+speed*1.4)-turn)*dt*(small?5:3)
  a=wrap(a+turn*dt)
- const rate=abs(rudder)>.02||gap(x,z)<55||(depth!==null&&depth<3)?1:+$('rate').value
+ const rate=abs(rudder)>.02||gap(x,z)<55||(depth!==null&&depth<feetWarning*.3048)?1:Math.min(inland?5:60,+$('rate').value)
  simTime+=dt*rate
  if($('scenario').value!=='live'||wx.observed)wx.advance(dt*rate,x,z,+$('direction').value,+$('strength').value)
  wind=wx.wind
@@ -163,14 +208,14 @@ function simulate(dt){
  const flow=clamp((angle-31)/21,0,1)
  let drive=0,err=0
  notice=''
- for(let i=0;i<3;i++){
+ for(let i=0;i<sailsCount;i++){
   const opt=clamp(reach*[1,.72,.58][i],4,maxTrim[i])
   const manual=input(sailKeys[i][1])-input(sailKeys[i][0])
   if(manual)$('auto').checked=false
   trims[i]=clamp(trims[i]+dt*($('auto').checked?(opt-trims[i])*2:manual*28),4,maxTrim[i])
   const error=(trims[i]-opt)/[38,30,24][i]
   const power=flow*Math.exp(-error*error)
-  drive+=power*[.51,.32,.17][i]
+  drive+=power*vessel.drive[i]
   loose[i]=1-flow*clamp(1.35-error,0,1)
   angles[i]+=(-Math.sign(relative)*Math.min(trims[i],angle)-angles[i])*dt*2.8
   if(abs(error)>Math.max(.8,err)){
@@ -179,23 +224,23 @@ function simulate(dt){
   }
  }
  if(angle<34)notice='In irons · Turn away from the wind'
- const target=Math.min(8.3,wind*.51)*(.72+.28*sin((angle-26)*1.26*rad))*drive
- speed+=(target-speed)*dt*.27
- heel+=(Math.sign(relative)*Math.min(29,wind*.95)*sin(angle*rad)*drive-heel)*dt
+ const target=Math.min(vessel.limit,wind*(small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive
+ speed+=(target-speed)*dt*(small?.59:.27)
+ heel+=(Math.sign(relative)*Math.min(small?25:29,wind*(small?1.31:.95))*sin(angle*rad)*drive-heel)*dt
  let distance=speed*.51444*dt*rate
  const X=x+sin(a*rad)*distance,Z=z-cos(a*rad)*distance
  const next=gap(X,Z),current=gap(x,z)
  const below=sound(X,Z)
  if(next<40&&next<current)notice='Close to shore · Turn away'
- if(below!==null&&below<3.048)notice='Shoal water · Under 10 ft'
+ if(below!==null&&below<feetWarning*.3048)notice='Shoal water · Under '+feetWarning+' ft'
  if(!inBounds(X,Z)){notice='Chart limit · Turn back';speed=0}
- else if((next<10&&next<current)||(below!==null&&below<1.37&&depth!==null&&below<depth)){
+ else if((next<(small?3.6:10)&&next<current)||(below!==null&&below<vessel.draft&&depth!==null&&below<depth)){
   speed=0;notice='Aground · Steer toward deeper water'
  }else{x=X;z=Z;depth=below}
 }
 function draw(){
  updateSky()
- let wave=Math.min(3.4,wx.waves/.32)
+ let wave=Math.min(small?.88:3.4,wx.waves/(inland?.65:.32))
  const brightness=environment(wx,sky,t,x,z)
  for(const sail of sails)sail.color.setScalar(brightness)
  drawTraffic(traffic.update(simTime),x,z,t)
@@ -205,15 +250,15 @@ function draw(){
  boat.rotation.set(wave*.013*sin(1.5*t),-h,roll,'YXZ')
  updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h)
  if(sight){
-  cam.position.set(x,3.35+boat.position.y,z)
+  cam.position.set(x,(small?1.38:3.35)+boat.position.y,z)
   cam.rotation.set(sightAlt*rad,-sightYaw*rad,0,'YXZ')
  }else if(view===1){
- cam.position.copy(boat.localToWorld(new T.Vector3(0,2.82,5.73)))
+ cam.position.copy(boat.localToWorld(new T.Vector3(...vessel.eye)))
  cam.quaternion.copy(boat.quaternion);cam.rotateY(yaw);cam.rotateX(elev)
  }else{
- cam.position.set(x-sin(b)*zoom*cos(elev),zoom*sin(elev)+.13*sin(t*.8),z+cos(b)*zoom*cos(elev))
- let offset=view===2?0:1.35
- cam.lookAt(x-offset*cos(b),view===2?1:6.38,z-offset*sin(b))
+ cam.position.set(x-sin(b)*zoom*cos(elev),zoom*sin(elev)+.13*vessel.size*sin(t*.8),z+cos(b)*zoom*cos(elev))
+ let offset=view===2?0:1.35*vessel.size
+ cam.lookAt(x-offset*cos(b),view===2?vessel.size:vessel.focus,z-offset*sin(b))
  }
  water(t,x,z,h,speed);soar(t)
  renderer.render(scene,cam)
@@ -281,10 +326,18 @@ function compass(){
  g.beginPath();g.moveTo(0,-63);g.quadraticCurveTo(39,-22,24,54);g.quadraticCurveTo(0,62,-24,54);g.quadraticCurveTo(-39,-22,0,-63);g.fillStyle='#f8fbff';g.fill()
  path(g,[[0,-45],[0,35]],'#20415a',3)
  g.save();g.rotate(-angles[0]*rad);path(g,[[0,-5],[0,46]],'#81deed',6);g.restore()
+ if(small){
+  // The forward end of a tiller moves opposite the bow.
+  g.translate(0,58);g.rotate(-rudder*35*rad)
+  g.lineCap='round';path(g,[[0,22],[0,-91]],'#182435',17)
+  path(g,[[0,20],[0,-91]],'#f8b969',10)
+  path(g,[[0,-62],[0,-91]],'#a44c20',11)
+ }else{
  // A rotating helm ring with a bright king spoke.
  g.rotate(rudder*PI*1.28)
  g.beginPath();g.arc(0,0,83,0,2*PI);g.strokeStyle='#e5eff3b0';g.lineWidth=5;g.stroke()
  for(let i=0;i<8;i++){path(g,[[0,-67],[0,-97]],i?'#d9e7ee':'#ffbb57',i?5:9);g.rotate(PI/4)}
+ }
  $('dial').setAttribute('aria-valuenow',Math.round(35*rudder))
 }
 function legSummary(){
@@ -297,7 +350,7 @@ function legSummary(){
 function navigation(){
  let [u,v]=track.at(-1)
  if(Math.hypot(u-x,v-z)>15){track.push([x,z]);if(track.length>6000)track.shift()}
- if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<40)waypoints.shift()
+ if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40))waypoints.shift()
  $('navLeg').hidden=!waypoints.length
  $('navLeg').textContent=legSummary()
 }
@@ -355,7 +408,7 @@ $('chart').onpointerup=e=>{
  if(abs(e.clientX-r.x-r.width/2)>600*px||abs(e.clientY-r.y-r.height/2)>500*px)return
  const u=cx+(e.clientX-r.x-r.width/2)/(sc*px),v=cz+(e.clientY-r.y-r.height/2)/(sc*px)
  const context=document.createElement('canvas').getContext('2d')
- if(!inBounds(u,v)||land.some(island=>context.isPointInPath(island.outline,u,v))||gap(u,v)<10){
+ if(!inBounds(u,v)||land.some(island=>context.isPointInPath(island.outline,u,v))||gap(u,v)<(small?4:10)){
   plotWarningUntil=performance.now()+1800;$('leg').textContent='Choose open water within the chart.';return
  }
  plotWarningUntil=0;waypoints.push([u,v,(waypoints.at(-1)?.[2]||0)+1])
@@ -368,18 +421,18 @@ const plotted=shoals.map(rings=>{
  return p
 })
 function chart(big=false){
- const g=ctx(big?'chart':'mini'),sc=big?.0206*2**zoomLevel:.092
+ const g=ctx(big?'chart':'mini'),sc=big?lake.scale*2**zoomLevel:lake.mini
  let w=g.canvas.width,h=g.canvas.height
  const phone=big&&innerWidth<700
  let cx=x,cz=z
- if(big&&zoomLevel===0){cx=850;cz=20550}
- if(big&&zoomLevel===1){cx=clamp(x,-15000,17000);cz=clamp(z,8900,31800)}
+ if(big&&zoomLevel===0){cx=inland?0:850;cz=inland?0:20550}
+ if(big&&!inland&&zoomLevel===1){cx=clamp(x,-15000,17000);cz=clamp(z,8900,31800)}
  if(big&&zoomLevel){cx+=panX;cz+=panZ}
  const X=p=>(p-cx)*sc,Z=p=>(p-cz)*sc
  g.fillStyle='#164662';g.fillRect(-w/2,-h/2,w,h)
  g.save();g.scale(sc,sc);g.translate(-cx,-cz)
- let step=sc>.08?1852:9260
- for(let p=-37040;p<54000;p+=step){
+ let step=inland?100:sc>.08?1852:9260
+ for(let p=inland?-2000:-37040;p<(inland?2100:54000);p+=step){
   path(g,[[-40000,p],[40000,p]],'#9be7ff2b',1/sc)
   path(g,[[p,-40000],[p,54000]],'#9be7ff2b',1/sc)
  }
@@ -428,11 +481,11 @@ function chart(big=false){
  path(g,[[0,-23],[15,17],[0,10],[-15,17]],'white',4,'#ff913e');g.restore()
  g.font='bold 28px Inter Variable';g.fillStyle='#fff';g.fillText('N',big?553:0,-h/2+35)
  if(big){
-  const n=zoomLevel<2?5:1,dx=n*1852*sc
+  const n=inland?[250,100,50,25,10][zoomLevel]:zoomLevel<2?5:1,dx=n*(inland?1:1852)*sc
   g.fillStyle='#092332d9';g.fillRect(-585,421,dx+46,65)
   path(g,[[-562,461],[-562,470],[-562+dx,470],[-562+dx,461]],'white',3)
-  g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+' NM',-562+dx/2,445)
-  $('position').textContent='Lake Superior · '+(zoomLevel>=2?'Soundings in feet':'North up')
+  g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+(inland?' m':' NM'),-562+dx/2,445)
+  $('position').textContent=(inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in feet':'North up')
   $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=4
  }
 }
@@ -459,9 +512,9 @@ $('chart').onpointermove=e=>{
  if(!mapDrag.moved&&Math.hypot(e.clientX-mapDrag.x,e.clientY-mapDrag.y)<5)return
  mapDrag.moved=true
  if(!zoomLevel)return
- const sc=.0206*2**zoomLevel*Math.min(e.currentTarget.clientWidth/1200,e.currentTarget.clientHeight/1000)
- panX=clamp(panX+(mapDrag.x-e.clientX)/sc,-28300-x,30500-x)
- panZ=clamp(panZ+(mapDrag.y-e.clientY)/sc,-1620-z,42900-z)
+ const sc=lake.scale*2**zoomLevel*Math.min(e.currentTarget.clientWidth/1200,e.currentTarget.clientHeight/1000)
+ panX=clamp(panX+(mapDrag.x-e.clientX)/sc,bounds[0]-x,bounds[2]-x)
+ panZ=clamp(panZ+(mapDrag.y-e.clientY)/sc,bounds[1]-z,bounds[3]-z)
  mapDrag={x:e.clientX,y:e.clientY,moved:true}
  chart(true)
 }
@@ -469,16 +522,16 @@ $('chart').onlostpointercapture=()=>mapDrag=null
 function updateUI(){
  $('speed').textContent=speed.toFixed(1)
  $('wind').textContent=wind.toFixed(1)
- for(let i=0;i<3;i++)$(['trim','jib','stay'][i]).textContent=Math.round(trims[i])+'°'
+ for(let i=0;i<sailsCount;i++)$(['trim','jib','stay'][i]).textContent=Math.round(trims[i])+'°'
  $('depth').textContent=depth===null?'—':(depth/.3048).toFixed(1)
- $('sounder').classList.toggle('shallow',depth!==null&&depth<3.048)
+ $('sounder').classList.toggle('shallow',depth!==null&&depth<feetWarning*.3048)
  $('heel').textContent=Math.round(abs(heel))+'°'
  $('status').textContent=notice
  compass();chart();instruments();navigation()
 }
 function changeCamera(){
  view=(view+1)%3;document.body.classList.toggle("cockpit",view===1);resize()
- yaw=[.535,0,.02][view];zoom=view===2?53:33.8;elev=[.256,-.19,1.07][view]
+ yaw=[.535,0,.02][view];zoom=view===2?53*vessel.size:vessel.zoom;elev=[.256,small?-.29:-.19,1.07][view]
 }
 let audio,volume,enabled=false
 function volumeUpdate(){
@@ -506,17 +559,24 @@ function show(id){
  if(panel.open){panel.close();return}
  resetInput();toggleRadar(false)
  for(let k of ['break','prefs','atlas'])$(k).hidden=k!==id
+ if(id==='prefs'){
+  choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
+ }
  if(id==='atlas'){
   plotting=false;panX=panZ=plotWarningUntil=0
   underway=false;$('underway').textContent='Resume sailing';$('underway').setAttribute('aria-pressed','false')
   chart(true)
  }
- panel.showModal();volumeUpdate()
+ panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
 panel.onclose=()=>{volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')
+const brand=document.querySelector('header')
+brand.onclick=$('settings').onclick
+brand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();brand.click()}}
+if(inland)for(const o of Array.from($('rate').options))if(+o.value>5)o.remove()
 $('map').onclick=()=>show('atlas')
 $('close').onclick=$('resume').onclick=()=>panel.close()
 panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
@@ -527,6 +587,7 @@ for(let el of document.querySelectorAll('input[type=range]')){
 }
 function press(k,down){
  if(k.length!==1||!'adwsrftg'.includes(k))return
+ if(down&&((sailsCount<3&&'tg'.includes(k))||(sailsCount<2&&'rf'.includes(k))))return
  keys[k]=down
  if(down&&'wsrftg'.includes(k))$('auto').checked=false
  document.querySelector('[data-key="'+k+'"]')?.classList.toggle('down',down)
@@ -562,10 +623,17 @@ for(let el of document.querySelectorAll('[data-key]')){
 }
 const canvas=$('scene')
 let drag=null
-function wheelAtScreen(){
+function helmAtScreen(pointer){
  const project=p=>{
   p.applyMatrix4(wheel.matrixWorld).project(cam)
   return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2,p.z]
+ }
+ if(small){
+  const [x,y,z]=project(new T.Vector3(0,.041,-1.23))
+  const [u,v]=project(new T.Vector3(0,.01,-.27))
+  const dx=u-x,dy=v-y
+  const f=clamp(((pointer.clientX-x)*dx+(pointer.clientY-y)*dy)/(dx*dx+dy*dy||1),0,1)
+  return [x+f*dx,y+f*dy,z>1||z< -1?0:20]
  }
  const [x,y,z]=project(new T.Vector3()),[u,v]=project(new T.Vector3(.61,0,0))
  return [x,y,z>1||z< -1?0:Math.hypot(u-x,v-y)]
@@ -573,18 +641,18 @@ function wheelAtScreen(){
 function startDrag(e){
  const dial=e.currentTarget===$('dial')
  const bounds=$('dial').getBoundingClientRect()
- let [cx,cy,r]=dial?[bounds.x+bounds.width/2,bounds.y+bounds.height/2,bounds.width/2]:wheelAtScreen()
+ let [cx,cy,r]=dial?[bounds.x+bounds.width/2,bounds.y+bounds.height/2,bounds.width/2]:helmAtScreen(e)
  const dx=e.clientX-cx,dy=e.clientY-cy
  e.currentTarget.setPointerCapture(e.pointerId)
  if(dial||(!sight&&r>0&&Math.hypot(dx,dy)<Math.max(18,r*1.24))){
-  helm={id:e.pointerId,cx,cy,r,angle:Math.atan2(dy,dx),value:rudder,horizontal:Math.hypot(dx,dy)<r*.45,start:e.clientX}
+  helm={id:e.pointerId,cx,cy,r,angle:Math.atan2(dy,dx),value:rudder,initial:rudder,horizontal:small||Math.hypot(dx,dy)<r*.45,start:e.clientX}
  }else drag={id:e.pointerId,x:e.clientX,y:e.clientY}
 }
 function move(e){
  if(helm?.id===e.pointerId){
   const h=helm,angle=Math.atan2(e.clientY-h.cy,e.clientX-h.cx)
   const delta=angle-h.angle
-  h.value=clamp(h.horizontal?(e.clientX-h.start)/Math.max(42,h.r):h.value+Math.atan2(sin(delta),cos(delta))/(1.28*PI),-1,1)
+  h.value=clamp(h.horizontal?h.initial+(small?-1:1)*(e.clientX-h.start)/Math.max(42,h.r):h.value+Math.atan2(sin(delta),cos(delta))/(1.28*PI),-1,1)
   h.angle=angle
  }else if(drag?.id===e.pointerId){
   if(sight){
@@ -605,5 +673,5 @@ for(const el of [canvas,$('dial')]){
   if(drag?.id===e.pointerId)drag=null
  }
 }
-canvas.onwheel=e=>{if(view!==1)zoom=clamp(zoom+e.deltaY*.02,14,78)}
+canvas.onwheel=e=>{if(view!==1)zoom=clamp(zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
 canvas.ondblclick=()=>{if(sight)return;view=2;changeCamera()}

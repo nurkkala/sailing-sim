@@ -1,3 +1,4 @@
+import {lake,inland,lat0,lon0} from './voyage.js'
 import routes from './routes.json'
 import {degrees,grid} from './sky.js'
 import {scene,box,cyl,surface,mesh,rad} from './world.js'
@@ -13,7 +14,7 @@ function track([x,z,a,b,angle,phase],index){
   if(i)length+=hypot(X-points[i-1].x,Z-points[i-1].z)
   points.push({x:X,z:Z,length})
  }
- const sail=index%3!==1,speed=(sail?4:10)+(index*17%32)/10
+ const sail=!!inland||index%3!==1,speed=inland?2.4+index*.6:(sail?4:10)+(index*17%32)/10
  return time=>{
   let d=(time*speed*.514444)%length
   let i=1
@@ -22,7 +23,7 @@ function track([x,z,a,b,angle,phase],index){
   return {id:'S'+(index+1),sail,name:(sail?'Sailboat ':'Motorboat ')+(index+1),x:A.x*(1-f)+B.x*f,z:A.z*(1-f)+B.z*f,course:degrees(Math.atan2(B.x-A.x,A.z-B.z)/rad),speed}
  }
 }
-const simulated=routes.map(track)
+const simulated=(lake.routes||routes).map(track)
 function model(sail){
  const ship=new T.Group()
  surface(ship,24,8,(u,v)=>[1.63*Math.sin(u*2.65)**.73*cos(Math.PI*v),1.05-.99*sin(Math.PI*v),u*11-5.5],0x1c3856)
@@ -52,7 +53,8 @@ export function drawTraffic(ships,x,z,time){
   let obj=shown.get(v.id)
   if(!obj){
    obj=models[+v.sail].clone()
-   if(v.length)obj.scale.setScalar(Math.min(9,Math.max(.55,v.length/11)))
+   if(inland&&v.id.startsWith("S"))obj.scale.setScalar(.4)
+   else if(v.length)obj.scale.setScalar(Math.min(9,Math.max(.55,v.length/11)))
    scene.add(obj);shown.set(v.id,obj)
   }
   obj.position.set(v.x,.09*sin(time*1.5+v.x),v.z)
@@ -61,7 +63,8 @@ export function drawTraffic(ships,x,z,time){
  for(const [id,o] of shown)if(!ids.has(id)){scene.remove(o);shown.delete(id)}
 }
 const arc='https://services8.arcgis.com/eQokUDmReWyB8og0/ArcGIS/rest/services/Current_Ship_Position/FeatureServer/1/query?'
-const query=new URLSearchParams({f:'json',where:'1=1',geometry:'-91.8,46.2,-89.6,47.7',geometryType:'esriGeometryEnvelope',spatialRel:'esriSpatialRelIntersects',inSR:4326,returnGeometry:'false',outFields:'AIS_MMSI,AIS_TIMESTAMP,AIS_LATITUDE,AIS_LONGITUDE,AIS_COURSE,AIS_SPEED,AIS_NAME,AIS_TYPE,AIS_A,AIS_B'})
+const area=inland?[lon0-.011,lat0-.008,lon0+.011,lat0+.008]:[-91.8,46.2,-89.6,47.7]
+const query=new URLSearchParams({f:'json',where:'1=1',geometry:area.join(','),geometryType:'esriGeometryEnvelope',spatialRel:'esriSpatialRelIntersects',inSR:4326,returnGeometry:'false',outFields:'AIS_MMSI,AIS_TIMESTAMP,AIS_LATITUDE,AIS_LONGITUDE,AIS_COURSE,AIS_SPEED,AIS_NAME,AIS_TYPE,AIS_A,AIS_B'})
 export function reports(data){
  const hub=Array.isArray(data)
  if(hub?data[0]?.ERROR:!Array.isArray(data.features))throw Error('Invalid AIS response')
@@ -74,7 +77,7 @@ export function reports(data){
   if(typeof timestamp==='string')timestamp=Date.parse(timestamp.replace(' ','T').replace(/Z?$/,'Z'))
   else if(timestamp<1e11)timestamp*=1000
   if(!id||!Number.isFinite(timestamp)||timestamp>Date.now()+60000||timestamp<Date.now()-900000||timestamp<=result.get(id)?.timestamp)continue
-  if(!(lat>46.2&&lat<47.7&&lon>-91.8&&lon< -89.6))continue
+  if(!(lat>area[1]&&lat<area[3]&&lon>area[0]&&lon<area[2]))continue
   const [x,z]=grid(lat,lon)
   const rawCourse=hub?a.COG:a.AIS_COURSE,rawSpeed=hub?a.SOG:a.AIS_SPEED
   const course=Number.isFinite(rawCourse)&&rawCourse<360?rawCourse:null
