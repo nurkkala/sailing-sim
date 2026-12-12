@@ -1,11 +1,13 @@
 // Local metres, east and south, from the same origin as the chart and sounder.
 // Geometry and attribution are documented in CHARTS.md and the lake-specific scripts in tools/.
 import * as T from 'three'
-import {lakeId,lake,shore} from './voyage.js'
+import {lakeId,lake,inland,shore} from './voyage.js'
 export {shore}
 const {sin,cos,hypot,PI}=Math
 const city=lakeId==='harriet'
 const extent=city?1100:800
+// A named place belongs to the nearest footprint, so regenerated scenery keeps it.
+const footprint=([x,z])=>shore.buildings.reduce((p,q)=>hypot(q[0]-x,q[1]-z)<hypot(p[0]-x,p[1]-z)?q:p)
 const trails=new Path2D()
 function line(path,points){
  path.moveTo(...points[0])
@@ -128,13 +130,18 @@ export function addShore(scene,woods){
  function part(list,color,x,y,z,w,h,d,yaw=0,pitch=0){
   list.push([color,x,y,z,w,h,d,yaw,pitch])
  }
- for(const [x,z,y,w,d,a,tone] of shore.buildings){
+ const looks=new Map()
+ for(const place of lake.places||[])if(place.look)looks.set(footprint(place.at),place.look)
+ const water=inland.land.find(area=>area.surround).edge
+ for(const building of shore.buildings){
+  const [x,z,y,w,d,a,tone]=building,look=looks.get(building)
   const width=w*.97,depth=d*.97,large=w*d>79
   const wall=large?3.2+(random()<(city?.8:.22)?2.2:0):2.65
   const ridge=Math.min(3.6,depth*(.19+.10*random())),pitch=Math.atan2(ridge,depth/2)
-  const roof=[0x454342,0x873b2d,0x24483e,0xa2a5a2][tone]
-  const color=[0x8c5735,0xab7950,0x743d30,0x52695b,0xc7ba9f,0xdcc8a4,0x72858a][Math.floor(random()*7)]
-  const trim=random()>.35?cream:0x54351d
+  // The random draws still happen for a named place, so its neighbours keep their finish.
+  const roof=look?.roof??[0x454342,0x873b2d,0x24483e,0xa2a5a2][tone]
+  const paint=[0x8c5735,0xab7950,0x743d30,0x52695b,0xc7ba9f,0xdcc8a4,0x72858a][Math.floor(random()*7)],color=look?.wall??paint
+  const shade=random()>.35?cream:0x54351d,trim=look?.trim??shade
   const at=(color,u,v,l,b,h,e,tilt=0,list=boxes)=>part(list,color,x+cos(a)*u+sin(a)*l,y+v,z-sin(a)*u+cos(a)*l,b,h,e,a,tilt)
   at(0x645e53,0,-1.45,0,width,3,depth)
   at(color,0,wall/2,0,width,wall,depth)
@@ -149,9 +156,24 @@ export function addShore(scene,woods){
     at(glass,side*(width/2+.06),1.7,j*depth*.245,.07,1.16,1.13)
    }
   }
+  if(look?.lakeWindows){
+   // Tall panes along whichever long wall looks toward the nearest shore, and a door on the other.
+   const [p,q]=water.reduce((m,k)=>hypot(k[0]-x,k[1]-z)<hypot(m[0]-x,m[1]-z)?k:m)
+   const front=Math.sign(sin(a)*(p-x)+cos(a)*(q-z))||1,face=front*depth/2
+   const n=Math.max(3,Math.round(width/4.6)),b=width/n*.8,h=Math.min(wall-.75,3.4),v=.42+h/2
+   for(let i=0;i<n;i++){
+    const u=width*((i+.5)/n-.5)
+    at(trim,u,v,face+front*.04,b+.26,h+.26,.13)
+    at(0x3c6477,u,v,face+front*.12,b,h,.06)
+    at(trim,u,v,face+front*.16,.07,h,.04)
+    at(trim,u,v+h*.22,face+front*.16,b,.07,.04)
+   }
+   at(trim,-width*.3,1.14,-face-front*.04,1.28,2.39,.13)
+   at(0x2c1c12,-width*.3,1.14,-face-front*.12,1.08,2.23,.06)
+  }
   if(large){
    const n=Math.min(5,Math.max(3,Math.floor(width/2.6)))
-   for(let row=0;row<(wall>4?2:1);row++)for(let i=0;i<n;i++){
+   for(let row=0;row<(look?.lakeWindows?0:wall>4?2:1);row++)for(let i=0;i<n;i++){
     const u=width*((i+.5)/n-.5),door=!row&&i===Math.floor(n/2)
     const v=door?1.14:1.69+row*2.1,h=door?2.23:1.44,b=door?1.08:Math.min(2.25,width/n*.73)
     at(trim,u,v,depth/2+.04,b+.2,h+.16,.13)
@@ -245,8 +267,7 @@ export function plotShore(g,scale,big,phone){
   })
   g.font='600 '+(phone?26:18)/scale+'px Inter Variable'
   for(const {name,at:[x,z],side} of lake.places||[]){
-   // The nearest footprint keeps its name when the scenery data is regenerated.
-   const [u,v,,w,d,a]=shore.buildings.reduce((p,q)=>hypot(q[0]-x,q[1]-z)<hypot(p[0]-x,p[1]-z)?q:p)
+   const [u,v,,w,d,a]=footprint([x,z])
    g.save();g.transform(cos(a),-sin(a),sin(a),cos(a),u,v)
    g.fillStyle='#e0702f';g.fillRect(-w/2,-d/2,w,d);g.lineWidth=1.6/scale;g.strokeRect(-w/2,-d/2,w,d);g.restore()
    // The whole-lake view has no room for names. Closer in, each label sits
