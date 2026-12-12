@@ -1,5 +1,7 @@
 # Sailing Sim · Apostle Islands
 
+[**Launch the sailing simulator**](https://nurkkala.github.io/sailing-sim/)
+
 Sail an Island Packet–style cutter through the Apostle Islands on Lake Superior. Trim the main, jib and staysail separately, steer from the cockpit or an outside view, and plot a course on a NOAA-based chart.
 
 **For simulation only.** Do not use this app for navigation. [Read about the controls, datasets and limitations](CHARTS.md).
@@ -16,7 +18,16 @@ The simulator starts with simulated weather and vessels. Current weather and AIS
 
 Use Node.js 22.12 or newer. Run `npm ci` and `npm run dev` for local development.
 
-The checked-in `docs/` folder is the static site. In GitHub **Settings → Pages**, select **Deploy from a branch**, choose **main** and **/docs**, and save. Run `npm run pages` after changing the source and commit the updated `docs/` directory with the changes.
+GitHub Pages serves the root of the `gh-pages` branch. The source and a copy of the built site live on `main`. After changing the source, run `npm run pages`, test the build and commit the updated `docs/` directory along with the source. Push `main` first.
+
+To publish the committed build from `main`, run the following in a POSIX shell. The publishing commit contains exactly the files from `docs/` and preserves the previous Pages history.
+
+```sh
+git fetch origin gh-pages &&
+site=$(git rev-parse main:docs) &&
+release=$(git commit-tree "$site" -p origin/gh-pages -m "Publish $(git rev-parse --short main)") &&
+git push origin "$release:refs/heads/gh-pages"
+```
 
 Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together.
 
