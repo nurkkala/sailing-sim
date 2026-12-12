@@ -1,8 +1,9 @@
+import {searchSites,nearestSite,approach,drawStreets,drawAddresses,drawPin,showBeacon} from './destinations.js'
 import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
 import {bindChartInput} from './chart-input.js'
-import {starts,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
+import {starts,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
@@ -77,6 +78,8 @@ $('strength').value=lake.wind
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
 let zoomLevel=0,panX=0,panZ=0
+const maxZoom=inland?4:8
+let selectedSite=null,passage=[],mapped=true,moving=false,movePoint=null,moveIndex=-1
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 let savedClock
 const clockFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'America/Chicago'})
@@ -194,7 +197,7 @@ function initialYaw(){
 function restart(){
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
- panX=panZ=0
+ selectedSite=null;passage=[];panX=panZ=zoomLevel=0
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
@@ -306,6 +309,7 @@ function draw(){
  water(t,x,z,h,speed);soar(t)
  renderer.render(scene,cam)
  updateUI()
+ showBeacon(selectedSite,waypoints[0],cam,x,z,sky.gridAngle)
 }
 const sails=new Set()
 boat.traverse(o=>{if(o.material?.isMeshBasicMaterial&&o.material.map)sails.add(o.material)})
@@ -401,10 +405,11 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
  const screen=([u,v])=>[X(u),Z(v)]
  if(big){
   chartTransform={sc,cx,cz}
+  if(selectedSite&&!moving&&((waypoints.length&&plannedFrom!==waypoints.at(-1))||(!waypoints.length&&Math.hypot(plannedFrom[0]-x,plannedFrom[1]-z)>(inland?10:80))))updatePassage()
   const count=waypoints.length
   const status=count?count+(count===1?' waypoint':' waypoints'):'Tap water to add a waypoint'
   if($('routeCount').textContent!==status)$('routeCount').textContent=status
-  $('sailRoute').hidden=!count
+  $('sailRoute').hidden=!count||moving
   if(performance.now()>plotWarningUntil){
    const info=count?legSummary():''
    if($('leg').textContent!==info)$('leg').textContent=info
@@ -427,6 +432,11 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
   g.save();g.translate(u,w);g.rotate((v.course||0)*rad)
   path(g,[[0,-10],[-7,7],[7,7]],'#092939',2,'white');g.restore()
  }
+ if(big&&passage.length&&!moving){
+  g.setLineDash([16,11])
+  path(g,[screen(waypoints.at(-1)||[x,z]),...passage.map(screen)],'#ffcd68',6)
+  g.setLineDash([])
+ }
  if(!waypoints.length)return
  path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
  for(const [u,v,n] of waypoints){
@@ -448,6 +458,162 @@ $('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
 $('resetRoute').onclick=()=>{plotWarningUntil=0;waypoints=[];chart(true)}
 $('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
 const plotter=$('chart')
+// Address selection previews a suggested approach. Nothing changes the route
+// or the boat position until the corresponding action is pressed.
+function centerMap(u,v,level){
+ zoomLevel=level
+ const wide=!inland&&level===1
+ panX=u-(wide?clamp(x,-15000,17000):x)
+ panZ=v-(wide?clamp(z,8900,31800):z)
+ chart(true)
+}
+function focusSite(){
+ const {x:u,z:v}=selectedSite
+ const [a,b]=passage.at(-1)||[u,v]
+ let level=maxZoom
+ while(level>2&&Math.max(Math.abs(u-a),Math.abs(v-b))*lake.scale*2**level>650)level--
+ centerMap((u+a)/2,(v+b)/2,level)
+}
+function search(){
+ const q=$('address').value.trim(),list=$('matches')
+ list.replaceChildren()
+ const matches=searchSites(q)
+ list.hidden=!q
+ if(!matches.length)list.textContent='No shoreline match on this chart. Try a house number or street.'
+ for(const site of matches.slice(0,30)){
+  const opt=document.createElement('button')
+  opt.type='button'
+  const title=document.createElement('b'),place=document.createElement('span')
+  title.textContent=site.title;place.textContent=site.locality
+  opt.append(title,place)
+  opt.onclick=()=>selectSite(site)
+  list.append(opt)
+ }
+ if(matches.length>30)list.append('Type more of the street or house number to narrow the list.')
+}
+$('address').oninput=search
+$('address').onfocus=search
+$('addressSearch').onsubmit=e=>{
+ e.preventDefault();search()
+ if(!$('address').value.trim()){
+  $('matches').hidden=false;$('matches').textContent='Enter a street or house number near '+lake.name+'.'
+ }else if($('matches').childElementCount===1)$('matches').firstElementChild.click()
+ else $('address').blur()
+}
+panel.addEventListener('pointerdown',e=>{
+ if(!$('addressSearch').contains(e.target))$('matches').hidden=true
+})
+function selectSite(site){
+ selectedSite=site
+ $('matches').hidden=true;$('address').value='';$('address').blur()
+ setAim(false);setDetails(true)
+ $('placeName').textContent=site.title
+ $('placeCard').hidden=false
+ updatePassage()
+ focusSite()
+ panel.scrollTop=0
+}
+let plannedFrom=null
+function updatePassage(){
+ const start=waypoints.at(-1)||[x,z]
+ plannedFrom=start
+ passage=approach(selectedSite,start)
+ const end=passage.at(-1)
+ let message='No suitable approach found. Try a different starting point.'
+ if(end){
+  const dist=Math.round(Math.hypot(end[0]-selectedSite.x,end[1]-selectedSite.z))
+  const already=Math.hypot(start[0]-end[0],start[1]-end[1])<(inland?12:40)
+  if(already){
+   message=waypoints.length?'Approach already in route':'At the approach point'
+   passage=[]
+  }else{
+   message=dist+' m from pin · '+passage.length+(passage.length===1?' waypoint':' waypoints')
+  }
+ }
+ $('placeInfo').textContent=selectedSite.locality+' · '+message
+ $('addPassage').textContent=waypoints.length?'Append route':'Add route'
+ $('addPassage').disabled=!passage.length
+}
+$('addPassage').onclick=()=>{
+ updatePassage()
+ if(!passage.length)return
+ let number=waypoints.at(-1)?.[2]||0
+ for(const [u,v] of passage)waypoints.push([u,v,++number])
+ plotWarningUntil=0;updatePassage()
+ zoomLevel=panX=panZ=0;chart(true)
+}
+$('focusSite').onclick=focusSite
+$('unpin').onclick=()=>{
+ selectedSite=null;passage=[];$('placeCard').hidden=true;chart(true)
+}
+function setDetails(on){
+ mapped=on;$('detailsMap').setAttribute('aria-pressed',String(on))
+}
+$('detailsMap').onclick=()=>{setDetails(!mapped);chart(true)}
+$('lookAt').onclick=$('beacon').onclick=()=>{
+ if(selectedSite)lookToward(selectedSite.x,selectedSite.z,selectedSite.y+4)
+}
+$('nextMark').onclick=()=>{if(waypoints.length)lookToward(waypoints[0][0],waypoints[0][1],0)}
+function lookToward(u,v,height){
+ if(panel.open)panel.close()
+ const az=Math.atan2(u-x,z-v)
+ if(sight){
+  sightYaw=degrees(az/rad)
+  sightAlt=Math.atan2(height,Math.hypot(u-x,v-z))/rad
+ }else{
+  yaw=(view===3?0:a*rad)-az
+  elev=view===1?.02:view===3?.7:.21
+ }
+}
+function setMove(on){
+ moving=on;movePoint=null;moveIndex=-1
+ $('moveControls').hidden=!on
+ $('restartTools').hidden=$('underway').parentElement.hidden=on
+ $('shoreView').hidden=on||!shore
+ $('skylineView').hidden=on||lakeId!=='harriet'
+ $('findRow').hidden=$('routeTools').hidden=on
+ $('placeCard').hidden=on||!selectedSite
+ $('routeStatus').hidden=$('leg').hidden=on
+ if(!on)return
+ setAim(false)
+ $('matches').hidden=true
+ if(underway)$('underway').click()
+ const menu=$('moveTarget')
+ menu.replaceChildren(new Option('Tap any open water','tap'))
+ waypoints.forEach((p,i)=>menu.add(new Option('Waypoint '+p[2],i)))
+ if(passage.length)menu.add(new Option('Near address pin','pin'))
+ $('jump').disabled=true
+ $('moveInfo').textContent='Tap water or choose a waypoint. Your boat stays put until you confirm.'
+}
+$('moveBoat').onclick=()=>{setMove(true);chart(true)}
+$('cancelMove').onclick=()=>{setMove(false);chart(true)}
+function previewMove(point,index=-1){
+ const [u,v]=point,d=sound(u,v)
+ const nearDock=shore?.docks.some(([x,z,X,Z])=>distanceTo({x,z,dx:X-x,dz:Z-z,len:Math.hypot(X-x,Z-z)},u,v)<(small?5:12))
+ const allowed=inBounds(u,v)&&!onLand(u,v)&&gap(u,v)>(small?5:12)&&!nearDock&&d!==null&&d>=vessel.draft+.1
+ movePoint=allowed?point:null;moveIndex=index
+ $('jump').disabled=!allowed
+ const location=ll(u,v).map(n=>Math.abs(n).toFixed(5))
+ $('moveInfo').textContent=allowed?location[0]+'° N · '+location[1]+'° W · '+(d/.3048).toFixed(1)+' ft'+(index>=0?' · Advance past this waypoint':' · Keep route'):
+  'Choose deeper open water, clear of shore and docks.'
+ chart(true)
+}
+$('moveTarget').onchange=()=>{
+ const key=$('moveTarget').value
+ if(key==='tap'){setMove(true);chart(true);return}
+ const p=key==='pin'?passage.at(-1):waypoints[Number(key)]
+ if(!p)return
+ centerMap(p[0],p[1],inland?2:4)
+ previewMove(p,key==='pin'?-1:Number(key))
+}
+$('jump').onclick=()=>{
+ if(!movePoint)return
+ x=movePoint[0];z=movePoint[1]
+ if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
+ track=[[x,z]];depth=sound(x,z);notice='';turn=rudder=speed=0
+ resetInput();setMove(false);panX=panZ=zoomLevel=0;panel.close()
+}
+
 function setAim(on){
  $('aimTools').hidden=$('aim').hidden=!on
  $('plot').setAttribute('aria-pressed',String(on))
@@ -484,7 +650,16 @@ const resetPlotInput=bindChartInput(plotter,{
   const dx=(clientX-r.left-r.width/2)/px,dy=(clientY-r.top-r.height/2)/px
   if(Math.abs(dx)>plotter.width/2||Math.abs(dy)>plotter.height/2)return
   const {sc,cx,cz}=chartTransform
-  placeWaypoint(cx+dx/sc,cz+dy/sc)
+  const u=cx+dx/sc,v=cz+dy/sc
+  if(moving){
+   $('moveTarget').value='tap'
+   previewMove([u,v]);return
+  }
+  if(mapped&&sc>=(inland?1:.65)&&onLand(u,v)){
+   const closest=nearestSite(u,v,Math.min(55,Math.max(12,23/(sc*px))))
+   if(closest){selectSite(closest);return}
+  }
+  placeWaypoint(u,v)
  },
  pan(dx,dy){
   const {sc,cx,cz}=chartTransform
@@ -527,7 +702,8 @@ function chart(big=false){
  if(lakeWater)g.stroke(lakeWater)
  g.fillStyle='#87a576'
  for(const {outline} of landAreas){g.stroke(outline);g.fill(outline)}
- if(shore)plotShore(g,sc,big,phone)
+ if(shore&&(!big||mapped))plotShore(g,sc,big,phone)
+ if(big&&mapped)drawStreets(g,sc)
  g.restore()
  if(big&&zoomLevel>=2){
   let used=[]
@@ -540,6 +716,7 @@ function chart(big=false){
    g.fillText(Math.round(d/.3048),px,pz);used.push([px,pz])
   }
  }
+ if(big&&mapped)drawAddresses(g,X,Z,sc,phone,selectedSite)
  g.font=big?(phone?(zoomLevel?'600 40px Inter Variable':'600 29px Inter Variable'):'600 22px Inter Variable'):'italic 28px Georgia'
  g.shadowBlur=5;g.shadowColor='#00182e';g.shadowOffsetY=2
  for(const {name,label:[u,v]} of land){
@@ -560,18 +737,25 @@ function chart(big=false){
   g.fillStyle='#ffcf76';g.fill();g.lineWidth=2;g.strokeStyle='#513527';g.stroke()
  }
  plotOverlays(g,X,Z,sc,cx,cz,big)
+ drawPin(g,X,Z,selectedSite,moving?[]:passage,big)
+ if(big&&moving&&movePoint){
+  const [u,v]=movePoint
+  g.save();g.translate(X(u),Z(v));g.strokeStyle='#fff';g.lineWidth=5
+  g.fillStyle='#05b7ad';g.beginPath();g.arc(0,0,29,0,2*PI);g.fill();g.stroke()
+  path(g,[[-15,0],[15,0]],'#fff',5);path(g,[[0,-15],[0,15]],'#fff',5);g.restore()
+ }
  g.save();g.translate(X(x),Z(z));g.rotate(a*rad)
  g.setLineDash([11,8]);path(g,[[0,0],[0,-(big?155:203)]],'#fff8cd',3)
  g.setLineDash([]);g.shadowBlur=6
  path(g,[[0,-23],[15,17],[0,10],[-15,17]],'white',4,'#ff913e');g.restore()
  g.font='bold 28px Inter Variable';g.fillStyle='#fff';g.fillText('N',big?553:0,-h/2+35)
  if(big){
-  const n=inland?[250,100,50,25,10][zoomLevel]:zoomLevel<2?5:1,dx=n*(inland?1:1852)*sc
+  const n=inland?[250,100,50,25,10][zoomLevel]:[5,5,1,1,.5,.25,.1,.05,.025][zoomLevel],dx=n*(inland?1:1852)*sc
   g.fillStyle='#092332d9';g.fillRect(-585,421,dx+46,65)
   path(g,[[-562,461],[-562,470],[-562+dx,470],[-562+dx,461]],'white',3)
   g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+(inland?' m':' NM'),-562+dx/2,445)
   $('position').textContent=(inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in feet':'North up')
-  $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=4
+  $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=maxZoom
  }
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
@@ -583,9 +767,10 @@ $('go').onclick=()=>{
 }
 $('start').value=locationId
 function zoomChart(delta){
- zoomLevel=clamp(zoomLevel+delta,0,4)
- if(zoomLevel<2)panX=panZ=0
- chart(true)
+ const level=clamp(zoomLevel+delta,0,maxZoom)
+ if(!level){zoomLevel=panX=panZ=0;chart(true)}
+ else if(zoomLevel||selectedSite||moving)centerMap(chartTransform.cx,chartTransform.cz,level)
+ else{zoomLevel=level;panX=panZ=0;chart(true)}
 }
 $('plus').onclick=()=>zoomChart(1)
 $('minus').onclick=()=>zoomChart(-1)
@@ -645,12 +830,14 @@ function show(id){
  }
  if(id==='atlas'){
   setAim(false);plotWarningUntil=0
+  setMove(false);$('placeCard').hidden=!selectedSite
+  $('address').value='';$('matches').hidden=true
   underway=false;$('underway').textContent='Resume sailing';$('underway').setAttribute('aria-pressed','false')
   chart(true)
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
-panel.onclose=()=>{resetPlotInput();volumeUpdate();document.activeElement.blur()}
+panel.onclose=()=>{resetPlotInput();$('matches').hidden=true;volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')

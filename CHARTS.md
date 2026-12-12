@@ -54,6 +54,16 @@ Run `python tools/dowling.py` after generating `lakes.json` to rebuild `dowling.
 
 USGS 3D Elevation Program (3DEP) one-arc-second DEM tiles supply the land elevations. The tiles are [n47w091](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n47w091/USGS_1_n47w091.tif), [n48w091](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n48w091/USGS_1_n48w091.tif) and [n47w092](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n47w092/USGS_1_n47w092.tif).
 
+### Shoreline addresses
+
+**Map details** toggles the shoreline overlay. Zoom in for street names, address points and house numbers. Tap a mapped address on land or use **Find shoreline address**. Search runs locally against a partial extract of the [USDOT National Address Database](https://www.transportation.gov/mission/open/gis/national-address-database). It includes 136 records around Dowling Lake and 915 around Lake Harriet within about 300 m of shore, plus 2,344 near the Wisconsin shore and islands within about 800 m. Locations are approximate and carry no information about access or ownership. Street labels use City of Minneapolis data and [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/) for Wisconsin.
+
+The orange pin marks the address. The dashed gold preview suggests a route from your last waypoint or your current position to nearby water. The planner uses connected water cells, 5 m across inland and 60 m on Superior, with separate depth limits for the dinghies and cutter. It may miss small hazards, narrow channels and docks. Inspect every leg. Wind, tacking, traffic and changing lake levels are outside the planner. The result is for simulation only.
+
+Tap the pink **WP** diamond or its edge arrow to look toward your next waypoint. Tap the orange pin to look toward shore. Neither turns the boat. **Move boat** lets you preview a position, then **Move here** relocates the boat from rest with the same heading and a fresh track. Choosing a waypoint skips through that mark. A tap on open water keeps the planned route. Land, inadequate or unknown depth and positions too close to mapped docks are unavailable.
+
+To rebuild addresses.json after generating the charts and shores, run `python tools/addresses.py` with the Dowling data dependencies.
+
 ## Processing and limitations
 
 Extract all six chart archives and place the three TIFFs in a common directory. Install fiona, rasterio, shapely 2.1 or later, pyproj and numpy. Run `python tools/geography.py /path/to/data` from the project root to regenerate coast.json and depth.json.

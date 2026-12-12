@@ -237,6 +237,7 @@ export function plotShore(g,scale,big,phone){
   g.strokeStyle='#dec295';g.lineWidth=Math.max(1.8,3/scale);g.stroke(docks)
   g.fillStyle='#694837';g.fill(buildings)
   g.strokeStyle='#ffe6c2';g.lineWidth=.95/scale;g.stroke(buildings)
+  if(scale>=1){g.restore();return} // Street-scale labels come from the address layer.
   g.fillStyle='#174033';g.strokeStyle='#f9f6d8';g.lineWidth=5/scale
   g.font='600 '+(phone?28:20)/scale+'px Inter Variable'
   const labels=city?[[-640,-210,-1.19,"W Lake Harriet Pkwy"],[737,68,-1.22,"E Lake Harriet Pkwy"],[520,-735,0,"Lyndale Park"]]:[[-450,20,-PI/2],[490,55,-PI/2],[96,-610,.02]]

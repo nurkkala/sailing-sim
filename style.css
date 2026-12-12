@@ -145,3 +145,59 @@ header small{letter-spacing:1.7px}
 #leg:empty{display:none}
 #start{color-scheme:dark}
 @media(max-width:360px){#atlas .route-tools button{padding:6px;font-size:11px}}
+/* Plotter destinations */
+#findRow{display:flex;gap:7px;margin-bottom:9px}
+#addressSearch{position:relative;flex:1;min-width:0;z-index:3}
+#address{box-sizing:border-box;appearance:none;width:100%;height:39px;border-radius:11px;background:#061b2b;border:1px solid #7391a3;color:white;padding:0 34px 0 10px;font:400 16px 'Inter Variable',sans-serif}
+#address::placeholder{color:#abbecc;font-size:13px}
+#addressSearch>button{position:absolute;top:2px;right:1px;width:34px;height:34px;background:none;border:0;color:#8be3e9}
+#matches{position:absolute;left:0;top:42px;width:min(82vw,405px);max-height:min(38dvh,245px);overflow:auto;touch-action:pan-y;background:#0b2639;color:#c6d7e1;padding:6px;border:1px solid #608598;box-shadow:0 10px 32px #031322aa;border-radius:12px;font-size:13px}
+#matches button{width:100%;display:block;text-align:left;height:auto;padding:10px;border:0;border-bottom:1px solid #385465;border-radius:6px;background:#102d40;font-size:14px}
+#matches button:active,#matches button:hover{background:#254956}
+#matches span{display:block;margin-top:3px;font-size:12px;color:#a7d8e7}
+#placeCard,#moveControls{padding:7px 11px;border:1px solid #486574;background:#122f43;border-radius:12px;margin-bottom:8px}
+#placeName{font-size:14px;color:#ffd28c}
+#placeName:before{content:"";display:inline-block;width:10px;height:10px;background:#ffa31b;border-radius:50%;margin-right:6px}
+#unpin{width:29px;height:29px;flex-shrink:0;font-size:19px}
+#placeInfo,#moveInfo{color:#c3d8e5;font-size:12px}
+#atlas #placeCard .line.plot-tools{margin:7px 0 0}
+#atlas #placeCard .plot-tools button{min-height:33px;padding:5px 7px}
+#moveTarget{flex:1;height:39px;color-scheme:dark;font-size:14px}
+#moveBoat,#cancelMove,#jump{height:39px;width:auto;font:550 12px 'Inter Variable',sans-serif;border-radius:10px;padding:7px 10px}
+#moveBoat,#detailsMap[aria-pressed=true]{color:#bcf5f8;border-color:#60989e;background:#144455}
+#jump:enabled,#atlas #addPassage:enabled{color:#0c2333;border-color:#ffc976;background:#ffc976}
+#atlas button:disabled{opacity:.53}
+#cancelMove{height:30px}
+#moveControls .line{margin:4px 0}
+#atlas #boatCoords{margin:0}
+#restartTools{margin-top:10px}
+#atlas #start{color-scheme:dark}
+#aimTools{flex-wrap:nowrap}
+#atlas #drop{flex-shrink:0}
+@media(max-width:380px){#address::placeholder{font-size:11px}#moveBoat{padding:5px}}
+/* The address and active leg remain separately identifiable in every camera. */
+#beacon,#nextMark{position:fixed;left:0;top:0;background:none;border:0;backdrop-filter:none;z-index:1;overflow:visible;border-radius:0;filter:drop-shadow(0 2px 3px #00131b99)}
+#beacon{width:50px;height:61px;margin:-61px 0 0 -25px;color:#ffac39}
+#beacon svg{height:100%;width:100%}
+#beacon span,#nextMark b{position:absolute;background:#091d2ef2;border:1px solid currentColor;white-space:nowrap;border-radius:10px}
+#beacon span{padding:6px 10px;bottom:100%;margin-left:25px;transform:translateX(-50%);text-align:center;max-width:min(212px,66vw)}
+#beacon b{font:650 13px 'Inter Variable',sans-serif;color:#fff1d5;display:block;text-overflow:ellipsis;overflow:hidden}
+#beacon small{font-size:11px;color:#ffcb80;justify-content:center;letter-spacing:.5px;margin-top:2px}
+#nextMark{width:64px;height:55px;margin:-53px 0 0 -32px;color:#ffaddd}
+#nextMark b{top:0;padding:4px 8px;font:700 12px 'Inter Variable',sans-serif}
+#nextMark i{position:absolute;bottom:4px;background:#ca2b8d;border:3px solid white;transform:rotate(45deg);width:20px;height:20px;border-radius:3px}
+:is(#beacon,#nextMark)[data-edge=left] svg{transform:rotate(90deg)}
+:is(#beacon,#nextMark)[data-edge=right] svg{transform:rotate(-90deg)}
+#nextMark[data-edge=left] i,#nextMark[data-edge=right] i{background:none;width:27px;height:22px;transform:none;background:#ffa2d9;border:0;clip-path:polygon(0 50%,100% 0,75% 50%,100% 100%)}
+#nextMark[data-edge=right] i{transform:rotate(180deg)}
+.clean #nextMark,.clean #beacon,body:has(#scope:not([hidden])) :is(#nextMark,#beacon){display:none}
+nav,footer,.round{z-index:2}
+@media(max-height:540px){
+ #beacon{height:34px;margin-top:-34px}
+ #beacon span{padding:3px 6px}
+ #beacon b{font-size:11px}
+ #beacon small{font-size:10px}
+ #nextMark{height:40px;margin-top:-40px}
+ #nextMark b{padding:1px 7px}
+ #nextMark i{width:15px;height:15px;bottom:1px}
+}
