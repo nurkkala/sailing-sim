@@ -68,6 +68,20 @@ with sync_playwright() as p:
         page.evaluate("document.querySelector('#map').click()")
         assert count()=='2 waypoints'
         print('Direct taps, land rejection, crosshair, pan and route after reopening passed')
+        assert page.locator('#address,#beacon,#detailsMap').count()==0
+        tap('moveBoat')
+        el('moveTarget').select_option('0')
+        assert el('jump').is_enabled()
+        tap('jump')
+        page.wait_for_function("document.querySelector('#nextMark').textContent==='WP 2'")
+        page.evaluate("document.querySelector('#map').click()")
+        tap('moveBoat')
+        mark(.05,.02)
+        assert el('jump').is_disabled()
+        mark(.5,.5)
+        assert el('jump').is_enabled()
+        tap('jump')
+        print('Waypoint indicator and boat relocation passed')
         assert not errors,errors
         page.close()
     browser.close()

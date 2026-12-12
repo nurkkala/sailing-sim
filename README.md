@@ -26,13 +26,10 @@ On a keyboard, use A and D to steer, C for the camera, M for the chart, B for bi
 
 The simulator starts with simulated weather and vessels. Current weather and AIS require internet access. The public AIS source has limited coverage. Live traffic mode never substitutes simulated vessels.
 
-## Find a destination
+## Waypoints and relocation
 
 * **Next waypoint.** Look for the pink **WP** diamond in cockpit and exterior views. An edge arrow points toward a waypoint outside your view. Tap either to look toward it. You still steer. The helm shows true bearing, nautical miles and ETA.
-* **Shoreline address.** Open the round chart and type a house number or street. Try **4135 W Lake Harriet Pkwy** on Lake Harriet. Select the result to see an orange pin and a suggested approach in water. Choose **Add route** or **Append route** to follow the pink waypoints. **View pin** aims the camera at the address. The × on the address card removes the pin and keeps your route.
 * **Move boat.** Pick a waypoint or tap open water, then confirm with **Move here**. Choosing a waypoint advances the route through it. Tapping water keeps your route. Both moves clear the old track and keep your heading.
-
-[Address coverage and route limitations](CHARTS.md#shoreline-addresses)
 
 ## Build and publish
 
