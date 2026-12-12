@@ -8,6 +8,10 @@ export const waters={
  dowling:{name:'Dowling Lake',region:'Douglas Co., WI',scale:.735,mini:.53,wind:8,defaultBoat:'sloop',
   bounds:[-420,-530,450,550],starts:[['East shore',212,-115,244,338],['South basin',-130,300,357,92],['North basin',48,-330,128,222]],
   routes:[[68,117,162,126,0,1.7],[-28,-305,159,64,0,4.1]],
+  // Named buildings on the chart. Each is matched to the nearest modeled footprint.
+  // The address is located from Census address ranges, so the match is approximate.
+  places:[{name:'Cabin',at:[397.4,-227.4],side:1,address:'7949 S Dowling Lake East Rd'},
+   {name:'Sauna',at:[340.5,-229.5],side:-1,address:'7949 S Dowling Lake East Rd'}],
   note:'USGS shore · FEMA/ORNL buildings · Census roads · USDA aerial imagery. Depths estimated from the 1971 Wisconsin DNR survey. Light blue marks depths under 4 ft.'}
 }
 export const fleet={

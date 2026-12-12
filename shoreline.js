@@ -1,7 +1,7 @@
 // Local metres, east and south, from the same origin as the chart and sounder.
 // Geometry and attribution are documented in CHARTS.md and the lake-specific scripts in tools/.
 import * as T from 'three'
-import {lakeId,shore} from './voyage.js'
+import {lakeId,lake,shore} from './voyage.js'
 export {shore}
 const {sin,cos,hypot,PI}=Math
 const city=lakeId==='harriet'
@@ -243,6 +243,19 @@ export function plotShore(g,scale,big,phone){
    const label=city?labels[i][3]:shore.roads[i].name
    g.strokeText(label,0,0);g.fillText(label,0,0);g.restore()
   })
+  g.font='600 '+(phone?26:18)/scale+'px Inter Variable'
+  for(const {name,at:[x,z],side} of lake.places||[]){
+   // The nearest footprint keeps its name when the scenery data is regenerated.
+   const [u,v,,w,d,a]=shore.buildings.reduce((p,q)=>hypot(q[0]-x,q[1]-z)<hypot(p[0]-x,p[1]-z)?q:p)
+   g.save();g.transform(cos(a),-sin(a),sin(a),cos(a),u,v)
+   g.fillStyle='#e0702f';g.fillRect(-w/2,-d/2,w,d);g.lineWidth=1.6/scale;g.strokeRect(-w/2,-d/2,w,d);g.restore()
+   // The whole-lake view has no room for names. Closer in, each label sits
+   // outward from its neighbour and above the shore name printed nearby.
+   if(scale<1)continue
+   g.fillStyle='#174033';g.lineWidth=5/scale;g.textAlign=side<0?'right':'left'
+   const edge=u+side*Math.max(w,d)/2,rise=v-(phone?46:28)/scale
+   g.strokeText(name,edge,rise);g.fillText(name,edge,rise)
+  }
  }
  g.restore()
 }
