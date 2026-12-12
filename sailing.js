@@ -1,0 +1,79 @@
+// Boat physics with no DOM or globals, so it can be stepped and tested in Node.
+// state: {x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,notice,relative,rate,auto}
+// controls: {rudder,manual:[-1|0|1 per sail],auto,rate}
+// env: {boat:{drive,draft,limit,small,maxTrim},wind,direction,inland,feetWarning,gap,sound,inBounds,docks}
+const {sin,cos,abs}=Math,rad=Math.PI/180
+const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
+const copy=s=>({...s,trims:[...s.trims],angles:[...s.angles],loose:[...s.loose],power:[...(s.power||[0,0,0])]})
+// Rudder, turn and heading, then the passage rate, which the weather needs
+// before the sails are worked out.
+export function steer(state,controls,env,dt){
+ const s=copy(state),{small}=env.boat
+ s.rudder+=(controls.rudder-s.rudder)*dt*8
+ s.turn+=(s.rudder*(small?10+s.speed*4.3:6+s.speed*1.4)-s.turn)*dt*(small?5:3)
+ s.a=wrap(s.a+s.turn*dt)
+ s.rate=abs(s.rudder)>.02||env.gap(s.x,s.z)<55||(s.depth!==null&&s.depth<env.feetWarning*.3048)?1:Math.min(env.inland?5:60,controls.rate)
+ return s
+}
+// Trim, drive, speed, heel and movement at the rate steer chose.
+export function sail(state,controls,env,dt){
+ const s=copy(state),{boat,feetWarning,gap}=env,{small}=boat,wind=env.wind,rate=s.rate
+ let auto=controls.auto
+ s.relative=wrap(env.direction-s.a+180)-180
+ const relative=s.relative
+ const angle=abs(relative)
+ const reach=clamp((angle-29)*.565,6,85)
+ const flow=clamp((angle-31)/21,0,1)
+ let drive=0,err=0
+ s.notice=''
+ for(let i=0;i<boat.drive.length;i++){
+  const opt=clamp(reach*[1,.72,.58][i],4,boat.maxTrim[i])
+  const manual=controls.manual[i]
+  // Hauling a sheet by hand takes over from auto trim, for this sail and the rest.
+  if(manual)auto=false
+  s.trims[i]=clamp(s.trims[i]+dt*(auto?(opt-s.trims[i])*2:manual*28),4,boat.maxTrim[i])
+  const error=(s.trims[i]-opt)/[38,30,24][i]
+  const power=flow*Math.exp(-error*error)
+  s.power[i]=power
+  drive+=power*boat.drive[i]
+  s.loose[i]=1-flow*clamp(1.35-error,0,1)
+  s.angles[i]+=(-Math.sign(relative)*Math.min(s.trims[i],angle)-s.angles[i])*dt*2.8
+  if(abs(error)>Math.max(.8,err)){
+   err=abs(error)
+   s.notice=['Main','Jib','Staysail'][i]+(error>0?' · Trim in':' · Ease out')
+  }
+ }
+ s.auto=auto
+ if(angle<34)s.notice='In irons · Turn away from the wind'
+ const target=Math.min(boat.limit,wind*(small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive
+ s.speed+=(target-s.speed)*dt*(small?.59:.27)
+ s.heel+=(Math.sign(relative)*Math.min(small?25:29,wind*(small?1.31:.95))*sin(angle*rad)*drive-s.heel)*dt
+ let distance=s.speed*.51444*dt*rate
+ const x=s.x,z=s.z
+ const X=x+sin(s.a*rad)*distance,Z=z-cos(s.a*rad)*distance
+ const next=gap(X,Z),current=gap(x,z)
+ if(env.docks&&next<40){
+  for(const [u,v,U,V] of env.docks){
+   const dx=U-u,dz=V-v
+   function separation(X,Z){
+    const f=clamp(((X-u)*dx+(Z-v)*dz)/(dx*dx+dz*dz),0,1)
+    return Math.hypot(X-u-dx*f,Z-v-dz*f)
+   }
+   const d=separation(X,Z)
+   if(d<(small?3:7)&&d<separation(x,z)){
+    s.speed=0;s.notice='Dock · Steer clear';return s
+   }
+  }
+ }
+ const below=env.sound(X,Z)
+ if(next<40&&next<current)s.notice='Close to shore · Turn away'
+ if(below!==null&&below<feetWarning*.3048)s.notice='Shoal water · Under '+feetWarning+' ft'
+ if(!env.inBounds(X,Z)){s.notice='Chart limit · Turn back';s.speed=0}
+ else if((next<(small?3.6:10)&&next<current)||(below!==null&&below<boat.draft&&s.depth!==null&&below<s.depth)){
+  s.speed=0;s.notice='Aground · Steer toward deeper water'
+ }else{s.x=X;s.z=Z;s.depth=below}
+ return s
+}
+// One whole step in steady weather. A caller whose weather moves with the
+// passage rate calls steer, updates env, then sail.
+export const step=(state,controls,env,dt)=>sail(steer(state,controls,env,dt),controls,env,dt)

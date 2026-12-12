@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict'
+import {step,steer,sail} from '../sailing.js'
+const cutter={drive:[.51,.32,.17],draft:1.37,limit:8.3,small:false,maxTrim:[87,76,67]}
+const sloop={drive:[.69,.31],draft:.86,limit:5.6,small:true,maxTrim:[87,76,67]}
+const sunfish={drive:[1],draft:.83,limit:6.4,small:true,maxTrim:[87,76,67]}
+// Open deep water with a west wind unless a test says otherwise.
+const sea=(boat,more={})=>({boat,wind:13,direction:270,inland:false,feetWarning:10,gap:()=>1e4,sound:()=>30,inBounds:()=>true,docks:null,...more})
+const start=(more={})=>({x:0,z:0,a:0,speed:0,heel:0,turn:0,rudder:0,depth:30,trims:[38,27,22],angles:[0,0,0],loose:[0,0,0],power:[0,0,0],notice:'',relative:0,...more})
+const hands={rudder:0,manual:[0,0,0],auto:true,rate:1}
+const run=(s,controls,env,seconds,dt=.02)=>{for(let i=0;i<seconds/dt;i++)s=step(s,controls,env,dt);return s}
+const near=(x,y,e=1e-6)=>assert.ok(Math.abs(x-y)<e,x+' is not near '+y)
+
+// The step leaves its arguments alone.
+{
+ const s=start(),before=JSON.stringify(s),next=step(s,{...hands,rudder:1},sea(cutter),.02)
+ assert.equal(JSON.stringify(s),before)
+ assert.notEqual(next.trims,s.trims)
+ const env=sea(cutter),split=sail(steer(s,hands,env,.02),hands,env,.02)
+ assert.deepEqual(split,step(s,hands,env,.02))
+}
+// A beam reach settles at a steady speed under the hull limit, for every boat.
+for(const boat of [cutter,sloop,sunfish]){
+ const s=run(start(),hands,sea(boat),120),later=run(s,hands,sea(boat),20)
+ assert.ok(s.speed>2&&s.speed<boat.limit,'steady speed '+s.speed)
+ near(later.speed,s.speed,1e-3)
+ assert.equal(s.notice,'')
+ assert.equal(s.power.length,3)
+ for(let i=0;i<3;i++)assert.ok(i<boat.drive.length?s.power[i]>.99:s.power[i]===0)
+ // North at the origin means z falls and x holds.
+ assert.ok(s.z<-50);near(s.x,0)
+ // A gale cannot push the boat past its limit.
+ assert.ok(run(start(),hands,sea(boat,{wind:60}),120).speed<=boat.limit)
+}
+// Head to wind the sails stall, the boat slows and the helmsman is told.
+{
+ const s=run(start({a:250,speed:6}),hands,sea(cutter),30)
+ assert.equal(s.notice,'In irons · Turn away from the wind')
+ assert.ok(s.speed<.01)
+ assert.deepEqual(s.power,[0,0,0])
+ assert.deepEqual(s.loose,[1,1,1])
+ assert.equal(run(start({a:237,speed:6}),hands,sea(cutter),1).notice,'In irons · Turn away from the wind')
+ assert.equal(run(start({a:235,speed:6}),hands,sea(cutter),1).notice,'')
+}
+// Trim: the right sheet angle draws best and the notice says which way to go.
+{
+ const manual={...hands,auto:false},env=sea(cutter)
+ const good=step(start({trims:[34.465,24.8148,19.9897]}),manual,env,.02)
+ const eased=step(start({trims:[87,24.8148,19.9897]}),manual,env,.02)
+ // Broad reaching wants the sails well out, so a sheeted-in main is the fault.
+ const pinched=step(start({a:120,trims:[4,27,22]}),manual,env,.02)
+ assert.ok(good.power[0]>.999&&eased.power[0]<.2)
+ assert.ok(eased.loose[0]>good.loose[0])
+ assert.equal(good.notice,'')
+ assert.equal(eased.notice,'Main · Trim in')
+ assert.equal(pinched.notice,'Main · Ease out')
+ assert.ok(run(start({trims:[87,76,67]}),manual,env,120).speed<run(start(),manual,env,120).speed)
+ // Manual input moves the sheet at 28° a second and stops at the limits.
+ near(step(start(),{...manual,manual:[1,0,-1]},env,.5).trims[0],52)
+ near(step(start(),{...manual,manual:[1,0,-1]},env,.5).trims[2],8)
+ assert.equal(run(start(),{...manual,manual:[1,-1,0]},env,10).trims[0],87)
+ assert.equal(run(start(),{...manual,manual:[1,-1,0]},env,10).trims[1],4)
+ // Hauling a sheet takes over from auto trim; leaving them alone does not.
+ assert.equal(step(start(),{...hands,manual:[0,1,0]},env,.02).auto,false)
+ assert.equal(step(start(),hands,env,.02).auto,true)
+ assert.equal(step(start(),manual,env,.02).auto,false)
+}
+// Auto trim finds the best angle for each sail from a bad start.
+{
+ const s=run(start({trims:[87,4,67]}),hands,sea(cutter),20)
+ near(s.trims[0],34.465,1e-3);near(s.trims[1],24.8148,1e-3);near(s.trims[2],19.9897,1e-3)
+ for(const p of s.power)assert.ok(p>.999999)
+ // Booms swing to leeward: wind from port puts them to starboard and back.
+ assert.ok(s.angles[0]>30)
+ assert.ok(run(start({a:180}),hands,sea(cutter),20).angles[0]<-30)
+}
+// Rudder turns the bow toward the helm and bites harder with way on.
+for(const boat of [cutter,sunfish]){
+ const env=sea(boat),calm=sea(boat,{wind:0})
+ const right=run(start({speed:4}),{...hands,rudder:1},env,1),left=run(start({speed:4}),{...hands,rudder:-1},env,1)
+ assert.ok(right.a>0&&right.a<90&&right.turn>0)
+ assert.ok(left.a>270&&left.turn<0)
+ // With no wind to favour a side the two turns mirror each other.
+ near(run(start({speed:4}),{...hands,rudder:1},calm,1).a,360-run(start({speed:4}),{...hands,rudder:-1},calm,1).a)
+ const slow=run(start({speed:1}),{...hands,rudder:1},calm,.5),fast=run(start({speed:5}),{...hands,rudder:1},calm,.5)
+ assert.ok(fast.turn>slow.turn&&slow.turn>0)
+ // Centred, the rudder returns and the turn dies away.
+ const settled=run(right,hands,env,10)
+ near(settled.rudder,0);near(settled.turn,0,1e-4)
+}
+// A dinghy answers the tiller faster than the cutter answers the wheel.
+assert.ok(run(start({speed:4}),{...hands,rudder:1},sea(sunfish),1).a>run(start({speed:4}),{...hands,rudder:1},sea(cutter),1).a)
+// Heel follows the wind side and has a ceiling.
+{
+ const port=run(start({a:0}),hands,sea(cutter),30),starboard=run(start({a:180}),hands,sea(cutter),30)
+ assert.ok(port.relative<0&&port.heel<-5)
+ assert.ok(starboard.relative>0&&starboard.heel>5)
+ near(port.heel,-starboard.heel)
+ assert.ok(Math.abs(run(start(),hands,sea(cutter,{wind:60}),30).heel)<=29)
+ assert.ok(Math.abs(run(start(),hands,sea(sunfish,{wind:60}),30).heel)<=25)
+}
+// Shore: a warning on the way in, then aground without moving.
+{
+ const env=sea(cutter,{gap:(x,z)=>z+100})
+ let s=start({speed:6}),warned=false
+ for(let i=0;i<3000&&s.notice!=='Aground · Steer toward deeper water';i++){
+  s=step(s,hands,env,.02)
+  if(s.notice==='Close to shore · Turn away')warned=true
+ }
+ assert.ok(warned)
+ assert.equal(s.notice,'Aground · Steer toward deeper water')
+ assert.equal(s.speed,0)
+ assert.ok(s.z>=-90&&s.z<-89)
+ const stuck=step({...s,speed:3},hands,env,.5)
+ assert.equal(stuck.z,s.z);assert.equal(stuck.speed,0)
+ // Pointing back out to deeper water frees the boat.
+ const off=step({...s,a:180,speed:3},hands,env,.02)
+ assert.ok(off.z>s.z&&off.speed>0)
+ // A dinghy gets much closer in.
+ assert.ok(run(start({speed:3}),hands,sea(sunfish,{gap:(x,z)=>z+100}),120).z<-96)
+}
+// Shoaling bottom: a warning under the set depth, aground under the draft.
+{
+ const env=sea(cutter,{sound:(x,z)=>Math.max(.1,5+z*.05)})
+ let s=start({speed:6,depth:5}),warned=false
+ for(let i=0;i<3000&&s.notice!=='Aground · Steer toward deeper water';i++){
+  s=step(s,hands,env,.02)
+  if(s.notice==='Shoal water · Under 10 ft'){warned=true;assert.ok(s.depth<3.048)}
+ }
+ assert.ok(warned)
+ assert.equal(s.speed,0)
+ assert.ok(s.depth>=cutter.draft&&s.depth<cutter.draft+.02)
+ assert.equal(step({...s,speed:3},hands,env,.5).z,s.z)
+ assert.equal(step(start({speed:3,depth:1}),hands,sea(sunfish,{feetWarning:4,sound:()=>1}),.02).notice,'Shoal water · Under 4 ft')
+ // Unsurveyed water has no depth and never grounds the boat.
+ const blind=run(start({speed:6,depth:null}),hands,sea(cutter,{sound:()=>null}),5)
+ assert.equal(blind.depth,null);assert.ok(blind.z<-5);assert.equal(blind.notice,'')
+}
+// The edge of the chart stops the boat where it is.
+{
+ const env=sea(cutter,{inBounds:(x,z)=>z>-20})
+ const s=run(start({speed:6}),hands,env,30)
+ assert.equal(s.notice,'Chart limit · Turn back')
+ assert.equal(s.speed,0)
+ assert.ok(s.z>-20&&s.z<-19.9)
+}
+// A dock ahead stops the boat; sailing away from it is allowed.
+{
+ const env=sea(sloop,{gap:()=>30,docks:[[-10,-20,10,-20]]})
+ const s=run(start({speed:3}),hands,env,30)
+ assert.equal(s.notice,'Dock · Steer clear')
+ assert.equal(s.speed,0)
+ assert.ok(s.z>-17&&s.z<-16.9)
+ const away=step({...s,a:180,speed:2},hands,env,.02)
+ assert.ok(away.z>s.z);assert.notEqual(away.notice,'Dock · Steer clear')
+ // Docks only count near shore and only where the lake has them.
+ assert.ok(run(start({speed:3}),hands,sea(sloop,{gap:()=>50,docks:[[-10,-20,10,-20]]}),30).z<-30)
+ assert.ok(run(start({speed:3}),hands,sea(sloop,{gap:()=>30}),30).z<-30)
+ // The cutter needs more room.
+ const big=run(start({speed:3}),hands,sea(cutter,{gap:()=>30,docks:[[-10,-20,10,-20]]}),30)
+ assert.ok(big.z>-13&&big.z<-12.9)
+}
+// Passage rate multiplies distance in open water only.
+{
+ const fast={...hands,rate:20},calm=sea(cutter,{wind:0})
+ const one=step(start({speed:6}),hands,calm,.02),twenty=step(start({speed:6}),fast,calm,.02)
+ assert.equal(one.rate,1);assert.equal(twenty.rate,20)
+ near(twenty.z,one.z*20,1e-9)
+ near(one.z,-one.speed*.51444*.02,1e-12)
+ assert.equal(step(start({speed:6}),{...fast,rudder:1},calm,.02).rate,1)
+ assert.equal(step(start({speed:6,rudder:.03}),fast,calm,.02).rate,1)
+ assert.equal(step(start({speed:6}),fast,sea(cutter,{gap:()=>54}),.02).rate,1)
+ assert.equal(step(start({speed:6}),fast,sea(cutter,{gap:()=>56}),.02).rate,20)
+ assert.equal(step(start({speed:6,depth:3}),fast,calm,.02).rate,1)
+ assert.equal(step(start({speed:6,depth:null}),fast,calm,.02).rate,20)
+ // Small lakes cap the rate at 5, big water at 60.
+ assert.equal(step(start({speed:3}),{...hands,rate:60},sea(sloop,{inland:true}),.02).rate,5)
+ assert.equal(step(start({speed:6}),{...hands,rate:600},calm,.02).rate,60)
+}
+console.log('Sailing physics: speed, irons, trim, helm, heel, grounding, docks, chart limit and passage rate passed')
