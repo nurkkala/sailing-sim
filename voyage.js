@@ -6,10 +6,10 @@ export const waters={
   bounds:[-730,-750,720,750],starts:[['Bandshell bay',-204,-490,112,205],['South basin',-180,390,15,110],['East shore',432,-210,213,307]],
   routes:[[80,30,255,345,15,.6],[-180,42,190,274,28,1.6],[68,-265,316,186,-20,3.6]],
   note:'USGS shoreline · Minnesota DNR depth contours. Light blue marks depths under 10 ft. Depths are interpolated estimates.'},
- dowling:{name:'Dowling Lake',region:'Douglas Co., WI',scale:.88,mini:.57,wind:8,defaultBoat:'sloop',
+ dowling:{name:'Dowling Lake',region:'Douglas Co., WI',scale:.735,mini:.53,wind:8,defaultBoat:'sloop',
   bounds:[-420,-530,450,550],starts:[['East shore',212,-115,244,338],['South basin',-130,300,357,92],['North basin',48,-330,128,222]],
   routes:[[68,117,162,126,0,1.7],[-28,-305,159,64,0,4.1]],
-  note:'USGS shoreline · Depths estimated from a 1971 Wisconsin DNR survey. Light blue marks depths under 4 ft.'}
+  note:'USGS shore · FEMA/ORNL buildings · Census roads · USDA aerial imagery. Depths estimated from the 1971 Wisconsin DNR survey. Light blue marks depths under 4 ft.'}
 }
 export const fleet={
  cutter:{name:'Island Packet 38',description:'38 ft cutter · Wheel · Main, jib and staysail',drive:[.51,.32,.17],draft:1.37,limit:8.3,zoom:33.8,focus:6.38,eye:[0,2.82,5.73],size:1},

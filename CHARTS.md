@@ -8,7 +8,7 @@ This is an independent simulation. It is unsuitable for real navigation. The cha
 
 ### Inland lakes
 
-The [USGS National Hydrography Dataset](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12) supplies the shoreline polygons for Lake Harriet (permanent ID 34131552) and Dowling Lake (permanent ID 111727325), including the small island on Dowling. Each has its own local projection, chart scale, weather coordinates and sky position. Shore vegetation, elevations, buildings and launch positions are illustrative.
+The [USGS National Hydrography Dataset](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12) supplies the shoreline polygons for Lake Harriet (permanent ID 34131552) and Dowling Lake (permanent ID 111727325), including the small island on Dowling. Each has its own local projection, chart scale, weather coordinates and sky position. Launch positions and the scenery on Lake Harriet are illustrative.
 
 * **Lake Harriet, Minneapolis, MN** uses [Minnesota DNR bathymetric contours](https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_dnr/water_lake_bathymetry/MapServer/0) for lake 27001600. Shallow shading extends to 10 ft.
 * **Dowling Lake, Douglas County, WI** uses [Wisconsin DNR lake 2858300](https://apps.dnr.wi.gov/lakes/lakepages/LakeDetail.aspx?wbic=2858300&page=facts). Key contours were traced by hand from the [July 1971 survey](https://apps.dnr.wi.gov/swims/Documents/DownloadDocument?id=29818361) and aligned approximately to the newer shoreline. The shallow northeast shoal and eastern deep basin are represented. Intermediate depths in the broad western basin are modeled. Shallow shading extends to 4 ft.
@@ -16,6 +16,17 @@ The [USGS National Hydrography Dataset](https://hydro.nationalmap.gov/arcgis/res
 Depths on both lakes are estimates interpolated from the shoreline and sampled contour lines. Small changes in the mapped shore and actual water levels can substantially affect shallow depths. Inland traffic is limited to small simulated sailboats unless an AIS feed is selected. Expect few or no AIS reports. Passage acceleration is limited to 5× on these lakes.
 
 Run `python tools/lakes.py` to rebuild `lakes.json` with requests, shapely 2.1+, numpy, scipy and pyproj. The script caches the public source geometry in `.lake-cache/`.
+
+### Dowling Lake shore
+
+[Open Shore view](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sloop&view=shore) or tap the round chart and choose **Shore view**. Drag to look around. Tap the camera to return to the boat.
+
+* The 129 structures are based on [USA Structures](https://www.arcgis.com/home/item.html?id=0ec8512ad21e4bb987d7e848d14e7e24) by Oak Ridge National Laboratory and the FEMA Geospatial Response Office, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nearby footprints were filtered, projected and simplified to rectangles with approximately the same area and orientation. They include outbuildings. Roof shapes, heights, siding, windows and porches are illustrative.
+* The [2025 Census TIGER/Line roads for Douglas County](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_55031_roads.zip) provided road names and connections. Road paths were traced against [Wisconsin DNR leaf-off imagery](https://dnrmaps.wi.gov/arcgis_image/rest/services/DW_Imagery/EN_Image_Basemap_Latest_Leaf_Off/ImageServer). Widths are approximate.
+* [USDA NAIP](https://planetarycomputer.microsoft.com/dataset/naip) imagery from September 9, 2024 (tile `wi_m_4609240_ne_15_060_20240909`) informed roof colors, tree cover and 31 dock locations. Dock ends were aligned to the mapped bank. Individual trees are simulated. Docks can move seasonally and others may be missing.
+* The terrain interpolates [USGS 3DEP elevations](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer) relative to the lake surface and smooths the transition to the shoreline.
+
+Run `python tools/dowling.py` after generating `lakes.json` to rebuild `dowling.json`. This step also requires Pillow and pyshp. The app uses the processed geometry locally.
 
 ### Apostle Islands
 

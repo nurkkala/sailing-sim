@@ -1,3 +1,4 @@
+import {shore,addDowling} from './dowling.js'
 import {inland,lakeId,small,vessel,vesselId} from './voyage.js'
 import {land,lights,segments,distanceTo} from './geography.js'
 import * as T from 'three'
@@ -167,11 +168,14 @@ rock.onBeforeCompile=shader=>{
 let woods=tex("pine.png"),treeMat=new T.MeshBasicMaterial({map:woods,transparent:false,alphaTest:.37,side:T.DoubleSide,vertexColors:true})
 // Lower detail terrain spans the entire chart. Nearby segments get relief and trees.
 let soil=new T.MeshLambertMaterial({map:detail,color:0x648750,side:T.DoubleSide})
-for(const {verts,faces,edge} of land){
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(verts.flatMap(([x,z,y])=>[x,y,z]),3))
- g.setAttribute('uv',new T.Float32BufferAttribute(verts.flatMap(([x,z])=>[x/85,z/85]),2))
- g.setIndex(faces);g.computeVertexNormals();mesh(scene,g,soil)
+if(shore)addDowling(scene,treeMat)
+for(const {verts,faces,edge,surround} of land){
+ if(!shore||!surround){
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(verts.flatMap(([x,z,y])=>[x,y,z]),3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(verts.flatMap(([x,z])=>[x/85,z/85]),2))
+  g.setIndex(faces);g.computeVertexNormals();mesh(scene,g,soil)
+ }
  surface(scene,edge.length,1,(s,t,i)=>{
   const [x,z,h]=edge[i%edge.length]
   return [x,t?h:-3,z,i*.4,t,t?.8:.22]
@@ -195,7 +199,8 @@ function landscape(segment){
  },inland?soil:rock)
  let vertices=[],uv=[],colors=[],idx=[]
  const cuts=[0,382,690,1060,1460,1774]
- for(let j=0;j<len*.84;j++){
+ const density=shore&&name!=='Island'?0:.84
+ for(let j=0;j<len*density;j++){
   let s=rand(),dist=rand()**1.5*66+1
   let X=x+dx*s-nx*dist,Z=z+dz*s-nz*dist,Y=h+(H-h)*s-(inland?.72:2.1)
   if(inland&&name==='Island'&&dist>6)continue
@@ -347,16 +352,15 @@ export function environment(wx,sky,t,x,z){
  return bright
 }
 
-// Inland parkland and cabins are illustrative. Shoreline vertices are surveyed.
-if(inland){
+// Illustrated parkland along Lake Harriet.
+if(inland&&!shore){
  const trunks=[],crowns=[]
- const park=lakeId==='harriet'
  for(const {x,z,len,dx,dz,name} of segments){
   if(name==='Island')continue
-  for(let i=0;i<len/(park?6:14);i++){
+  for(let i=0;i<len/6;i++){
    const s=rng(),offset=5+rng()*32
    const X=x+s*dx+offset*dz/len,Z=z+s*dz-offset*dx/len
-   if(park&&Math.hypot(X+321,Z+586)<41)continue
+   if(Math.hypot(X+321,Z+586)<41)continue
    const height=5+rng()*12
    trunks.push([X,height*.27,Z,.29,height*.54,.29])
    for(let j=0;j<3;j++){
@@ -374,7 +378,7 @@ if(inland){
   })
   scene.add(trees)
  }
- if(park){
+ {
   const pavilion=new T.Group()
   scene.add(pavilion);pavilion.position.set(-323,1,-586);pavilion.rotation.y=1
   // Lake Harriet's lakeside bandshell, with a central spire and two wings.
@@ -389,18 +393,5 @@ if(inland){
   }
   box(pavilion,0xb79573,0,.25,20,2.4,.5,39)
   box(pavilion,0xe4d2af,0,.25,38,19,.5,2.4)
- }else{
-  for(const {x,z,dx,dz,len,name} of segments){
-   if(name==='Island'||len<20||rng()>.52)continue
-   const cabin=new T.Group()
-   cabin.position.set(x+dx*.5+dz/len*13,1,z+dz*.5-dx/len*13)
-   cabin.rotation.y=Math.atan2(-dz,dx)
-   scene.add(cabin)
-   box(cabin,rng()<.5?0xb47549:0xeadbc0,0,2.3,0,10,4.6,7)
-   for(let sign of [-1,1]){
-    box(cabin,0x483d39,0,5.42,sign*2,11,.25,4.6).rotation.x=sign*.46
-    box(cabin,0x203d4f,sign*2.3,2.6,3.55,2.6,1.7,.12)
-   }
-  }
  }
 }

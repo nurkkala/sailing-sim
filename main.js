@@ -1,3 +1,4 @@
+import {shore,plotShore} from './dowling.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
 import {starts,land,shoals,lights,gap,inBounds,bounds} from './geography.js'
 import {sound,points} from './sounder.js'
@@ -33,6 +34,13 @@ $('boatName').textContent=vessel.name
 if(inland){
  $('chartNote').textContent=lake.note
  $('sounder').title=lake.note
+ if(shore){
+  const link=document.createElement('a')
+  link.textContent='Map sources'
+  link.href='https://github.com/nurkkala/sailing-sim/blob/main/CHARTS.md#dowling-lake-shore'
+  link.target='_blank';link.rel='noopener';link.style.color='#9ee9f8'
+  $('chartNote').append(' ',link,'.')
+ }
 }
 if(small){
  $('steerHelp').textContent='Drag the tiller on the boat or on the round dial. Push left to turn the bow right. Release to center. Port and Stbd (A and D) turn the bow in the named direction. Use − and + or W/S for the mainsail.'+(sailsCount>1?' R/F trims and eases the jib.':'')
@@ -180,7 +188,7 @@ function restart(){
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
  relative=wrap(+$('direction').value-a+180)-180
- view=0;yaw=.535;elev=.256;zoom=vessel.zoom;notice='';depth=sound(x,z)
+ view=0;yaw=shore&&locationId===0?1.74:.535;elev=.256;zoom=vessel.zoom;notice='';depth=sound(x,z)
  document.body.classList.remove('cockpit');resize()
  trims.splice(0,3,38,27,22)
  for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
@@ -191,6 +199,7 @@ if(['hub','public'].includes(params.get('traffic'))){
  setTraffic($('traffic').value)
 }
 restart()
+if(shore&&params.get('view')==='shore')shoreView()
 const input=k=>keys[k]?1:0
 function simulate(dt){
  t+=dt
@@ -230,6 +239,19 @@ function simulate(dt){
  let distance=speed*.51444*dt*rate
  const X=x+sin(a*rad)*distance,Z=z-cos(a*rad)*distance
  const next=gap(X,Z),current=gap(x,z)
+ if(shore&&next<40){
+  for(const [u,v,U,V] of shore.docks){
+   const dx=U-u,dz=V-v
+   function separation(X,Z){
+    const f=clamp(((X-u)*dx+(Z-v)*dz)/(dx*dx+dz*dz),0,1)
+    return Math.hypot(X-u-dx*f,Z-v-dz*f)
+   }
+   const d=separation(X,Z)
+   if(d<(small?3:7)&&d<separation(x,z)){
+    speed=0;notice='Dock · Steer clear';return
+   }
+  }
+ }
  const below=sound(X,Z)
  if(next<40&&next<current)notice='Close to shore · Turn away'
  if(below!==null&&below<feetWarning*.3048)notice='Shoal water · Under '+feetWarning+' ft'
@@ -245,7 +267,7 @@ function draw(){
  for(const sail of sails)sail.color.setScalar(brightness)
  drawTraffic(traffic.update(simTime),x,z,t)
  if(audio)volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
- let h=a*rad,b=h-yaw,roll=(heel+wave*(1.3*sin(1.44*t)+.4*sin(2.3*t)))*rad
+ let h=a*rad,b=view===3?-yaw:h-yaw,roll=(heel+wave*(1.3*sin(1.44*t)+.4*sin(2.3*t)))*rad
  boat.position.set(x,wave*.08*sin(t*1.64+x*.74+z*.54),z)
  boat.rotation.set(wave*.013*sin(1.5*t),-h,roll,'YXZ')
  updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h)
@@ -257,8 +279,9 @@ function draw(){
  cam.quaternion.copy(boat.quaternion);cam.rotateY(yaw);cam.rotateX(elev)
  }else{
  cam.position.set(x-sin(b)*zoom*cos(elev),zoom*sin(elev)+.13*vessel.size*sin(t*.8),z+cos(b)*zoom*cos(elev))
- let offset=view===2?0:1.35*vessel.size
- cam.lookAt(x-offset*cos(b),view===2?vessel.size:vessel.focus,z-offset*sin(b))
+ let offset=view>=2?0:1.35*vessel.size
+ cam.lookAt(x-offset*cos(b),view>=2?vessel.size:vessel.focus,z-offset*sin(b))
+ if(view===3)cam.rotateX(Math.min(.138,elev*.55))
  }
  water(t,x,z,h,speed);soar(t)
  renderer.render(scene,cam)
@@ -443,6 +466,7 @@ function chart(big=false){
   g.lineWidth=3/sc;g.strokeStyle='#e0d1a4';g.stroke(outline)
   g.fillStyle='#87a576';g.fill(outline)
  }
+ if(shore)plotShore(g,sc,big,phone)
  g.restore()
  if(big&&zoomLevel>=2){
   let used=[]
@@ -529,9 +553,18 @@ function updateUI(){
  $('status').textContent=notice
  compass();chart();instruments();navigation()
 }
+function shoreView(){
+ view=3;document.body.classList.remove('cockpit')
+ // Face the nearest group of buildings, keeping the boat in the lower frame.
+ const nearest=shore.buildings.filter(b=>b[3]*b[4]>100).reduce((a,b)=>Math.hypot(b[0]-x,b[1]-z)<Math.hypot(a[0]-x,a[1]-z)?b:a)
+ yaw=-Math.atan2(nearest[0]-x,z-nearest[1]);zoom=219;elev=.72;resize()
+}
+$('shoreView').hidden=!shore
+$('shoreView').onclick=()=>{panel.close();shoreView()}
 function changeCamera(){
- view=(view+1)%3;document.body.classList.toggle("cockpit",view===1);resize()
- yaw=[.535,0,.02][view];zoom=view===2?53*vessel.size:vessel.zoom;elev=[.256,small?-.29:-.19,1.07][view]
+ if(shore&&view===2){shoreView();return}
+ view=view>=2?0:view+1;document.body.classList.toggle("cockpit",view===1);resize()
+ yaw=[shore&&locationId===0?1.74:.535,0,.02][view];zoom=view===2?53*vessel.size:vessel.zoom;elev=[.256,small?-.29:-.19,1.07][view]
 }
 let audio,volume,enabled=false
 function volumeUpdate(){
@@ -673,5 +706,5 @@ for(const el of [canvas,$('dial')]){
   if(drag?.id===e.pointerId)drag=null
  }
 }
-canvas.onwheel=e=>{if(view!==1)zoom=clamp(zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
-canvas.ondblclick=()=>{if(sight)return;view=2;changeCamera()}
+canvas.onwheel=e=>{if(view===3)zoom=clamp(zoom+e.deltaY*.32,85,800);else if(view!==1)zoom=clamp(zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
+canvas.ondblclick=()=>{if(sight)return;view=3;changeCamera()}
