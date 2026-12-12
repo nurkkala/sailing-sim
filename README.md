@@ -14,7 +14,7 @@ Choose any boat on any of three lakes. Tap the lake name or settings gear, selec
 
 [Explore Dowling Lake from above](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sloop&view=shore). Tap the round chart and choose **Shore view** to see the roads, cabins and docks. Drag with one finger to look around. Spread two fingers to zoom in or pinch them together to zoom out. Tap the camera to return to the boat. [Map sources and limitations](CHARTS.md#dowling-lake-shore) explain which details are approximate.
 
-Drag a tiller to the left to turn the bow right. Drag right to turn left. You can use the tiller in cockpit view or the one on the round dial. The Port and Stbd buttons always indicate where the bow will turn. Release to center. Use the minus and plus buttons to trim and ease each sail independently.
+Drag a tiller to the left to turn the bow right. Drag right to turn left. You can use the tiller in cockpit view or the one on the round dial. The Port and Stbd buttons always indicate where the bow will turn. Release to center. Use the In and Out buttons to trim and ease each sail independently. The bar under each sail shows its power, and the shaded wedge on the round dial marks the no-go zone.
 
 **For simulation only.** Do not use this app for navigation. [Read about the controls, datasets and limitations](CHARTS.md).
 
@@ -22,7 +22,7 @@ Drag a tiller to the left to turn the bow right. Drag right to turn left. You ca
 
 Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the helm or hold Port or Stbd. Tap the round chart, then tap blue water to add each waypoint. For finer control, select **Add waypoints**, drag the chart under the crosshair and press **Drop waypoint**. Choose **Back to helm** to keep sailing with the route. The Radar panel controls weather and vessel sources independently.
 
-On a keyboard, use A and D to steer, C for the camera, M for the chart, B for binoculars and V for radar. Escape closes the binoculars or radar. Space pauses the simulation. Scroll over the chart to zoom.
+On a keyboard, use A and D to steer, C for the camera, M for the chart, B for binoculars and V for radar. Escape closes the binoculars or radar. Space pauses the simulation. Press ? for the full list. Scroll over the chart to zoom.
 
 The simulator starts with simulated weather and vessels. Current weather and AIS require internet access. The public AIS source has limited coverage. Live traffic mode never substitutes simulated vessels.
 

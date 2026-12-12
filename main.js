@@ -23,6 +23,8 @@ let x,z,a,speed,heel,t,view,yaw,elev,zoom,turn,wind,relative,notice,depth
 const city=lakeId==='harriet',skylineStart=city&&params.get('view')==='skyline'
 let keys={},panel=$('panel'),rudder=0,helm=null,locationId=skylineStart?1:0
 const trims=[38,27,22],angles=[0,0,0],loose=[0,0,0],sailKeys=['ws','rf','tg']
+const power=[0,0,0]
+const ideal=[38,27,22]
 const maxTrim=[87,76,67]
 import {Weather,scenarios,getCurrentWeather} from './weather.js'
 import {bearing,degrees,skyAt,ll} from './sky.js'
@@ -47,11 +49,12 @@ if(inland){
  }
 }
 if(small){
- $('steerHelp').textContent='Drag the tiller on the boat or on the round dial. Push left to turn the bow right. Release to center. Port and Stbd (A and D) turn the bow in the named direction. Use − and + or W/S for the mainsail.'+(sailsCount>1?' R/F trims and eases the jib.':'')
+ $('steerHelp').textContent='Drag the tiller on the boat or on the round dial. Push left to turn the bow right. Release to center. Port and Stbd turn the bow in the named direction.'
  $('dial').title='Drag tiller opposite the desired turn'
  $('dial').setAttribute('aria-label',$('dial').title)
  $('stay').closest('.control').hidden=true
  $('jib').closest('.control').hidden=sailsCount<2
+ for(const el of document.querySelectorAll('[data-sail]'))el.hidden=+el.dataset.sail>=sailsCount
 }
 for(const [id,place] of Object.entries(waters))$('water').add(new Option(place.name+' · '+place.region,id))
 for(const [id,boat] of Object.entries(fleet))$('vessel').add(new Option(boat.name,id))
@@ -246,8 +249,8 @@ function simulate(dt){
   if(manual)$('auto').checked=false
   trims[i]=clamp(trims[i]+dt*($('auto').checked?(opt-trims[i])*2:manual*28),4,maxTrim[i])
   const error=(trims[i]-opt)/[38,30,24][i]
-  const power=flow*Math.exp(-error*error)
-  drive+=power*vessel.drive[i]
+  power[i]=flow*Math.exp(-error*error);ideal[i]=opt
+  drive+=power[i]*vessel.drive[i]
   loose[i]=1-flow*clamp(1.35-error,0,1)
   angles[i]+=(-Math.sign(relative)*Math.min(trims[i],angle)-angles[i])*dt*2.8
   if(abs(error)>Math.max(.8,err)){
@@ -367,6 +370,8 @@ function compass(){
  g.beginPath();g.arc(0,0,117,i*PI+.05,(i+1)*PI-.05);g.lineWidth=5;g.strokeStyle=i?'#f3816a':'#61d7bd';g.stroke()
  }
  g.save();g.rotate(relative*rad)
+ // Shade the no-go zone. Inside it the sails stall and the boat is in irons.
+ g.beginPath();g.moveTo(0,0);g.arc(0,0,114,-124*rad,-56*rad);g.closePath();g.fillStyle='#f3816a38';g.fill()
  path(g,[[0,-112],[0,-69]],'#ffb052',5)
  path(g,[[0,-61],[-15,-93],[0,-86],[15,-93]],null,0,'#ffac49')
  g.restore()
@@ -441,7 +446,7 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
 }
 $('underway').onclick=()=>{
  underway=!underway
- $('underway').textContent=underway?'Pause sailing':'Resume sailing'
+ $('underway').textContent=underway?'Pause sailing':'Sail with chart open'
  $('underway').setAttribute('aria-pressed',underway)
  chart(true)
 }
@@ -685,10 +690,18 @@ function zoomChart(delta,anchor){
 }
 $('plus').onclick=()=>zoomChart(1)
 $('minus').onclick=()=>zoomChart(-1)
+const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[data-key='+tighten+']'),ease:document.querySelector('[data-key='+ease+']'),bar:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.power')}))
 function updateUI(){
  $('speed').textContent=speed.toFixed(1)
  $('wind').textContent=wind.toFixed(1)
- for(let i=0;i<sailsCount;i++)$(['trim','jib','stay'][i]).textContent=Math.round(trims[i])+'°'
+ for(let i=0;i<sailsCount;i++){
+  $(['trim','jib','stay'][i]).textContent=Math.round(trims[i])+'°'
+  const gauge=gauges[i],level=Math.round(power[i]*25)/25
+  // Too far out wants In. Sheeted too hard wants Out. Neither helps in irons.
+  const want=$('auto').checked||abs(relative)<34||abs(trims[i]-ideal[i])<4?0:Math.sign(trims[i]-ideal[i])
+  if(gauge.level!==level){gauge.level=level;gauge.bar.style.setProperty('--power',level);gauge.bar.classList.toggle('weak',level<.6)}
+  if(gauge.want!==want){gauge.want=want;gauge.tighten.classList.toggle('want',want>0);gauge.ease.classList.toggle('want',want<0)}
+ }
  $('depth').textContent=depth===null?'—':(depth/.3048).toFixed(1)
  $('sounder').classList.toggle('shallow',depth!==null&&depth<feetWarning*.3048)
  $('heel').textContent=Math.round(abs(heel))+'°'
@@ -735,14 +748,14 @@ $('sound').onclick=()=>{
 function show(id){
  if(panel.open){panel.close();return}
  resetInput();toggleRadar(false)
- for(let k of ['break','prefs','atlas'])$(k).hidden=k!==id
+ for(let k of ['break','prefs','atlas','guide'])$(k).hidden=k!==id
  if(id==='prefs'){
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
  if(id==='atlas'){
   setAim(false);plotWarningUntil=0
   setMove(false)
-  underway=false;$('underway').textContent='Resume sailing';$('underway').setAttribute('aria-pressed','false')
+  underway=false;$('underway').textContent='Sail with chart open';$('underway').setAttribute('aria-pressed','false')
   chart(true)
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
@@ -751,6 +764,8 @@ panel.onclose=()=>{resetPlotInput();volumeUpdate();document.activeElement.blur()
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')
+$('howTo').onclick=()=>{panel.close();show('guide')}
+$('guideDone').onclick=()=>panel.close()
 const brand=document.querySelector('header')
 brand.onclick=$('settings').onclick
 brand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();brand.click()}}
@@ -774,7 +789,7 @@ let code=e=>({ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s'})[e.key]||e
 window.onkeydown=e=>{
  const k=code(e)
  if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
- if(panel.open&&!(k==='m'&&!$('atlas').hidden||k===' '&&!$('break').hidden))return
+ if(panel.open&&!(k==='m'&&!$('atlas').hidden||k===' '&&!$('break').hidden||k==='?'&&!$('guide').hidden))return
  if(k===' ')e.preventDefault()
  if(e.repeat)return
  if(k===' ')show('break')
@@ -784,6 +799,7 @@ window.onkeydown=e=>{
  if(k==='m'){if(sight)binoculars(false);show('atlas')}
  if(k==='c'){if(sight)binoculars(false);changeCamera()}
  if(k==='h')document.body.classList.toggle('clean')
+ if(k==='?'){if(sight)binoculars(false);show('guide')}
  press(k,true)
 }
 window.onkeyup=e=>press(code(e),false)

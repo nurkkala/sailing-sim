@@ -174,3 +174,18 @@ nav,footer,.round{z-index:2}
  #nextMark b{padding:1px 7px}
  #nextMark i{width:15px;height:15px;bottom:1px}
 }
+/* Sail trim: a power bar under each sail and a cue on the button that helps */
+.sail{position:relative}
+.sail button{font:600 12px 'Inter Variable',sans-serif;color:#d3ebf0}
+.sail button.want{color:#ffd690;background:#ffb35829}
+.sail button.want.down,.sail button.want:active{background:#5da5b5}
+.power{position:absolute;left:0;bottom:0;height:4px;width:calc(var(--power,0)*100%);background:#57c7ac;border-radius:0 2px 2px 0;transition:width .2s linear,background .3s;pointer-events:none}
+.power.weak{background:#ffb358}
+@media(max-width:740px){.sail button{font-size:11px}}
+@media(max-height:540px){.sail button{font-size:10px}.power{height:3px}}
+/* How to sail */
+#guide h3{margin:16px 0 0;padding-top:14px;font-size:15px}
+#guide p{margin:8px 0;line-height:1.5;color:#d9e8ef}
+#keyList{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 4px;color:#d9e8ef}
+#keyList dt{font:600 12px 'Inter Variable',sans-serif;color:#a4eff4;white-space:nowrap}
+#keyList dd{margin:0}
