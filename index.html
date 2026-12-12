@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Apostle Islands · Sailing Simulator</title>
 <link rel="icon" href="data:,">
-  <script type="module" crossorigin src="./assets/index-D54PfAgS.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Ca5SMeUa.css">
+  <script type="module" crossorigin src="./assets/index-9lX8jVGF.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BeuVKtL8.css">
 </head>
 <body>
 <div id="loading">Preparing your sail…</div><canvas id="scene"></canvas>
@@ -14,7 +14,7 @@
 <header role="button" tabindex="0" title="Choose a lake and boat" aria-label="Choose a lake and boat"><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div><span id="lakeTitle">Apostle Islands</span> <span class="down">⌄</span><small id="vesselTitle"></small></div></header>
 <div id="compass"><canvas id="tape" width="880" height="120"></canvas><b id="course">000°</b></div>
 <nav>
-<button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
+<button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="motor" title="Start the motor (E)" aria-pressed="false"></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
 </nav>
 <div id="dial" class="round" role="slider" aria-label="Drag to steer" aria-valuemin="-35" aria-valuemax="35" tabindex="0" title="Drag the helm or use A / D"><canvas id="windDial" width="420" height="420"></canvas></div>
 <button id="map" class="round" title="Chart plotter (M)"><canvas id="mini" width="460" height="460"></canvas><span id="expand"></span></button>
@@ -54,9 +54,9 @@
 <div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><span title="Lake local time"><i data-lucide="clock"></i><b id="clock"></b></span></div>
 <div class="keys">
 <div class="control helm"><button data-key="a" title="Port (A)">Port</button><button data-key="d" title="Starboard (D)">Stbd</button></div>
-<div class="control sail"><button data-key="w" title="Trim mainsail in (W)">In</button><span>Main<b id="trim">38°</b></span><button data-key="s" title="Ease mainsail out (S)">Out</button><i class="power" title="Main power"></i></div>
-<div class="control sail"><button data-key="r" title="Trim jib in (R)">In</button><span>Jib<b id="jib">27°</b></span><button data-key="f" title="Ease jib out (F)">Out</button><i class="power" title="Jib power"></i></div>
-<div class="control sail"><button data-key="t" title="Trim staysail in (T)">In</button><span>Staysail<b id="stay">22°</b></span><button data-key="g" title="Ease staysail out (G)">Out</button><i class="power" title="Staysail power"></i></div>
+<div class="control sail"><button data-key="w" title="Trim mainsail in (W)">In</button><span class="hoist" data-hoist="0" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the mainsail (1)">Main<b id="trim">38°</b></span><button data-key="s" title="Ease mainsail out (S)">Out</button><i class="power" title="Main power"></i></div>
+<div class="control sail"><button data-key="r" title="Trim jib in (R)">In</button><span class="hoist" data-hoist="1" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the jib (2)">Jib<b id="jib">27°</b></span><button data-key="f" title="Ease jib out (F)">Out</button><i class="power" title="Jib power"></i></div>
+<div class="control sail"><button data-key="t" title="Trim staysail in (T)">In</button><span class="hoist" data-hoist="2" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the staysail (3)">Staysail<b id="stay">22°</b></span><button data-key="g" title="Ease staysail out (G)">Out</button><i class="power" title="Staysail power"></i></div>
 </div>
 </footer>
 <div id="status" role="status" aria-live="polite"></div>
@@ -71,7 +71,8 @@
 <h3>Weather &amp; sailing</h3>
 <label>Weather<select id="wxSetting"></select></label>
 <p id="wxNote">Radar shows simulated rain. Choose Current weather for Open-Meteo model estimates and IEM radar.</p>
-<label>Base wind <output></output><input type="range" min="3" max="28" id="strength" value="13"></label>
+<label>Wind force<select id="beaufort" aria-label="Beaufort wind force"></select></label>
+<label>Base wind <output></output><input type="range" min="0" max="40" id="strength" value="13"></label>
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
@@ -88,6 +89,8 @@
 <h3>Trim</h3>
 <p>The orange arrow on the round dial shows where the wind comes from. The shaded wedge around it is the no-go zone. Point the bow outside it or the sails cannot drive the boat.</p>
 <p>Hold <b>In</b> to pull a sail in or <b>Out</b> to ease it. The bar under each sail shows its power. Fill it. A highlighted button shows which way to go. Automatic sail trim in Settings does this for you.</p>
+<h3>Sails and motor</h3>
+<p>Tap a sail's name to douse it, and again to raise it. Each sail goes up and down on its own. The fan button runs the motor, which every boat here carries. It drives the boat with the sails down and straight into the wind.</p>
 <h3>Look and navigate</h3>
 <p>Drag the scene to look around. Scroll to zoom. Tap the camera to change views and the round chart to plan a route.</p>
 <h3>Keys</h3>
@@ -96,6 +99,8 @@
 <dt>W S</dt><dd>Trim the mainsail in and out</dd>
 <dt data-sail="1">R F</dt><dd data-sail="1">Jib</dd>
 <dt data-sail="2">T G</dt><dd data-sail="2">Staysail</dd>
+<dt>1 2 3</dt><dd>Douse or raise each sail</dd>
+<dt>E</dt><dd>Start or stop the motor</dd>
 <dt>C</dt><dd>Change camera</dd>
 <dt>M</dt><dd>Chart plotter</dd>
 <dt>B</dt><dd>Binoculars</dd>
