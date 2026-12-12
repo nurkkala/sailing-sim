@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Apostle Islands · Sailing Simulator</title>
 <link rel="icon" href="data:,">
-  <script type="module" crossorigin src="./assets/index-Bo2mXynl.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CjSpAegy.css">
+  <script type="module" crossorigin src="./assets/index-D54PfAgS.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Ca5SMeUa.css">
 </head>
 <body>
 <div id="loading">Preparing your sail…</div><canvas id="scene"></canvas>
@@ -14,7 +14,7 @@
 <header role="button" tabindex="0" title="Choose a lake and boat" aria-label="Choose a lake and boat"><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div><span id="lakeTitle">Apostle Islands</span> <span class="down">⌄</span><small id="vesselTitle"></small></div></header>
 <div id="compass"><canvas id="tape" width="880" height="120"></canvas><b id="course">000°</b></div>
 <nav>
-<button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and controls"></button><button id="pause" title="Pause (Space)"></button>
+<button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
 </nav>
 <div id="dial" class="round" role="slider" aria-label="Drag to steer" aria-valuemin="-35" aria-valuemax="35" tabindex="0" title="Drag the helm or use A / D"><canvas id="windDial" width="420" height="420"></canvas></div>
 <button id="map" class="round" title="Chart plotter (M)"><canvas id="mini" width="460" height="460"></canvas><span id="expand"></span></button>
@@ -54,12 +54,12 @@
 <div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><span title="Lake local time"><i data-lucide="clock"></i><b id="clock"></b></span></div>
 <div class="keys">
 <div class="control helm"><button data-key="a" title="Port (A)">Port</button><button data-key="d" title="Starboard (D)">Stbd</button></div>
-<div class="control"><button data-key="w" title="Trim mainsail in (W)">−</button><span>Main<b id="trim">38°</b></span><button data-key="s" title="Ease mainsail (S)">+</button></div>
-<div class="control"><button data-key="r" title="Trim jib in (R)">−</button><span>Jib<b id="jib">27°</b></span><button data-key="f" title="Ease jib (F)">+</button></div>
-<div class="control"><button data-key="t" title="Trim staysail in (T)">−</button><span>Staysail<b id="stay">22°</b></span><button data-key="g" title="Ease staysail (G)">+</button></div>
+<div class="control sail"><button data-key="w" title="Trim mainsail in (W)">In</button><span>Main<b id="trim">38°</b></span><button data-key="s" title="Ease mainsail out (S)">Out</button><i class="power" title="Main power"></i></div>
+<div class="control sail"><button data-key="r" title="Trim jib in (R)">In</button><span>Jib<b id="jib">27°</b></span><button data-key="f" title="Ease jib out (F)">Out</button><i class="power" title="Jib power"></i></div>
+<div class="control sail"><button data-key="t" title="Trim staysail in (T)">In</button><span>Staysail<b id="stay">22°</b></span><button data-key="g" title="Ease staysail out (G)">Out</button><i class="power" title="Staysail power"></i></div>
 </div>
 </footer>
-<div id="status"></div>
+<div id="status" role="status" aria-live="polite"></div>
 <dialog id="panel"><button id="close" title="Close"><i data-lucide="x"></i></button>
 <div id="prefs"><small>Sailing Sim</small><h2>Lake &amp; boat</h2>
 <div class="launch">
@@ -80,10 +80,32 @@
 <label>Lake local time<input type="datetime-local" id="dateTime" value="2026-07-18T15:00"></label>
 <p id="ephemeris"></p>
 <p>Use binoculars (B) to sight a bearing. Tap the sun or moon readout to look in its direction. Mark saves a line on the chart.</p>
-<h3 id="boatName">Island Packet 38 · Cutter</h3>
-<p id="steerHelp">Drag the helm dial or the wooden wheel in cockpit view. Release to center. A and D steer to port and starboard. Hold − to trim in or + to ease. Use W/S for main, R/F for jib and T/G for staysail.</p>
-<p>Drag to look around. Scroll to zoom. Press C to switch views, V for radar, M for the chart plotter, H to hide instruments and Space to pause.</p>
+<button id="howTo" class="action">How to sail</button>
 <button class="action reset">Restart sail</button></div>
+<div id="guide"><small id="boatName">Island Packet 38 · Cutter</small><h2>How to sail</h2>
+<h3>Steer</h3>
+<p id="steerHelp">Drag the helm dial or the wooden wheel in cockpit view. Release to center. Port and Stbd turn the bow that way.</p>
+<h3>Trim</h3>
+<p>The orange arrow on the round dial shows where the wind comes from. The shaded wedge around it is the no-go zone. Point the bow outside it or the sails cannot drive the boat.</p>
+<p>Hold <b>In</b> to pull a sail in or <b>Out</b> to ease it. The bar under each sail shows its power. Fill it. A highlighted button shows which way to go. Automatic sail trim in Settings does this for you.</p>
+<h3>Look and navigate</h3>
+<p>Drag the scene to look around. Scroll to zoom. Tap the camera to change views and the round chart to plan a route.</p>
+<h3>Keys</h3>
+<dl id="keyList">
+<dt>A D</dt><dd>Steer to port and starboard. The arrow keys work too.</dd>
+<dt>W S</dt><dd>Trim the mainsail in and out</dd>
+<dt data-sail="1">R F</dt><dd data-sail="1">Jib</dd>
+<dt data-sail="2">T G</dt><dd data-sail="2">Staysail</dd>
+<dt>C</dt><dd>Change camera</dd>
+<dt>M</dt><dd>Chart plotter</dd>
+<dt>B</dt><dd>Binoculars</dd>
+<dt>V</dt><dd>Radar</dd>
+<dt>H</dt><dd>Hide the instruments</dd>
+<dt>Space</dt><dd>Pause</dd>
+<dt>Esc</dt><dd>Close binoculars or radar</dd>
+<dt>?</dt><dd>This guide</dd>
+</dl>
+<button id="guideDone" class="action">Back to sailing</button></div>
 <div id="break"><small id="pauseName"></small><h2>Sailing paused</h2><button id="resume" class="action">Resume sailing</button><button class="action reset">Restart sail</button></div>
 <div id="atlas">
 <small id="position">LAKE SUPERIOR</small><h2>Chart plotter</h2>
@@ -94,7 +116,7 @@
 </div>
 <div class="line plot-tools route-tools" id="routeTools">
  <button id="plot" aria-pressed="false" aria-controls="aimTools">Add waypoints</button>
- <button id="undo">Undo</button><button id="skip">Next</button><button id="resetRoute">Clear route</button>
+ <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button>
 </div>
 <div class="line plot-tools" id="aimTools" hidden>
  <button id="drop">Drop waypoint</button><span>Drag water under the crosshair</span>
@@ -108,6 +130,6 @@
 <div class="line plot-tools"><button id="center">Locate</button><button id="moveBoat">Move boat</button><button id="shoreView" hidden>Shore view</button><button id="skylineView" hidden>Skyline</button></div>
 <div class="chart-tools"><button id="minus" title="Zoom out">−</button><button id="plus" title="Zoom in">+</button><div id="boatCoords"></div></div>
 <div class="chart-tools" id="restartTools"><select id="start" aria-label="Sailing location"></select><button id="go">Restart here</button></div>
-<p class="line plot-tools"><button id="underway" aria-pressed="false">Resume sailing</button><button id="clearTrack">Clear track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
-<p>Zoom twice for depths in feet. Drag to pan. The dashed line shows heading. <span id="chartNote">NOAA electronic navigational charts · USGS 3DEP terrain. Depth estimates interpolate soundings and contours at chart datum.</span> Simulation only. Do not use for navigation.</p></div>
+<p class="line plot-tools"><button id="underway" aria-pressed="false" title="Keep the simulation running while the chart is open">Sail with chart open</button><button id="clearTrack">Clear track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
+<p>Zoom twice for depths in feet. Scroll or pinch to zoom. Drag to pan. The dashed line shows heading. <span id="chartNote">NOAA electronic navigational charts · USGS 3DEP terrain. Depth estimates interpolate soundings and contours at chart datum.</span> Simulation only. Do not use for navigation.</p></div>
 </dialog></body></html>
