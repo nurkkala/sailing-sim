@@ -1,0 +1,89 @@
+// Remembers settings and the sail in progress across reloads. Storage can be
+// missing or throw (private mode, full quota), so every access is guarded and
+// anything unreadable is discarded: the app then starts as if nothing was saved.
+const root='sailing-sim:v1:'
+const sailKey=(lake,boat)=>root+'sail:'+lake+':'+boat
+function read(key){
+ try{
+  const text=localStorage.getItem(key)
+  return text===null?null:JSON.parse(text)
+ }catch{remove(key);return null}
+}
+function write(key,text){
+ try{localStorage.setItem(key,text)}catch{}
+}
+function remove(key){
+ try{localStorage.removeItem(key)}catch{}
+}
+const num=(v,low,high)=>typeof v==='number'&&Number.isFinite(v)&&v>=low&&v<=high
+const far=1e6,isObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
+export function loadSettings(){
+ const data=read(root+'settings'),out={}
+ if(!isObject(data)){if(data!==null)remove(root+'settings');return out}
+ if(typeof data.auto==='boolean')out.auto=data.auto
+ for(const k of ['rate','weather','clock'])if(typeof data[k]==='string'&&data[k].length<24)out[k]=data[k]
+ return out
+}
+export function saveSettings(settings){
+ write(root+'settings',JSON.stringify(settings))
+}
+// The track is stored as decimetre steps from point to point, a third the size of coordinate pairs.
+function pack(track,stride){
+ const out=[]
+ let u=0,v=0
+ for(let i=(track.length-1)%stride;i<track.length;i+=stride){
+  const p=Math.round(track[i][0]*10),q=Math.round(track[i][1]*10)
+  out.push(p-u,q-v);u=p;v=q
+ }
+ return out
+}
+function unpack(steps){
+ if(!Array.isArray(steps)||steps.length<2||steps.length>12000||steps.length%2)return null
+ const out=[]
+ let u=0,v=0
+ for(let i=0;i<steps.length;i+=2){
+  u+=steps[i];v+=steps[i+1]
+  if(!Number.isInteger(u)||!Number.isInteger(v)||Math.abs(u)>far*10||Math.abs(v)>far*10)return null
+  out.push([u/10,v/10])
+ }
+ return out
+}
+export function saveSail(lake,boat,sail){
+ const {track,...rest}=sail
+ // Halve the track's detail until the record is comfortably small.
+ for(let stride=1;stride<64;stride*=2){
+  const text=JSON.stringify({...rest,track:pack(track,stride)})
+  if(text.length<150000){
+   write(sailKey(lake,boat),text)
+   return
+  }
+ }
+}
+export function clearSail(lake,boat){
+ remove(sailKey(lake,boat))
+}
+function valid(d){
+ if(!isObject(d))return null
+ const point=(u,v)=>num(u,-far,far)&&num(v,-far,far)
+ if(!point(d.x,d.z)||!num(d.a,0,360)||!num(d.speed,0,40)||!num(d.simTime,0,1e9)||!num(d.epoch,0,1e14))return null
+ if(!Number.isInteger(d.locationId)||d.locationId<0||d.locationId>99)return null
+ if(!Array.isArray(d.trims)||d.trims.length!==3||!d.trims.every(v=>num(v,0,90)))return null
+ if(!Array.isArray(d.waypoints)||d.waypoints.length>500)return null
+ if(!d.waypoints.every(p=>Array.isArray(p)&&p.length===3&&point(p[0],p[1])&&Number.isInteger(p[2])&&p[2]>0&&p[2]<1e6))return null
+ const track=unpack(d.track)
+ if(!track)return null
+ let fix=null
+ if(d.fix!=null){
+  if(!isObject(d.fix)||!point(d.fix.x,d.fix.z)||!num(d.fix.az,-360,360)||!num(d.fix.brg,-360,360))return null
+  fix={x:d.fix.x,z:d.fix.z,az:d.fix.az,brg:d.fix.brg}
+ }
+ return {x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
+  trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix}
+}
+export function loadSail(lake,boat){
+ const data=read(sailKey(lake,boat))
+ let sail=null
+ try{sail=valid(data)}catch{}
+ if(!sail&&data!==null)remove(sailKey(lake,boat))
+ return sail
+}

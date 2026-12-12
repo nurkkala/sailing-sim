@@ -3,6 +3,7 @@ import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
 import {bindChartInput} from './chart-input.js'
+import {loadSettings,saveSettings,loadSail,saveSail,clearSail} from './logbook.js'
 import {starts,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import {steer,sail} from './sailing.js'
@@ -73,6 +74,9 @@ $('launch').onclick=()=>{
  url.search=new URLSearchParams({lake:$('water').value,boat:$('vessel').value})
  if($('scenario').value!=='showers')url.searchParams.set('weather',$('scenario').value)
  if(traffic.mode!=='sim')url.searchParams.set('traffic',traffic.mode)
+ clearSail($('water').value,$('vessel').value)
+ // Leaving for the same lake and boat must not save the old sail on the way out.
+ leaving=$('water').value===lakeId&&$('vessel').value===vesselId
  if(url.href===location.href)location.reload()
  else location.assign(url.href)
 }
@@ -211,12 +215,68 @@ function restart(){
  trims.splice(0,3,38,27,22)
  for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
 }
+// Stored settings are applied only where a value exists, so the page's own defaults hold on a first visit.
+const stored=loadSettings(),showcase=['shore','skyline'].includes(params.get('view'))
+const offers=(el,value)=>Array.from(el.options).some(o=>o.value===value)
+for(const [k,id] of [['rate','rate'],['weather','scenario'],['clock','clockMode']])if(!offers($(id),stored[k]))delete stored[k]
+if('auto' in stored)$('auto').checked=stored.auto
+// Inland lakes drop the faster passage speeds further down.
+if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
+if(stored.weather)$('scenario').value=stored.weather
+if(stored.clock){$('clockMode').value=stored.clock;$('dateTime').disabled=stored.clock==='now'}
 if(Array.from($('scenario').options).some(o=>o.value===params.get('weather')))$('scenario').value=params.get('weather')
+const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value}
+let hail='',hailUntil=0,lastSave=0,leaving=false
+function saveLog(){
+ // Controls are read here because manual trim unticks the checkbox without a change event.
+ // A value left as loaded keeps what was stored: a link's weather or an inland
+ // speed limit must not replace the player's own choice, nor a default be pinned.
+ const now={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:savedClock||$('clockMode').value},settings={}
+ for(const k in now){
+  const value=now[k]===loaded[k]?stored[k]:now[k]
+  if(value!==undefined)settings[k]=value
+ }
+ saveSettings(settings)
+ // Showcase views and a sail that has barely begun are not worth resuming.
+ if(showcase||leaving||(simTime<5&&!waypoints.length&&!fix))return
+ saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix})
+}
+function resume(log){
+ if(!log)return
+ if(!starts[log.locationId]||!inBounds(log.x,log.z)||onLand(log.x,log.z)||sound(log.x,log.z)===null){clearSail(lakeId,vesselId);return}
+ locationId=log.locationId
+ $('direction').value=starts[locationId][4]
+ ;({x,z,a,speed,simTime,epoch,track,fix}=log)
+ waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
+ for(let i=0;i<3;i++)trims[i]=clamp(log.trims[i],4,maxTrim[i])
+ relative=wrap(+$('direction').value-a+180)-180
+ for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
+ depth=sound(x,z);yaw=initialYaw()
+ if(fix)$('marked').textContent='Marked '+bearing(fix.brg)+' T on chart'
+ // Weather is rebuilt around the boat's restored position.
+ setWeather($('scenario').value);updateSky();traffic.update(simTime)
+ hail='Resumed your last sail'
+}
+function logbook(now){
+ if(hail){
+  // The notice holds for a few seconds over the status the simulation writes each frame.
+  hailUntil||=now+4000
+  if(now<hailUntil)$('status').textContent=hail
+  else hail=''
+ }
+ if(now-lastSave>4000){lastSave=now;saveLog()}
+}
+addEventListener('pagehide',saveLog)
+// A page brought back from the history cache sails on and saves again.
+addEventListener('pageshow',()=>leaving=false)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveLog()})
+panel.addEventListener('close',saveLog)
 if(['hub','public'].includes(params.get('traffic'))){
  $('traffic').value=params.get('traffic')
  setTraffic($('traffic').value)
 }
 restart()
+if(!showcase)resume(loadSail(lakeId,vesselId))
 if(shore&&params.get('view')==='shore')shoreView()
 if(skylineStart)skylineView()
 function skylineView(){
@@ -283,6 +343,7 @@ function loop(now){
   updateSky();traffic.update(simTime);navigation();instruments();chart(true)
  }else draw()
  }
+ logbook(now)
  requestAnimationFrame(loop)
 }
 function icon(el,name){$(el).innerHTML='<i data-lucide="'+name+'"></i>';createIcons({icons:{VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock}})}
@@ -630,7 +691,7 @@ $('go').onclick=()=>{
  if(waypoints.length&&!confirm('Restart at the selected location and clear your route?'))return
  locationId=+$('start').value
  $('direction').value=starts[locationId][4];$('direction').oninput()
- restart();panel.close()
+ clearSail(lakeId,vesselId);restart();panel.close()
 }
 $('start').value=locationId
 function zoomChart(delta,anchor){
@@ -730,7 +791,7 @@ if(inland)for(const o of Array.from($('rate').options))if(+o.value>5)o.remove()
 $('map').onclick=()=>show('atlas')
 $('close').onclick=$('resume').onclick=()=>panel.close()
 panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
-for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{restart();updateUI();panel.close()}
+for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
 for(let el of document.querySelectorAll('input[type=range]')){
  el.oninput=()=>el.previousElementSibling.textContent=el.value+(el.id==='strength'?' kn':'°')
  el.oninput()
