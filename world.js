@@ -1,4 +1,5 @@
-import {shore,addDowling} from './dowling.js'
+import {shore,addShore} from './shoreline.js'
+import {addSkyline} from './skyline.js'
 import {inland,lakeId,small,vessel,vesselId} from './voyage.js'
 import {land,lights,segments,distanceTo} from './geography.js'
 import * as T from 'three'
@@ -168,7 +169,7 @@ rock.onBeforeCompile=shader=>{
 let woods=tex("pine.png"),treeMat=new T.MeshBasicMaterial({map:woods,transparent:false,alphaTest:.37,side:T.DoubleSide,vertexColors:true})
 // Lower detail terrain spans the entire chart. Nearby segments get relief and trees.
 let soil=new T.MeshLambertMaterial({map:detail,color:0x648750,side:T.DoubleSide})
-if(shore)addDowling(scene,treeMat)
+if(shore)addShore(scene,treeMat)
 for(const {verts,faces,edge,surround} of land){
  if(!shore||!surround){
   const g=new T.BufferGeometry()
@@ -204,7 +205,6 @@ function landscape(segment){
   let s=rand(),dist=rand()**1.5*66+1
   let X=x+dx*s-nx*dist,Z=z+dz*s-nz*dist,Y=h+(H-h)*s-(inland?.72:2.1)
   if(inland&&name==='Island'&&dist>6)continue
-  if(lakeId==='harriet'&&Math.hypot(X+321,Z+586)<42)continue
   if(lights.some(([a,b])=>Math.hypot(a-X,b-Z)<25 || (name==="Devils" && Z<10 && Math.abs(X+1.22*Z)<31)))continue
   let size=(inland?9+rand()*17:8+rand()*13)*(name==='Long'?.53:1),kind=Math.floor(rand()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=.19+rand()*.59
   let angle=Math.atan2(dz,dx)+rand()-.5
@@ -352,35 +352,11 @@ export function environment(wx,sky,t,x,z){
  return bright
 }
 
-// Illustrated parkland along Lake Harriet.
-if(inland&&!shore){
- const trunks=[],crowns=[]
- for(const {x,z,len,dx,dz,name} of segments){
-  if(name==='Island')continue
-  for(let i=0;i<len/6;i++){
-   const s=rng(),offset=5+rng()*32
-   const X=x+s*dx+offset*dz/len,Z=z+s*dz-offset*dx/len
-   if(Math.hypot(X+321,Z+586)<41)continue
-   const height=5+rng()*12
-   trunks.push([X,height*.27,Z,.29,height*.54,.29])
-   for(let j=0;j<3;j++){
-    let r=height*(.2+.11*rng())
-    crowns.push([X+(rng()-.5)*6,height*(.63+rng()*.39),Z+(rng()-.5)*6,r,r*1.26,r])
-   }
-  }
- }
- for(const [items,geometry,color] of [[trunks,new T.CylinderGeometry(.6,1,1,6),0x60462e],[crowns,new T.IcosahedronGeometry(1,1),0xffffff]]){
-  const trees=new T.InstancedMesh(geometry,new T.MeshLambertMaterial({color}),items.length)
-  items.forEach(([x,y,z,w,h,d],i)=>{
-   const matrix=new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z)
-   trees.setMatrixAt(i,matrix)
-   if(items===crowns)trees.setColorAt(i,new T.Color().setHSL(.21+rng()*.08,.34+rng()*.28,.12+.15*rng()))
-  })
-  scene.add(trees)
- }
- {
+if(lakeId==='harriet'){
+  addSkyline(scene)
+  const [x,z,y]=shore.bandshell
   const pavilion=new T.Group()
-  scene.add(pavilion);pavilion.position.set(-323,1,-586);pavilion.rotation.y=1
+  scene.add(pavilion);pavilion.position.set(x,y,z);pavilion.rotation.y=.46
   // Lake Harriet's lakeside bandshell, with a central spire and two wings.
   box(pavilion,0xa6bfd0,0,4,0,29,8,12)
   box(pavilion,0x142935,0,3.8,6.1,16,7.5,.4)
@@ -391,7 +367,5 @@ if(inland&&!shore){
    cyl(pavilion,0xede1b0,x,base*2.24,0,.09,3)
    for(let j=0;j<8;j++)cyl(pavilion,0xfff5dc,x+size*.93*sin(j*PI/4),base*.48,size*.93*cos(j*PI/4),.23,base)
   }
-  box(pavilion,0xb79573,0,.25,20,2.4,.5,39)
-  box(pavilion,0xe4d2af,0,.25,38,19,.5,2.4)
- }
+  box(pavilion,0x645949,0,-1,0,29,2,12)
 }

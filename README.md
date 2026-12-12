@@ -10,6 +10,8 @@ Choose any boat on any of three lakes. Tap the lake name or settings gear, selec
 | [Lake Harriet, Minneapolis](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop) | 12-foot training sloop with a tiller, main and jib |
 | [Dowling Lake, Douglas County, Wisconsin](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sunfish) | Sunfish with a tiller and a single lateen sail |
 
+[See the Minneapolis skyline from Lake Harriet](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sunfish&view=skyline&weather=clear) or [start above the bandshell](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop&view=shore). Tap **Skyline** in the binoculars or plotter to aim toward downtown. The south basin gives the clearest sightline.
+
 [Explore Dowling Lake from above](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sloop&view=shore). Tap the round chart and choose **Shore view** to see the roads, cabins and docks. Drag to look around and tap the camera to return to the boat. [Map sources and limitations](CHARTS.md#dowling-lake-shore) explain which details are approximate.
 
 Drag a tiller to the left to turn the bow right. Drag right to turn left. You can use the tiller in cockpit view or the one on the round dial. The Port and Stbd buttons always indicate where the bow will turn. Release to center. Use the minus and plus buttons to trim and ease each sail independently.
@@ -18,7 +20,7 @@ Drag a tiller to the left to turn the bow right. Drag right to turn left. You ca
 
 ## Sail
 
-Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the helm or hold Port or Stbd. Tap the round chart to plan a passage. The Radar panel controls weather and vessel sources independently.
+Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the helm or hold Port or Stbd. Tap the round chart, then tap open water to add each waypoint. Drag a zoomed chart to pan. The Radar panel controls weather and vessel sources independently.
 
 On a keyboard, use A and D to steer, C for the camera, M for the chart, B for binoculars and V for radar. Space pauses the simulation.
 

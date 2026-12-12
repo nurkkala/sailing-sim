@@ -1,19 +1,26 @@
 // Local metres, east and south, from the same origin as the chart and sounder.
-// Geometry and attribution are documented in CHARTS.md and tools/dowling.py.
+// Geometry and attribution are documented in CHARTS.md and the lake-specific scripts in tools/.
 import * as T from 'three'
-import survey from './dowling.json'
+import dowling from './dowling.json'
+import harriet from './harriet.json'
 import {lakeId} from './voyage.js'
 const {sin,cos,hypot,PI}=Math
-export const shore=lakeId==='dowling'?survey:null
-const extent=800
+const city=lakeId==='harriet'
+export const shore=city?harriet:lakeId==='dowling'?dowling:null
+const extent=city?1100:800
+const trails=new Path2D()
+function line(path,points){
+ path.moveTo(...points[0])
+ for(const p of points.slice(1))path.lineTo(...p)
+}
 const roads=new Path2D(),buildings=new Path2D(),docks=new Path2D()
 if(shore){
  for(const r of shore.roads){
   r.path=new Path2D()
-  r.path.moveTo(...r.line[0])
-  for(const p of r.line.slice(1))r.path.lineTo(...p)
+  line(r.path,r.line)
   roads.addPath(r.path)
  }
+ for(const points of shore.trails||[])line(trails,points)
  for(const [x,z,,w,d,a] of shore.buildings){
   const p=new Path2D()
   p.rect(-w/2,-d/2,w,d)
@@ -32,7 +39,7 @@ function ground(random){
  // Ground cover, lawns and contact shadows.
  for(let i=0;i<24000;i++){
   g.fillStyle=i%2?'#32492a18':'#dbbb7421'
-  g.beginPath();g.arc(random()*1600-800,random()*1600-800,4+random()*15,0,2*PI);g.fill()
+  g.beginPath();g.arc((random()*2-1)*extent,(random()*2-1)*extent,4+random()*15,0,2*PI);g.fill()
  }
  for(const [x,z,,w,d] of shore.buildings){
   g.fillStyle='#aac06381'
@@ -44,6 +51,20 @@ function ground(random){
    g.lineWidth=r.width+width
    g.strokeStyle=!width&&r.width<5?'#bab499':color
    g.stroke(r.path)
+  }
+ }
+ if(city){
+  for(const points of shore.beaches){
+   g.lineWidth=17;g.strokeStyle='#dec993';g.beginPath();line(g,points);g.stroke()
+  }
+  g.lineWidth=3;g.strokeStyle='#d6c5a3';g.stroke(trails)
+  g.beginPath();line(g,shore.garden);g.fillStyle='#586b30';g.fill()
+  g.strokeStyle='#ead9b8';g.stroke()
+  // Formal flower beds in the Lyndale Park Rose Garden.
+  for(let i=1;i<7;i++)for(let j=1;j<6;j++){
+   const [[x,z],[u,v],,[a,b]]=shore.garden
+   g.fillStyle=['#ad344f','#f1c3ce','#f9e5a7'][i%3]
+   g.fillRect(x+(u-x)*i/7+(a-x)*j/6-2,z+(v-z)*i/7+(b-z)*j/6-2,4,4)
   }
  }
  for(const [x,z,,h] of shore.trees){
@@ -93,8 +114,8 @@ function hardwoods(random){
  return new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.42,vertexColors:true})
 }
 
-export function addDowling(scene,woods){
- let seed=2858300
+export function addShore(scene,woods){
+ let seed=city?27001600:2858300
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const {verts,faces}=shore.terrain
  const g=new T.BufferGeometry()
@@ -111,7 +132,7 @@ export function addDowling(scene,woods){
  }
  for(const [x,z,y,w,d,a,tone] of shore.buildings){
   const width=w*.97,depth=d*.97,large=w*d>79
-  const wall=large?3.2+(random()<.22?2.2:0):2.65
+  const wall=large?3.2+(random()<(city?.8:.22)?2.2:0):2.65
   const ridge=Math.min(3.6,depth*(.19+.10*random())),pitch=Math.atan2(ridge,depth/2)
   const roof=[0x454342,0x873b2d,0x24483e,0xa2a5a2][tone]
   const color=[0x8c5735,0xab7950,0x743d30,0x52695b,0xc7ba9f,0xdcc8a4,0x72858a][Math.floor(random()*7)]
@@ -157,7 +178,7 @@ export function addDowling(scene,woods){
   }
  }
  for(const [x,z,y,h] of shore.trees){
-  const group=random()<.53?pine:deciduous
+  const group=random()<(city?.17:.53)?pine:deciduous
   group.push([x,y,z,h])
  }
  const lambert=new T.MeshLambertMaterial({side:T.DoubleSide})
@@ -207,15 +228,21 @@ export function plotShore(g,scale,big,phone){
  g.strokeStyle='#566453';g.lineWidth=Math.max(9,5/scale);g.stroke(roads)
  g.strokeStyle='#f4e4ba';g.lineWidth=Math.max(5.7,3/scale);g.stroke(roads)
  if(big){
+  if(city){
+   g.strokeStyle='#315d4a';g.lineWidth=Math.max(2.6,2.5/scale)
+   g.setLineDash([8/scale,4/scale]);g.stroke(trails);g.setLineDash([])
+   const [x,z]=shore.bandshell
+   g.fillStyle='#30425d';g.fillRect(x-15,z-7,30,14)
+  }
   g.strokeStyle='#dec295';g.lineWidth=Math.max(1.8,3/scale);g.stroke(docks)
   g.fillStyle='#694837';g.fill(buildings)
   g.strokeStyle='#ffe6c2';g.lineWidth=.95/scale;g.stroke(buildings)
   g.fillStyle='#174033';g.strokeStyle='#f9f6d8';g.lineWidth=5/scale
   g.font='600 '+(phone?28:20)/scale+'px Inter Variable'
-  const labels=[[-450,20,-PI/2],[490,55,-PI/2],[96,-610,.02]]
+  const labels=city?[[-640,-210,-1.19,"W Lake Harriet Pkwy"],[737,68,-1.22,"E Lake Harriet Pkwy"],[520,-735,0,"Lyndale Park"]]:[[-450,20,-PI/2],[490,55,-PI/2],[96,-610,.02]]
   labels.forEach(([x,z,angle],i)=>{
    g.save();g.translate(x,z);g.rotate(angle)
-   const label=shore.roads[i].name
+   const label=city?labels[i][3]:shore.roads[i].name
    g.strokeText(label,0,0);g.fillText(label,0,0);g.restore()
   })
  }

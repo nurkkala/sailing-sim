@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,vec,rad} from './world.js'
+import * as lateen from './sunfish.js'
 import {vesselId} from './voyage.js'
 
 const fish=vesselId==='sunfish'
@@ -40,7 +41,7 @@ export function dinghy(){
  const boat=new T.Group(),wheel=new T.Group(),rigGroup=new T.Group()
  scene.add(boat);boat.add(wheel,rigGroup)
  const L=fish?4.19:3.66,half=L/2,beam=fish?.61:.745
- const mast=fish?-.83:-.51,head=fish?3.08:5.34
+ const mast=fish?-.97:-.51,head=fish?lateen.mastLength-.06:5.34
  const accent=fish?0xdf3825:0x087996
  const w=t=>beam*sin(t*(fish?2.67:2.48))**.73
  const sheer=t=>(fish?.208:.356)+.116*(2*t-1)**2
@@ -77,18 +78,30 @@ export function dinghy(){
  rod(wheel,wood,[0,0,.1],[0,.041,-1.22],.032)
  rod(wheel,trim,[0,.041,-1.23],[0,.038,-1.02],.035)
  for(const y of [-.22,-.08])rod(boat,spar,[0,wheel.position.y+y,half-.03],[0,wheel.position.y+y,half+.09],.021)
- const base=fish?.24:.39
+ const base=fish?-.06:.39
  cyl(boat,spar,0,(head+base)/2,mast,.024,head-base,.04)
  const flag=surface(boat,12,2,(u,v)=>[-u*.49,head+.105*v*(1-u),mast+.044*sin(u*9)],0xe04416)
  rigGroup.position.z=mast
- const foot=fish?-1.035:.04,clew=fish?3.37:2.03,peak=fish?1.04:.025
- const tackY=fish?.48:1.12,clewY=fish?1.09:1.23,peakY=fish?4.23:5.21
- rod(rigGroup,spar,[0,tackY,foot],[0,clewY,clew+.12],.032)
+ const [foot,tackY]=fish?lateen.joint:[.04,1.12]
+ const [clew,clewY]=fish?lateen.boomEnd:[2.03,1.23]
+ const peak=.025,peakY=5.21
  if(fish){
-  rod(rigGroup,spar,[0,tackY,foot],[0,peakY+.03,peak],.031)
-  rod(rigGroup,trim,[0,head,0],[0,2.36,.005],.005)
- }
- const main=surface(rigGroup,34,45,(s,t)=>{
+  const [upper,upperY]=lateen.yardEnd
+  const [u,v]=lateen.halyard
+  // Both spars rotate together at the gooseneck. Lash the sail to each spar.
+  rod(rigGroup,spar,[0,tackY,foot],[0,clewY,clew],.026)
+  rod(rigGroup,spar,[0,tackY,foot],[0,upperY,upper],.026)
+  rod(rigGroup,trim,[0,head,0],[0,v,u],.007)
+  rod(boat,trim,[.045,head,mast],[.045,.28,mast],.005)
+  for(const [corner,end] of [[lateen.clew,lateen.boomEnd],[lateen.peak,lateen.yardEnd]]){
+   for(let j=0;j<=13;j++){
+    const f=j/13
+    const at=(a,b)=>[0,a[1]+f*(b[1]-a[1]),a[0]+f*(b[0]-a[0])]
+    rod(rigGroup,ivory,at(lateen.joint,end),at(lateen.tack,corner),.009)
+   }
+  }
+ }else rod(rigGroup,spar,[0,tackY,foot],[0,clewY,clew+.12],.032)
+ const main=surface(rigGroup,34,45,fish?lateen.sailPoint:(s,t)=>{
   const z=foot+(clew-foot)*s
   return [sin(PI*s)*(1-t)*.12*(clew-foot),(tackY+.04+(clewY-tackY)*s)*(1-t)+t*peakY,z*(1-t)+t*peak,1-s,t,.96-.15*s**3+.053*cos(s*PI*2)]
  },sailcloth())
@@ -110,7 +123,8 @@ export function dinghy(){
   rigGroup.rotation.y=angle
   main.scale.x=Math.tanh(angle*8)*(1-.9*loose[0])
   flag.scale.x=-Math.sign(angle)||1
-  const end=vec(sin(angle)*clew,clewY,mast+cos(angle)*clew)
+  const sheetZ=fish?clew-.88:clew
+  const end=vec(sin(angle)*sheetZ,tackY+(clewY-tackY)*(sheetZ-foot)/(clew-foot),mast+cos(angle)*sheetZ)
   mainsheet(end,vec(0,wheel.position.y+.03,half-.075))
   lead(vec(sin(angle)*1.02,tackY+(clewY-tackY)*(1.02-foot)/(clew-foot),mast+cos(angle)*1.02),fairlead)
   if(!fish){

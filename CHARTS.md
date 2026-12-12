@@ -8,7 +8,7 @@ This is an independent simulation. It is unsuitable for real navigation. The cha
 
 ### Inland lakes
 
-The [USGS National Hydrography Dataset](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12) supplies the shoreline polygons for Lake Harriet (permanent ID 34131552) and Dowling Lake (permanent ID 111727325), including the small island on Dowling. Each has its own local projection, chart scale, weather coordinates and sky position. Launch positions and the scenery on Lake Harriet are illustrative.
+The [USGS National Hydrography Dataset](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12) supplies the shoreline polygons for Lake Harriet (permanent ID 34131552) and Dowling Lake (permanent ID 111727325), including the small island on Dowling. Each has its own local projection, chart scale, weather coordinates and sky position. Launch positions are illustrative.
 
 * **Lake Harriet, Minneapolis, MN** uses [Minnesota DNR bathymetric contours](https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_dnr/water_lake_bathymetry/MapServer/0) for lake 27001600. Shallow shading extends to 10 ft.
 * **Dowling Lake, Douglas County, WI** uses [Wisconsin DNR lake 2858300](https://apps.dnr.wi.gov/lakes/lakepages/LakeDetail.aspx?wbic=2858300&page=facts). Key contours were traced by hand from the [July 1971 survey](https://apps.dnr.wi.gov/swims/Documents/DownloadDocument?id=29818361) and aligned approximately to the newer shoreline. The shallow northeast shoal and eastern deep basin are represented. Intermediate depths in the broad western basin are modeled. Shallow shading extends to 4 ft.
@@ -16,6 +16,17 @@ The [USGS National Hydrography Dataset](https://hydro.nationalmap.gov/arcgis/res
 Depths on both lakes are estimates interpolated from the shoreline and sampled contour lines. Small changes in the mapped shore and actual water levels can substantially affect shallow depths. Inland traffic is limited to small simulated sailboats unless an AIS feed is selected. Expect few or no AIS reports. Passage acceleration is limited to 5× on these lakes.
 
 Run `python tools/lakes.py` to rebuild `lakes.json` with requests, shapely 2.1+, numpy, scipy and pyproj. The script caches the public source geometry in `.lake-cache/`.
+
+### Lake Harriet shore
+
+[Shore view](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop&view=shore) overlooks the bandshell from the north bay. For [the Minneapolis skyline](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sunfish&view=skyline&weather=clear), start in the south basin. Tap **Skyline** in the chart plotter or binoculars to aim toward downtown from your current position. Trees and weather can obscure the view, particularly near the north shore.
+
+* The City of Minneapolis supplies the [street centerlines](https://www.arcgis.com/home/item.html?id=ec28f7083c9346bf8a9fe44f8546c055) and [pedestrian and bicycle trails](https://www.arcgis.com/home/item.html?id=8d110c659d614474839c9c0642d8974a) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The app clips and simplifies the paths and aligns them to the USGS shore. Green dashes on the chart mark trails.
+* The 457 modeled buildings use [USA Structures](https://www.arcgis.com/home/item.html?id=0ec8512ad21e4bb987d7e848d14e7e24) by Oak Ridge National Laboratory and the FEMA Geospatial Response Office under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The model simplifies nearby footprints into oriented rectangles, including homes and outbuildings. Heights and architectural details are illustrative.
+* September 16, 2025 [USDA NAIP imagery](https://planetarycomputer.microsoft.com/dataset/naip) informed the vegetation, roof colors, bandshell position, beaches, docks and Lyndale Park Rose Garden. Trees are simulated based on canopy patterns. Terrain interpolates [USGS 3DEP elevations](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer) relative to the lake and blends into a simplified background.
+* Coordinates and heights for 41 towers come from the [list of tallest buildings in Minneapolis](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Minneapolis). Tower shapes, widths and rooftop details are approximate. Bearings and angular size change as the boat moves.
+
+Run `python tools/harriet.py` after generating `lakes.json` to rebuild `harriet.json`. It also requires Pillow. Mapping data are processed ahead of time, so sailing does not require an imagery connection.
 
 ### Dowling Lake shore
 
@@ -53,9 +64,13 @@ The sounder reports interpolated water depth in feet relative to chart datum, fr
 
 The chart opens north up. Zoom in twice to show spot depths in feet. The gold dots represent selected light locations. The lighter water highlights areas with a charted lower depth bound under 5.4 m. The optional passage multiplier speeds up travel in open water, returning to normal near shoals or when steering.
 
+## Sunfish rig
+
+The [International Sunfish Class Association measurement diagrams](https://www.sunfishclass.org/assets/06670/85482c0cd3550fa3bb7490edb1f6503f) show spar and mast lengths on page 5 and the lateen sail plan on page 6. The model uses two 13 ft 8 in spars, a 10 ft ¼ in mast including the buried section, and a flat sail area of [75 sq ft](https://sailboatdata.com/sailboat/sunfish/). The opening angle, sail cut, gooseneck setting and cloth curvature are approximations. Run `node tools/test-sunfish.mjs` to check dimensions and the sail edges.
+
 ## Using the instruments
 
-Tap the round chart or press M. The full plotter pauses sailing for planning. Select **Add waypoints**, tap open water for each mark and choose **Done**. Drag a zoomed chart to pan. **Locate** recenters the boat. **Resume sailing** keeps the chart open while sailing. The small chart and waypoint guidance also update at the helm. The cyan line records past positions and the pink line joins planned waypoints. Bearing is true and ETA assumes direct travel at current speed. Marks advance within 40 m on Lake Superior and 12 m on the inland lakes. A route can cross land or shoals. It does not steer the boat. Restarting clears the track, route and bearing.
+Tap the round chart or press M. The full plotter pauses sailing for planning. Tap open water once per waypoint. **Undo** removes the last one. Close the chart to sail with the route visible. Drag a zoomed chart to pan. **Locate** recenters the boat. **Resume sailing** keeps the chart open while sailing. The small chart and waypoint guidance also update at the helm. The cyan line records past positions and the pink line joins planned waypoints. Bearing is true and ETA assumes direct travel at current speed. Marks advance within 40 m on Lake Superior and 12 m on the inland lakes. A route can cross land or shoals. It does not steer the boat. Restarting clears the track, route and bearing.
 
 Use the binoculars or B, drag to scan and tap the magnification to cycle through 3×, 7× and 12×. **Mark** plots a line from that position along the sighted bearing. The sun and moon buttons aim at the computed positions when above the horizon. The settings panel accepts local Central time or the real clock. Solar and lunar positions and moon phase are approximate. The instrument strip reads air temperature in °F, relative humidity in percent, sea-level pressure in inches of mercury and local time.
 

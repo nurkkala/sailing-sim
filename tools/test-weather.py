@@ -36,7 +36,6 @@ with sync_playwright() as p:
  shot('optics')
  click('exitSight')
  click('map')
- click('plot')
  page.locator('#chart').tap(position={'x':185,'y':42})
  print(state())
  assert 'WP 1' in state()[-1]

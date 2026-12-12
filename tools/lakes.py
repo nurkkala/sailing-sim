@@ -53,7 +53,7 @@ def make(key,lon,lat):
      indices[x,z]=len(verts)
      verts.append([round(x,1),round(z,1),.8 if max(abs(x),abs(z))<2500 else 70])
     faces.append(indices[x,z])
-  land.append(dict(edge=edge,verts=verts,faces=faces,surround=not i,label=[-98,-181] if i else ([-358,-620] if key=='harriet' else [370,-215]),name='Island' if i else ('Bandshell' if key=='harriet' else 'East shore')))
+  land.append(dict(edge=edge,verts=verts,faces=faces,surround=not i,label=[-98,-181] if i else ([-227,-756] if key=='harriet' else [370,-215]),name='Island' if i else ('Bandshell' if key=='harriet' else 'East shore')))
  if key=='harriet':
   for d in source('hdepth.json','https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_dnr/water_lake_bathymetry/MapServer/0','-93.314,44.915,-93.296,44.929'):
    p=d['properties']

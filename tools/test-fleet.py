@@ -44,7 +44,7 @@ with sync_playwright() as p:
   page.wait_for_function('Number(document.querySelector("#dial").getAttribute("aria-valuenow"))>8')
   print('Tiller to port, rudder',page.locator('#dial').get_attribute('aria-valuenow'))
   page.mouse.up()
-  click('map');click('plot')
+  click('map')
   page.locator('#chart').tap(position={'x':167,'y':139})
   print(read('leg'),read('boatCoords'))
   shot(lake+'-map')

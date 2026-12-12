@@ -1,4 +1,5 @@
-import {shore,plotShore} from './dowling.js'
+import {shore,plotShore} from './shoreline.js'
+import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
 import {starts,land,shoals,lights,gap,inBounds,bounds} from './geography.js'
 import {sound,points} from './sounder.js'
@@ -17,7 +18,8 @@ function resize(){
 window.onresize=resize
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
 let x,z,a,speed,heel,t,view,yaw,elev,zoom,turn,wind,relative,notice,depth
-let keys={},panel=$('panel'),rudder=0,helm=null,locationId=0
+const city=lakeId==='harriet',skylineStart=city&&params.get('view')==='skyline'
+let keys={},panel=$('panel'),rudder=0,helm=null,locationId=skylineStart?1:0
 const trims=[38,27,22],angles=[0,0,0],loose=[0,0,0],sailKeys=['ws','rf','tg']
 const maxTrim=[87,76,67]
 import {Weather,scenarios,getCurrentWeather} from './weather.js'
@@ -37,7 +39,7 @@ if(inland){
  if(shore){
   const link=document.createElement('a')
   link.textContent='Map sources'
-  link.href='https://github.com/nurkkala/sailing-sim/blob/main/CHARTS.md#dowling-lake-shore'
+  link.href='https://github.com/nurkkala/sailing-sim/blob/main/CHARTS.md#'+(city?'lake-harriet-shore':'dowling-lake-shore')
   link.target='_blank';link.rel='noopener';link.style.color='#9ee9f8'
   $('chartNote').append(' ',link,'.')
  }
@@ -68,12 +70,12 @@ $('launch').onclick=()=>{
  if(url.href===location.href)location.reload()
  else location.assign(url.href)
 }
-$('direction').value=starts[0][4]
+$('direction').value=starts[locationId][4]
 $('strength').value=lake.wind
 
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
-let waypoints=[],track=[],chartTransform,plotting=false,underway=false,plotWarningUntil=0
+let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 let savedClock
 const clockFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'America/Chicago'})
 function localTime(timestamp){return clockFormat.format(timestamp)}
@@ -181,6 +183,12 @@ function instruments(){
  radar(wx,traffic,x,z,a,t,liveStatus)
 }
 
+function initialYaw(){
+ // Show the Sunfish from the windward side with the full hull in view.
+ if(vesselId==='sunfish')return relative<0?-1.38:1.38
+ if(!shore||locationId!==0)return .535
+ return city?2.06:1.74
+}
 function restart(){
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
@@ -188,7 +196,7 @@ function restart(){
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
  relative=wrap(+$('direction').value-a+180)-180
- view=0;yaw=shore&&locationId===0?1.74:.535;elev=.256;zoom=vessel.zoom;notice='';depth=sound(x,z)
+ view=0;yaw=initialYaw();elev=vesselId==='sunfish'?.32:.256;zoom=vessel.zoom;notice='';depth=sound(x,z)
  document.body.classList.remove('cockpit');resize()
  trims.splice(0,3,38,27,22)
  for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
@@ -200,6 +208,15 @@ if(['hub','public'].includes(params.get('traffic'))){
 }
 restart()
 if(shore&&params.get('view')==='shore')shoreView()
+if(skylineStart)skylineView()
+function skylineView(){
+ if(panel.open)panel.close()
+ if(!sight)binoculars(true)
+ sightYaw=degrees(Math.atan2(downtown[0]-x,z-downtown[1])/rad)
+ sightAlt=1.3
+}
+$('skylineView').hidden=$('skylineSight').hidden=!city
+$('skylineView').onclick=$('skylineSight').onclick=skylineView
 const input=k=>keys[k]?1:0
 function simulate(dt){
  t+=dt
@@ -279,7 +296,7 @@ function draw(){
  cam.quaternion.copy(boat.quaternion);cam.rotateY(yaw);cam.rotateX(elev)
  }else{
  cam.position.set(x-sin(b)*zoom*cos(elev),zoom*sin(elev)+.13*vessel.size*sin(t*.8),z+cos(b)*zoom*cos(elev))
- let offset=view>=2?0:1.35*vessel.size
+ let offset=view>=2||vesselId==='sunfish'?0:1.35*vessel.size
  cam.lookAt(x-offset*cos(b),view>=2?vessel.size:vessel.focus,z-offset*sin(b))
  if(view===3)cam.rotateX(Math.min(.138,elev*.55))
  }
@@ -364,7 +381,7 @@ function compass(){
  $('dial').setAttribute('aria-valuenow',Math.round(35*rudder))
 }
 function legSummary(){
- if(!waypoints.length)return plotting?'Tap water to set a waypoint':'No route · Select Add waypoints to plot a course'
+ if(!waypoints.length)return 'Tap open water to add a waypoint'
  const [u,v]=waypoints[0],nm=Math.hypot(x-u,z-v)/1852
  const brg=bearing(Math.atan2(u-x,z-v)/rad+sky.gridAngle)
  const eta=speed>.25?localTime(dateNow()+nm/speed*3600000):'—'
@@ -381,12 +398,10 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
  const screen=([u,v])=>[X(u),Z(v)]
  if(big){
   chartTransform={sc,cx,cz}
-  if(performance.now()>plotWarningUntil)$('leg').textContent=legSummary()
+  if(performance.now()>plotWarningUntil)$('leg').textContent=legSummary()+(waypoints.length>1?' · '+waypoints.length+' waypoints':'')
   const [lat,lon]=ll(x,z)
   $('boatCoords').textContent=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W · '+speed.toFixed(1)+' kn · HDG '+bearing(a+sky.gridAngle)+' T'
   $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
-  $('plot').setAttribute('aria-pressed',plotting)
-  $('plot').textContent=plotting?'Done':'Add waypoints'
   for(const id of ['undo','skip','resetRoute'])$(id).disabled=!waypoints.length
   $('clearFix').disabled=!fix
  }
@@ -416,16 +431,17 @@ $('underway').onclick=()=>{
  $('underway').setAttribute('aria-pressed',underway)
  chart(true)
 }
-$('plot').onclick=()=>{plotting=!plotting;plotWarningUntil=0;chart(true)}
-$('undo').onclick=()=>{waypoints.pop();chart(true)}
-$('skip').onclick=()=>{waypoints.shift();chart(true)}
+$('undo').onclick=()=>{plotWarningUntil=0;waypoints.pop();chart(true)}
+$('skip').onclick=()=>{plotWarningUntil=0;waypoints.shift();chart(true)}
 $('clearTrack').onclick=()=>{track=[[x,z]];chart(true)}
 $('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
-$('resetRoute').onclick=()=>{waypoints=[];chart(true)}
+$('resetRoute').onclick=()=>{plotWarningUntil=0;waypoints=[];chart(true)}
 $('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
 $('chart').onpointerup=e=>{
- const drag=mapDrag;mapDrag=null
- if(!drag||!plotting||drag.moved)return
+ const drag=mapDrag
+ if(!drag||drag.id!==e.pointerId)return
+ mapDrag=null
+ if(drag.moved||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>drag.slop)return
  const {sc,cx,cz}=chartTransform,el=$('chart'),r=el.getBoundingClientRect()
  const px=Math.min(r.width/1200,r.height/1000)
  if(abs(e.clientX-r.x-r.width/2)>600*px||abs(e.clientY-r.y-r.height/2)>500*px)return
@@ -519,6 +535,7 @@ $('go').onclick=()=>{
  $('direction').value=starts[locationId][4];$('direction').oninput()
  restart();panel.close()
 }
+$('start').value=locationId
 function zoomChart(delta){
  zoomLevel=clamp(zoomLevel+delta,0,4)
  if(zoomLevel<2)panX=panZ=0
@@ -527,22 +544,25 @@ function zoomChart(delta){
 $('plus').onclick=()=>zoomChart(1)
 $('minus').onclick=()=>zoomChart(-1)
 $('chart').onpointerdown=e=>{
- if(!zoomLevel&&!plotting)return
+ if(!e.isPrimary||e.button!==0){
+  if(mapDrag)mapDrag.moved=true
+  return
+ }
  e.currentTarget.setPointerCapture(e.pointerId)
- mapDrag={x:e.clientX,y:e.clientY}
+ mapDrag={id:e.pointerId,x:e.clientX,y:e.clientY,slop:e.pointerType==='touch'?12:5}
 }
 $('chart').onpointermove=e=>{
- if(!mapDrag||!e.currentTarget.hasPointerCapture(e.pointerId))return
- if(!mapDrag.moved&&Math.hypot(e.clientX-mapDrag.x,e.clientY-mapDrag.y)<5)return
+ if(mapDrag?.id!==e.pointerId)return
+ if(!mapDrag.moved&&Math.hypot(e.clientX-mapDrag.x,e.clientY-mapDrag.y)<=mapDrag.slop)return
  mapDrag.moved=true
  if(!zoomLevel)return
  const sc=lake.scale*2**zoomLevel*Math.min(e.currentTarget.clientWidth/1200,e.currentTarget.clientHeight/1000)
  panX=clamp(panX+(mapDrag.x-e.clientX)/sc,bounds[0]-x,bounds[2]-x)
  panZ=clamp(panZ+(mapDrag.y-e.clientY)/sc,bounds[1]-z,bounds[3]-z)
- mapDrag={x:e.clientX,y:e.clientY,moved:true}
+ mapDrag.x=e.clientX;mapDrag.y=e.clientY
  chart(true)
 }
-$('chart').onlostpointercapture=()=>mapDrag=null
+$('chart').onpointercancel=$('chart').onlostpointercapture=e=>{if(mapDrag?.id===e.pointerId)mapDrag=null}
 function updateUI(){
  $('speed').textContent=speed.toFixed(1)
  $('wind').textContent=wind.toFixed(1)
@@ -556,15 +576,17 @@ function updateUI(){
 function shoreView(){
  view=3;document.body.classList.remove('cockpit')
  // Face the nearest group of buildings, keeping the boat in the lower frame.
- const nearest=shore.buildings.filter(b=>b[3]*b[4]>100).reduce((a,b)=>Math.hypot(b[0]-x,b[1]-z)<Math.hypot(a[0]-x,a[1]-z)?b:a)
- yaw=-Math.atan2(nearest[0]-x,z-nearest[1]);zoom=219;elev=.72;resize()
+ const distance=([u,v])=>Math.hypot(u-x,v-z)
+ const nearest=city&&distance(shore.bandshell)<365?shore.bandshell:
+  shore.buildings.filter(b=>b[3]*b[4]>100).reduce((a,b)=>distance(b)<distance(a)?b:a)
+ yaw=-Math.atan2(nearest[0]-x,z-nearest[1]);zoom=city?277:219;elev=city?.81:.72;resize()
 }
 $('shoreView').hidden=!shore
 $('shoreView').onclick=()=>{panel.close();shoreView()}
 function changeCamera(){
  if(shore&&view===2){shoreView();return}
  view=view>=2?0:view+1;document.body.classList.toggle("cockpit",view===1);resize()
- yaw=[shore&&locationId===0?1.74:.535,0,.02][view];zoom=view===2?53*vessel.size:vessel.zoom;elev=[.256,small?-.29:-.19,1.07][view]
+ yaw=[initialYaw(),0,.02][view];zoom=view===2?53*vessel.size:vessel.zoom;elev=[vesselId==='sunfish'?.32:.256,small?-.29:-.19,1.07][view]
 }
 let audio,volume,enabled=false
 function volumeUpdate(){
@@ -596,7 +618,7 @@ function show(id){
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
  if(id==='atlas'){
-  plotting=false;panX=panZ=plotWarningUntil=0
+  panX=panZ=plotWarningUntil=0
   underway=false;$('underway').textContent='Resume sailing';$('underway').setAttribute('aria-pressed','false')
   chart(true)
  }

@@ -1,9 +1,21 @@
-Dowling Lake scenery
+Lake Harriet scenery
+Street centerlines and pedestrian and bike trails from City of Minneapolis Open Data, CC0.
+https://www.arcgis.com/home/item.html?id=ec28f7083c9346bf8a9fe44f8546c055
+https://www.arcgis.com/home/item.html?id=8d110c659d614474839c9c0642d8974a
+USDA NAIP imagery, September 16, 2025, informed canopy, roof tones and park landmarks.
+Terrain and shoreline derived from USGS 3DEP and NHD.
+Tower locations and heights from the Wikipedia contributors' list of tallest buildings in Minneapolis.
+https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Minneapolis
+https://github.com/nurkkala/sailing-sim/blob/main/CHARTS.md#lake-harriet-shore
+
+Building data for Lake Harriet and Dowling Lake
 USA Structures by Oak Ridge National Laboratory (ORNL) and the Federal
 Emergency Management Agency (FEMA) Geospatial Response Office, CC BY 4.0
 https://www.arcgis.com/home/item.html?id=0ec8512ad21e4bb987d7e848d14e7e24
 https://creativecommons.org/licenses/by/4.0/
 Building footprints were filtered, projected and simplified for 3D models.
+
+Dowling Lake scenery
 Roads based on U.S. Census TIGER/Line 2025 and Wisconsin DNR leaf-off imagery.
 USDA NAIP imagery, September 9, 2024, informed dock locations, roof tones and
 tree cover. Shoreline and terrain derived from USGS NHD and 3DEP.
