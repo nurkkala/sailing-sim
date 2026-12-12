@@ -5,6 +5,7 @@ import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning
 import {bindChartInput} from './chart-input.js'
 import {starts,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
+import {steer,sail} from './sailing.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
 import {scene,cam,water,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
@@ -229,62 +230,18 @@ $('skylineView').onclick=$('skylineSight').onclick=skylineView
 const input=k=>keys[k]?1:0
 function simulate(dt){
  t+=dt
- let targetRudder=helm?helm.value:input('d')-input('a')
- rudder+=(targetRudder-rudder)*dt*8
- turn+=(rudder*(small?10+speed*4.3:6+speed*1.4)-turn)*dt*(small?5:3)
- a=wrap(a+turn*dt)
- const rate=abs(rudder)>.02||gap(x,z)<55||(depth!==null&&depth<feetWarning*.3048)?1:Math.min(inland?5:60,+$('rate').value)
- simTime+=dt*rate
- if($('scenario').value!=='live'||wx.observed)wx.advance(dt*rate,x,z,+$('direction').value,+$('strength').value)
- wind=wx.wind
- relative=wrap(wx.direction-a+180)-180
- const angle=abs(relative)
- const reach=clamp((angle-29)*.565,6,85)
- const flow=clamp((angle-31)/21,0,1)
- let drive=0,err=0
- notice=''
- for(let i=0;i<sailsCount;i++){
-  const opt=clamp(reach*[1,.72,.58][i],4,maxTrim[i])
-  const manual=input(sailKeys[i][1])-input(sailKeys[i][0])
-  if(manual)$('auto').checked=false
-  trims[i]=clamp(trims[i]+dt*($('auto').checked?(opt-trims[i])*2:manual*28),4,maxTrim[i])
-  const error=(trims[i]-opt)/[38,30,24][i]
-  power[i]=flow*Math.exp(-error*error);ideal[i]=opt
-  drive+=power[i]*vessel.drive[i]
-  loose[i]=1-flow*clamp(1.35-error,0,1)
-  angles[i]+=(-Math.sign(relative)*Math.min(trims[i],angle)-angles[i])*dt*2.8
-  if(abs(error)>Math.max(.8,err)){
-   err=abs(error)
-   notice=['Main','Jib','Staysail'][i]+(error>0?' · Trim in':' · Ease out')
-  }
- }
- if(angle<34)notice='In irons · Turn away from the wind'
- const target=Math.min(vessel.limit,wind*(small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive
- speed+=(target-speed)*dt*(small?.59:.27)
- heel+=(Math.sign(relative)*Math.min(small?25:29,wind*(small?1.31:.95))*sin(angle*rad)*drive-heel)*dt
- let distance=speed*.51444*dt*rate
- const X=x+sin(a*rad)*distance,Z=z-cos(a*rad)*distance
- const next=gap(X,Z),current=gap(x,z)
- if(shore&&next<40){
-  for(const [u,v,U,V] of shore.docks){
-   const dx=U-u,dz=V-v
-   function separation(X,Z){
-    const f=clamp(((X-u)*dx+(Z-v)*dz)/(dx*dx+dz*dz),0,1)
-    return Math.hypot(X-u-dx*f,Z-v-dz*f)
-   }
-   const d=separation(X,Z)
-   if(d<(small?3:7)&&d<separation(x,z)){
-    speed=0;notice='Dock · Steer clear';return
-   }
-  }
- }
- const below=sound(X,Z)
- if(next<40&&next<current)notice='Close to shore · Turn away'
- if(below!==null&&below<feetWarning*.3048)notice='Shoal water · Under '+feetWarning+' ft'
- if(!inBounds(X,Z)){notice='Chart limit · Turn back';speed=0}
- else if((next<(small?3.6:10)&&next<current)||(below!==null&&below<vessel.draft&&depth!==null&&below<depth)){
-  speed=0;notice='Aground · Steer toward deeper water'
- }else{x=X;z=Z;depth=below}
+ const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value}
+ const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,small,maxTrim},wind,direction:wx.direction,inland,feetWarning,gap,sound,inBounds,docks:shore&&shore.docks}
+ let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,notice,relative},controls,env,dt)
+ // The weather moves at the passage rate, which depends on the helm just applied.
+ simTime+=dt*s.rate
+ if($('scenario').value!=='live'||wx.observed)wx.advance(dt*s.rate,x,z,+$('direction').value,+$('strength').value)
+ wind=env.wind=wx.wind;env.direction=wx.direction
+ s=sail(s,controls,env,dt)
+ if(controls.auto&&!s.auto)$('auto').checked=false
+ x=s.x;z=s.z;a=s.a;speed=s.speed;heel=s.heel;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice;relative=s.relative
+ // Save code and the HUD hold these arrays, so they are filled in place.
+ for(let i=0;i<3;i++){trims[i]=s.trims[i];angles[i]=s.angles[i];loose[i]=s.loose[i];power[i]=s.power[i];ideal[i]=s.ideal[i]}
 }
 function draw(){
  updateSky()
