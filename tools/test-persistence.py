@@ -69,7 +69,10 @@ def voyage(browser,lake,boat,otherBoat,otherLake,fast):
 
     # Sail away from the start under a faster passage speed, turning first.
     s.setting('rate',fast)
-    s.page.keyboard.down('d');s.page.wait_for_timeout(2500);s.page.keyboard.up('d')
+    # Turn by heading, not by time, so a fast machine does not swing the bow into the wind.
+    s.page.keyboard.down('d')
+    s.page.wait_for_function("Math.abs(parseInt(document.querySelector('#course').textContent)-%d)>=15"%int(start['course'][:-1]))
+    s.page.keyboard.up('d')
     for attempt in range(12):
         s.page.wait_for_timeout(5000)
         here=s.where()
