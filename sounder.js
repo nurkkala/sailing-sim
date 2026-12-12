@@ -1,3 +1,4 @@
+import {onLand} from './geography.js'
 import {inland} from './voyage.js'
 import superior from './depth.json'
 const data=inland?.depth||superior
@@ -54,7 +55,7 @@ export function sound(x,z){
 }
 function sample(x,z){
  const bucket=grid.get(bin(x,z))
- if(!bucket||!ctx.isPointInPath(mask,x,z))return null
+ if(!bucket||(inland?onLand(x,z):!ctx.isPointInPath(mask,x,z)))return null
  for(const [[ax,az,a],[bx,bz,b],[cx,cz,c]] of bucket[0]){
   let det=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz)
   if(!det)continue

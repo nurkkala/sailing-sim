@@ -19,7 +19,8 @@ for(const island of land){
  island.outline=new Path2D()
  let distance=0
  edge.forEach(([x,z,h],i)=>{
-  island.outline.lineTo(x,z)
+  if(i===0)island.outline.moveTo(x,z)
+  else island.outline.lineTo(x,z)
   let [X,Z,H]=edge[(i+1)%edge.length]
   const dx=X-x,dz=Z-z,len=Math.hypot(dx,dz)
   if(!len)return
@@ -34,9 +35,11 @@ for(const island of land){
   }
  })
  island.outline.closePath()
- // Surrounding land has a lake-shaped hole. The USGS water ring winds clockwise.
- if(island.surround)island.outline.rect(70000,-70000,-140000,140000)
 }
+// Keep water separate from the island polygons. Some canvas implementations
+// normalize negative rectangle widths, which reverses a winding-based cutout.
+export const lakeWater=land.find(area=>area.surround)?.outline
+export const landAreas=land.filter(area=>!area.surround)
 export function distanceTo({x,z,dx,dz,len},X,Z){
  const t=Math.max(0,Math.min(1,((X-x)*dx+(Z-z)*dz)/(len*len)))
  return Math.hypot(X-x-t*dx,Z-z-t*dz)
@@ -49,4 +52,17 @@ export function gap(x,z){
 }
 export function inBounds(x,z){
  return x>bounds[0]&&x<bounds[2]&&z>bounds[1]&&z<bounds[3]
+}
+
+// Test the survey rings directly. An inland lake's outer ring encloses water,
+// while individual island and mainland polygons enclose land.
+export function onLand(x,z){
+ return land.some(({edge,surround})=>{
+  let inside=false
+  for(let i=0,j=edge.length-1;i<edge.length;j=i++){
+   const [u,v]=edge[i],[U,V]=edge[j]
+   if((v>z)!==(V>z)&&x<u+(U-u)*(z-v)/(V-v))inside=!inside
+  }
+  return surround?!inside:inside
+ })
 }

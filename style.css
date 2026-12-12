@@ -129,3 +129,19 @@ header small{letter-spacing:1.7px}
 #launch{background:#a4eff4;color:#052131;font-weight:650;margin-top:10px}
 @media(max-width:740px){header small{font-size:8px;letter-spacing:1px}header{font-size:18px}.launch{padding:10px}#prefs .launch select{font-size:13px}}
 @media(max-width:372px){header svg{display:none}}
+#atlas #chartFrame{position:relative;width:min(100%,57.6dvh);margin:auto}
+#chart{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;cursor:crosshair;aspect-ratio:6/5}
+#atlas .route-tools button,#atlas #drop,#sailRoute{min-height:36px;padding:7px 9px;font:500 12px 'Inter Variable',sans-serif;border-radius:9px;width:auto;height:auto}
+#atlas #plot,#atlas #drop,#sailRoute{border-color:#83d9e1;color:#acf3f6;background:#143a4d}
+#atlas #plot[aria-pressed=true],#atlas #drop{background:#a4eef2;color:#092c3b}
+#aimTools{font-size:12px;color:#d5e9ef}
+#aim{position:absolute;pointer-events:none;top:50%;left:50%;width:38px;height:38px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}
+#aim:before,#aim:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff 34%,transparent 34% 66%,#fff 66%) center/100% 2px no-repeat}
+#aim:after{transform:rotate(90deg)}
+#routeStatus{margin-top:5px;min-height:36px}
+#routeCount{font:600 14px 'Inter Variable',sans-serif;color:#f4fdff}
+#routeCount:has(+button:not([hidden])):before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#fd9cd7;margin-right:7px}
+#leg{line-height:1.5}
+#leg:empty{display:none}
+#start{color-scheme:dark}
+@media(max-width:360px){#atlas .route-tools button{padding:6px;font-size:11px}}

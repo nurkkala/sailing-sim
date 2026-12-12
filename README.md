@@ -20,7 +20,7 @@ Drag a tiller to the left to turn the bow right. Drag right to turn left. You ca
 
 ## Sail
 
-Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the helm or hold Port or Stbd. Tap the round chart, then tap open water to add each waypoint. Drag a zoomed chart to pan. The Radar panel controls weather and vessel sources independently.
+Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the helm or hold Port or Stbd. Tap the round chart, then tap blue water to add each waypoint. For finer control, select **Add waypoints**, drag the chart under the crosshair and press **Drop waypoint**. Choose **Back to helm** to keep sailing with the route. The Radar panel controls weather and vessel sources independently.
 
 On a keyboard, use A and D to steer, C for the camera, M for the chart, B for binoculars and V for radar. Space pauses the simulation.
 

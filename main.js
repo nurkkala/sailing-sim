@@ -1,7 +1,8 @@
 import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
-import {starts,land,shoals,lights,gap,inBounds,bounds} from './geography.js'
+import {bindChartInput} from './chart-input.js'
+import {starts,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
@@ -75,6 +76,7 @@ $('strength').value=lake.wind
 
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
+let zoomLevel=0,panX=0,panZ=0
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 let savedClock
 const clockFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'America/Chicago'})
@@ -192,6 +194,7 @@ function initialYaw(){
 function restart(){
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
+ panX=panZ=0
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
@@ -398,7 +401,14 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
  const screen=([u,v])=>[X(u),Z(v)]
  if(big){
   chartTransform={sc,cx,cz}
-  if(performance.now()>plotWarningUntil)$('leg').textContent=legSummary()+(waypoints.length>1?' · '+waypoints.length+' waypoints':'')
+  const count=waypoints.length
+  const status=count?count+(count===1?' waypoint':' waypoints'):'Tap water to add a waypoint'
+  if($('routeCount').textContent!==status)$('routeCount').textContent=status
+  $('sailRoute').hidden=!count
+  if(performance.now()>plotWarningUntil){
+   const info=count?legSummary():''
+   if($('leg').textContent!==info)$('leg').textContent=info
+  }
   const [lat,lon]=ll(x,z)
   $('boatCoords').textContent=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W · '+speed.toFixed(1)+' kn · HDG '+bearing(a+sky.gridAngle)+' T'
   $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
@@ -420,9 +430,9 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
  if(!waypoints.length)return
  path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
  for(const [u,v,n] of waypoints){
-  g.beginPath();g.arc(X(u),Z(v),big?17:9,0,PI*2)
+  g.beginPath();g.arc(X(u),Z(v),big?innerWidth<700?27:18:11,0,PI*2)
   g.fillStyle='#992d75';g.fill();g.strokeStyle='#ffe2f5';g.lineWidth=3;g.stroke()
-  if(big){g.font='bold 21px sans-serif';g.fillStyle='#fff';g.fillText(n,X(u),Z(v))}
+  if(big){g.font=innerWidth<700?'bold 32px sans-serif':'bold 22px sans-serif';g.fillStyle='#fff';g.fillText(n,X(u),Z(v))}
  }
 }
 $('underway').onclick=()=>{
@@ -437,23 +447,53 @@ $('clearTrack').onclick=()=>{track=[[x,z]];chart(true)}
 $('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
 $('resetRoute').onclick=()=>{plotWarningUntil=0;waypoints=[];chart(true)}
 $('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
-$('chart').onpointerup=e=>{
- const drag=mapDrag
- if(!drag||drag.id!==e.pointerId)return
- mapDrag=null
- if(drag.moved||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>drag.slop)return
- const {sc,cx,cz}=chartTransform,el=$('chart'),r=el.getBoundingClientRect()
- const px=Math.min(r.width/1200,r.height/1000)
- if(abs(e.clientX-r.x-r.width/2)>600*px||abs(e.clientY-r.y-r.height/2)>500*px)return
- const u=cx+(e.clientX-r.x-r.width/2)/(sc*px),v=cz+(e.clientY-r.y-r.height/2)/(sc*px)
- const context=document.createElement('canvas').getContext('2d')
- if(!inBounds(u,v)||land.some(island=>context.isPointInPath(island.outline,u,v))||gap(u,v)<(small?4:10)){
-  plotWarningUntil=performance.now()+1800;$('leg').textContent='Choose open water within the chart.';return
+const plotter=$('chart')
+function setAim(on){
+ $('aimTools').hidden=$('aim').hidden=!on
+ $('plot').setAttribute('aria-pressed',String(on))
+ $('plot').textContent=on?'Done':'Add waypoints'
+}
+$('plot').onclick=()=>setAim($('aim').hidden)
+$('sailRoute').onclick=()=>panel.close()
+function plotWarning(message){
+ plotWarningUntil=performance.now()+2500
+ $('leg').textContent=message
+}
+function placeWaypoint(u,v){
+ if(!inBounds(u,v)||onLand(u,v)||gap(u,v)<(small?4:10)){
+  plotWarning('Choose open water away from shore.');return
  }
- plotWarningUntil=0;waypoints.push([u,v,(waypoints.at(-1)?.[2]||0)+1])
+ const last=waypoints.at(-1)
+ if(last&&Math.hypot(last[0]-u,last[1]-v)<1){
+  plotWarning('Already marked. Choose a different spot.');return
+ }
+ if(!last&&Math.hypot(x-u,z-v)<(inland?12:40)){
+  plotWarning('Already at this spot. Choose a point farther from the boat.');return
+ }
+ plotWarningUntil=0
+ waypoints.push([u,v,(last?.[2]||0)+1])
  chart(true)
 }
-let zoomLevel=0,panX=0,panZ=0,mapDrag=null
+$('drop').onclick=()=>placeWaypoint(chartTransform.cx,chartTransform.cz)
+function plotScale(rect){
+ return Math.min(rect.width/plotter.width,rect.height/plotter.height)
+}
+const resetPlotInput=bindChartInput(plotter,{
+ tap(clientX,clientY){
+  const r=plotter.getBoundingClientRect(),px=plotScale(r)
+  const dx=(clientX-r.left-r.width/2)/px,dy=(clientY-r.top-r.height/2)/px
+  if(Math.abs(dx)>plotter.width/2||Math.abs(dy)>plotter.height/2)return
+  const {sc,cx,cz}=chartTransform
+  placeWaypoint(cx+dx/sc,cz+dy/sc)
+ },
+ pan(dx,dy){
+  const {sc,cx,cz}=chartTransform
+  const k=sc*plotScale(plotter.getBoundingClientRect())
+  panX+=clamp(cx+dx/k,bounds[0],bounds[2])-cx
+  panZ+=clamp(cz+dy/k,bounds[1],bounds[3])-cz
+  plotWarningUntil=0;chart(true)
+ }
+})
 const plotted=shoals.map(rings=>{
  const p=new Path2D()
  for(const ring of rings){p.moveTo(...ring[0]);for(const pt of ring)p.lineTo(...pt);p.closePath()}
@@ -466,10 +506,15 @@ function chart(big=false){
  let cx=x,cz=z
  if(big&&zoomLevel===0){cx=inland?0:850;cz=inland?0:20550}
  if(big&&!inland&&zoomLevel===1){cx=clamp(x,-15000,17000);cz=clamp(z,8900,31800)}
- if(big&&zoomLevel){cx+=panX;cz+=panZ}
+ if(big){cx+=panX;cz+=panZ}
  const X=p=>(p-cx)*sc,Z=p=>(p-cz)*sc
- g.fillStyle='#164662';g.fillRect(-w/2,-h/2,w,h)
+ g.fillStyle=lakeWater?'#87a576':'#164662';g.fillRect(-w/2,-h/2,w,h)
  g.save();g.scale(sc,sc);g.translate(-cx,-cz)
+ g.save()
+ if(lakeWater){
+  g.fillStyle='#164662';g.fill(lakeWater)
+  g.clip(lakeWater)
+ }
  let step=inland?100:sc>.08?1852:9260
  for(let p=inland?-2000:-37040;p<(inland?2100:54000);p+=step){
   path(g,[[-40000,p],[40000,p]],'#9be7ff2b',1/sc)
@@ -477,11 +522,11 @@ function chart(big=false){
  }
  g.fillStyle='#4095aa'
  for(const p of plotted)g.fill(p,'evenodd')
- g.lineJoin='round'
- for(const {outline} of land){
-  g.lineWidth=3/sc;g.strokeStyle='#e0d1a4';g.stroke(outline)
-  g.fillStyle='#87a576';g.fill(outline)
- }
+ g.restore()
+ g.lineJoin='round';g.lineWidth=3/sc;g.strokeStyle='#e0d1a4'
+ if(lakeWater)g.stroke(lakeWater)
+ g.fillStyle='#87a576'
+ for(const {outline} of landAreas){g.stroke(outline);g.fill(outline)}
  if(shore)plotShore(g,sc,big,phone)
  g.restore()
  if(big&&zoomLevel>=2){
@@ -531,6 +576,7 @@ function chart(big=false){
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
 $('go').onclick=()=>{
+ if(waypoints.length&&!confirm('Restart at the selected location and clear your route?'))return
  locationId=+$('start').value
  $('direction').value=starts[locationId][4];$('direction').oninput()
  restart();panel.close()
@@ -543,26 +589,6 @@ function zoomChart(delta){
 }
 $('plus').onclick=()=>zoomChart(1)
 $('minus').onclick=()=>zoomChart(-1)
-$('chart').onpointerdown=e=>{
- if(!e.isPrimary||e.button!==0){
-  if(mapDrag)mapDrag.moved=true
-  return
- }
- e.currentTarget.setPointerCapture(e.pointerId)
- mapDrag={id:e.pointerId,x:e.clientX,y:e.clientY,slop:e.pointerType==='touch'?12:5}
-}
-$('chart').onpointermove=e=>{
- if(mapDrag?.id!==e.pointerId)return
- if(!mapDrag.moved&&Math.hypot(e.clientX-mapDrag.x,e.clientY-mapDrag.y)<=mapDrag.slop)return
- mapDrag.moved=true
- if(!zoomLevel)return
- const sc=lake.scale*2**zoomLevel*Math.min(e.currentTarget.clientWidth/1200,e.currentTarget.clientHeight/1000)
- panX=clamp(panX+(mapDrag.x-e.clientX)/sc,bounds[0]-x,bounds[2]-x)
- panZ=clamp(panZ+(mapDrag.y-e.clientY)/sc,bounds[1]-z,bounds[3]-z)
- mapDrag.x=e.clientX;mapDrag.y=e.clientY
- chart(true)
-}
-$('chart').onpointercancel=$('chart').onlostpointercapture=e=>{if(mapDrag?.id===e.pointerId)mapDrag=null}
 function updateUI(){
  $('speed').textContent=speed.toFixed(1)
  $('wind').textContent=wind.toFixed(1)
@@ -618,13 +644,13 @@ function show(id){
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
  if(id==='atlas'){
-  panX=panZ=plotWarningUntil=0
+  setAim(false);plotWarningUntil=0
   underway=false;$('underway').textContent='Resume sailing';$('underway').setAttribute('aria-pressed','false')
   chart(true)
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
-panel.onclose=()=>{volumeUpdate();document.activeElement.blur()}
+panel.onclose=()=>{resetPlotInput();volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')

@@ -1,5 +1,5 @@
 import {inland,lat0,lon0} from './voyage.js'
-import {land} from './geography.js'
+import {land,landAreas,lakeWater} from './geography.js'
 import {bearing,grid} from './sky.js'
 import {scenarios} from './weather.js'
 const $=id=>document.getElementById(id)
@@ -73,9 +73,11 @@ export function radar(wx,traffic,x,z,a,time,status){
  $('forecast').hidden=live||!rain
  g.resetTransform();g.clearRect(0,0,620,570);g.translate(310,285)
  g.save();g.beginPath();g.arc(0,0,265,0,PI*2);g.clip()
- g.fillStyle='#0b2432';g.fillRect(-265,-265,530,530)
+ g.fillStyle=lakeWater?'#3d5552':'#0b2432';g.fillRect(-265,-265,530,530)
  g.save();g.scale(scale,scale);g.translate(-x,-z)
- for(const island of land){g.fillStyle='#3d5552';g.fill(island.outline)}
+ if(lakeWater){g.fillStyle='#0b2432';g.fill(lakeWater)}
+ g.fillStyle='#3d5552'
+ for(const island of landAreas)g.fill(island.outline)
  if(rain&&live){
   nexrad()
   if(radarImage&&Date.now()-radarTime<600000){
