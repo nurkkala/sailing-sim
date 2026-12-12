@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "offline": "vite build --mode offline && python package-offline.py",
-    "pages": "vite build --outDir docs"
+    "pages": "vite build --outDir docs",
+    "test": "node tools/run-tests.mjs"
   },
   "keywords": [],
   "author": "",
@@ -15,8 +16,10 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
     "lucide": "^1.90.0",
-    "three": "^0.187.0",
-    "vite": "^8.4.2"
+    "three": "^0.187.0"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
 }

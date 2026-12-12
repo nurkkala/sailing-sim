@@ -5,13 +5,14 @@ import pathlib
 import tempfile
 import threading
 from playwright.sync_api import sync_playwright
+from browser import chromium
 
 with tempfile.TemporaryDirectory() as root:
     pathlib.Path(root, 'sailing-sim').symlink_to(pathlib.Path('docs').resolve(), target_is_directory=True)
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=root)
     with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--enable-unsafe-swiftshader'])
+        browser = chromium(pw)
         page = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True)
         errors, assets = [], set()
         page.on('pageerror', lambda error: errors.append(str(error)))

@@ -1,8 +1,10 @@
-"""Run with the Vite development server on port 5173 and Python Playwright."""
+"""Run against the Vite development server, named by DEV_URL or on port 5173."""
+import os
 from playwright.sync_api import sync_playwright
+from browser import chromium
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--enable-unsafe-swiftshader'])
+    browser = chromium(pw)
     page = browser.new_page(viewport={'width':390,'height':760}, is_mobile=True, has_touch=True)
     session = page.context.new_cdp_session(page)
     def observe(route):
@@ -16,7 +18,7 @@ with sync_playwright() as pw:
         page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))')
         return page.evaluate('cameraState()')
     for lake in ('dowling','harriet'):
-        page.goto('http://127.0.0.1:5173/?lake='+lake+'&boat=sloop&view=shore')
+        page.goto(os.environ.get('DEV_URL','http://127.0.0.1:5173/')+'?lake='+lake+'&boat=sloop&view=shore')
         page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')", timeout=90000)
         start=touch('Start',(1,145),(2,245))
         assert start[3]==3

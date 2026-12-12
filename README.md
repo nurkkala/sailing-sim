@@ -48,6 +48,6 @@ git push origin "$release:refs/heads/gh-pages"
 
 Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all three.
 
-Run `python tools/test-pages.py` on Linux with Python Playwright and Chromium at `/usr/bin/chromium` to test the project path and chart on a mobile viewport.
+Run `npm test` with Python 3, Python Playwright and Chromium to run every `tools/test-*.mjs` and `tools/test-*.py`. It builds the simulator into a temporary directory and serves it on port 3000 for the browser tests. `tools/test-pages.py` tests the committed `docs/` build instead. Set `CHROMIUM` to the browser's path when it is not `/usr/bin/chromium`. Without one, Playwright's own Chromium is used. `npm test -- pages` runs only the tests whose names contain `pages`. The live weather and AIS feeds need network access.
 
 [Third-party notices](public/THIRD_PARTY_NOTICES.txt)

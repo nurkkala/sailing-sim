@@ -1,8 +1,10 @@
 from playwright.sync_api import sync_playwright
+from browser import chromium
 import sys
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader'])
+ b=chromium(p)
  page=b.new_page(viewport={'width':390,'height':844},has_touch=True)
+ page.set_default_timeout(90000)
  errors=[]
  page.on('pageerror',lambda e:errors.append(e))
  page.goto('http://localhost:3000/'+(sys.argv[1] if len(sys.argv)>1 else ''))

@@ -1,12 +1,13 @@
 """Exercise the full/mini charts, radar and waypoint controls with real touch events."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from browser import chromium
 
-url=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:3034/'
+url=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:3000/'
 engine=os.environ.get('ENGINE','webkit')
 with sync_playwright() as p:
     browser=(p.webkit.launch(executable_path=p.webkit.executable_path) if engine=='webkit' else
-             p.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader']))
+             chromium(p))
     for lake in sys.argv[2:] or ['dowling','harriet']:
         page=browser.new_page(**p.devices['iPhone 13'])
         page.set_default_timeout(90000)
