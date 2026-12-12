@@ -547,13 +547,18 @@ $('drop').onclick=()=>placeWaypoint(chartTransform.cx,chartTransform.cz)
 function plotScale(rect){
  return Math.min(rect.width/plotter.width,rect.height/plotter.height)
 }
+function chartPoint(clientX,clientY){
+ const r=plotter.getBoundingClientRect(),px=plotScale(r)
+ const dx=(clientX-r.left-r.width/2)/px,dy=(clientY-r.top-r.height/2)/px
+ if(Math.abs(dx)>plotter.width/2||Math.abs(dy)>plotter.height/2)return null
+ const {sc,cx,cz}=chartTransform
+ return [cx+dx/sc,cz+dy/sc]
+}
 const resetPlotInput=bindChartInput(plotter,{
  tap(clientX,clientY){
-  const r=plotter.getBoundingClientRect(),px=plotScale(r)
-  const dx=(clientX-r.left-r.width/2)/px,dy=(clientY-r.top-r.height/2)/px
-  if(Math.abs(dx)>plotter.width/2||Math.abs(dy)>plotter.height/2)return
-  const {sc,cx,cz}=chartTransform
-  const u=cx+dx/sc,v=cz+dy/sc
+  const point=chartPoint(clientX,clientY)
+  if(!point)return
+  const [u,v]=point
   if(moving){
    $('moveTarget').value='tap'
    previewMove([u,v]);return
@@ -566,6 +571,10 @@ const resetPlotInput=bindChartInput(plotter,{
   panX+=clamp(cx+dx/k,bounds[0],bounds[2])-cx
   panZ+=clamp(cz+dy/k,bounds[1],bounds[3])-cz
   plotWarningUntil=0;chart(true)
+ },
+ zoom(steps,clientX,clientY){
+  const anchor=chartPoint(clientX,clientY)
+  if(anchor){plotWarningUntil=0;zoomChart(steps,anchor)}
  }
 })
 const plotted=shoals.map(rings=>{
@@ -662,9 +671,15 @@ $('go').onclick=()=>{
  restart();panel.close()
 }
 $('start').value=locationId
-function zoomChart(delta){
+function zoomChart(delta,anchor){
  const level=clamp(zoomLevel+delta,0,maxZoom)
  if(!level){zoomLevel=panX=panZ=0;chart(true)}
+ else if(anchor){
+  // Wheel and pinch keep the chart position under the pointer in place.
+  if(level===zoomLevel)return
+  const {cx,cz}=chartTransform,k=2**(zoomLevel-level)
+  centerMap(clamp(anchor[0]-(anchor[0]-cx)*k,bounds[0],bounds[2]),clamp(anchor[1]-(anchor[1]-cz)*k,bounds[1],bounds[3]),level)
+ }
  else if(zoomLevel||moving)centerMap(chartTransform.cx,chartTransform.cz,level)
  else{zoomLevel=level;panX=panZ=0;chart(true)}
 }
@@ -764,7 +779,7 @@ window.onkeydown=e=>{
  if(e.repeat)return
  if(k===' ')show('break')
  if(k==='b')binoculars(!sight)
- if(k==='Escape'){if(sight)binoculars(false);else toggleRadar(false)}
+ if(k==='escape'){if(sight)binoculars(false);else toggleRadar(false)}
  if(k==='v'&&!sight)toggleRadar()
  if(k==='m'){if(sight)binoculars(false);show('atlas')}
  if(k==='c'){if(sight)binoculars(false);changeCamera()}
