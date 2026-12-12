@@ -1,3 +1,10 @@
+Shoreline address search and chart overlay
+Selected public address points from the U.S. Department of Transportation National Address Database.
+https://www.transportation.gov/mission/open/gis/national-address-database
+Wisconsin road centerlines derived from U.S. Census Bureau TIGER/Line 2025.
+https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
+Data were clipped and projected for simulation. Coverage and accuracy vary.
+
 Lake Harriet scenery
 Street centerlines and pedestrian and bike trails from City of Minneapolis Open Data, CC0.
 https://www.arcgis.com/home/item.html?id=ec28f7083c9346bf8a9fe44f8546c055
