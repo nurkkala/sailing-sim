@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Apostle Islands · Sailing Simulator</title>
+<link rel="icon" href="data:,">
+  <script type="module" crossorigin src="./assets/index-CXnd3RpG.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BnPOyzrT.css">
+</head>
+<body>
+<div id="loading">Preparing Lake Superior…</div><canvas id="scene"></canvas>
+<div class="shade"></div>
+<header><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div>Apostle Islands<small>LAKE SUPERIOR</small></div></header>
+<div id="compass"><canvas id="tape" width="880" height="120"></canvas><b id="course">000°</b></div>
+<nav>
+<button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and controls"></button><button id="pause" title="Pause (Space)"></button>
+</nav>
+<div id="dial" class="round" role="slider" aria-label="Drag to steer" aria-valuemin="-35" aria-valuemax="35" tabindex="0" title="Drag the helm or use A / D"><canvas id="windDial" width="420" height="420"></canvas></div>
+<button id="map" class="round" title="Chart plotter (M)"><canvas id="mini" width="460" height="460"></canvas><span id="expand"></span></button>
+<div id="weatherUI">
+ <button id="wxToggle" aria-expanded="false" title="Weather and traffic radar (V)"><i data-lucide="radar"></i>Radar<span id="condition">Partly cloudy</span><i data-lucide="chevron-down"></i></button>
+ <div id="scope" hidden>
+  <div class="line"><select id="scenario" aria-label="Weather mode"></select><button id="hideRadar" title="Close radar">×</button></div>
+  <div class="line layers"><button id="rainLayer" aria-pressed="true">Precipitation</button><button id="shipLayer" aria-pressed="true">Vessels</button><select id="range" aria-label="Radar range"><option>1 NM</option><option>3 NM</option><option selected>6 NM</option><option>12 NM</option><option>24 NM</option></select></div>
+  <canvas id="scopeMap" width="620" height="570" aria-label="North-up radar. Select a vessel for details."></canvas>
+  <div id="legend" class="line">10 <div></div> 55 dBZ</div>
+  <div class="line" id="forecast"><button data-min="0" aria-pressed="true">Now</button><button data-min="10">+10 min</button><button data-min="30">+30 min</button></div>
+  <div id="details"></div>
+  <div class="line" id="wxInfo"></div>
+  <div class="source"><span id="credit" hidden><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · </span><span id="wxSource"></span></div>
+  <div class="line"><select id="traffic" aria-label="Vessel positions"><option value="sim">Simulated vessels</option><option value="public">Public AIS · limited fleet</option><option value="hub">AISHub feed…</option></select><span id="trafficCount"></span></div>
+  <div id="feedRow" hidden><input type="url" id="feed" autocomplete="off" placeholder="HTTPS AISHub JSON feed URL"><button id="connect">Connect</button></div>
+  <div id="shipSource" class="source"></div>
+ </div>
+</div>
+<div id="optics" hidden>
+ <div id="sight"></div>
+ <div id="sightControls">
+  <div class="line"><button id="magnify">7×</button><b id="bearing"></b><button id="fix">Mark</button><button id="exitSight" title="Exit binoculars">×</button></div>
+  <div id="marked"></div>
+  <button id="sunSight"></button><button id="moonSight"></button>
+  <span id="skyTime"></span>
+ </div>
+</div>
+<div id="navLeg" hidden></div>
+<footer>
+<div class="readouts">
+<section><small><i data-lucide="gauge"></i>Speed</small><strong id="speed">6.2</strong> <em>kn</em></section>
+<section><small><i data-lucide="wind"></i>Wind</small><strong id="wind">12.4</strong> <em>kn</em></section>
+<section id="sounder" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg>Depth</small><strong id="depth">—</strong> <em>ft</em></section>
+<section><small><i data-lucide="waves"></i>Heel</small><strong id="heel">12°</strong></section>
+</div>
+<div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><span title="Lake Superior local time"><i data-lucide="clock"></i><b id="clock"></b></span></div>
+<div class="keys">
+<div class="control helm"><button data-key="a" title="Port (A)">Port</button><button data-key="d" title="Starboard (D)">Stbd</button></div>
+<div class="control"><button data-key="w" title="Trim mainsail in (W)">−</button><span>Main<b id="trim">38°</b></span><button data-key="s" title="Ease mainsail (S)">+</button></div>
+<div class="control"><button data-key="r" title="Trim jib in (R)">−</button><span>Jib<b id="jib">27°</b></span><button data-key="f" title="Ease jib (F)">+</button></div>
+<div class="control"><button data-key="t" title="Trim staysail in (T)">−</button><span>Staysail<b id="stay">22°</b></span><button data-key="g" title="Ease staysail (G)">+</button></div>
+</div>
+</footer>
+<div id="status"></div>
+<dialog id="panel"><button id="close" title="Close"><i data-lucide="x"></i></button>
+<div id="prefs"><small>APOSTLE ISLANDS</small><h2>Sailing settings</h2>
+<label>Weather<select id="wxSetting"></select></label>
+<p id="wxNote">Radar shows simulated rain. Choose Current weather for Open-Meteo model estimates and IEM radar.</p>
+<label>Base wind <output></output><input type="range" min="3" max="28" id="strength" value="13"></label>
+<label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
+<label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
+<label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+<h3>Sun &amp; moon</h3>
+<label>Clock<select id="clockMode"><option value="sim">Simulated</option><option value="now">Real time</option></select></label>
+<label>Lake Superior local time<input type="datetime-local" id="dateTime" value="2026-07-18T15:00"></label>
+<p id="ephemeris"></p>
+<p>Use binoculars (B) to sight a bearing. Tap the sun or moon readout to look in its direction. Mark saves a line on the chart.</p>
+<h3>Island Packet 38 · Cutter</h3>
+<p>Drag the helm dial or the wooden wheel in cockpit view. Release to center. A and D steer to port and starboard. Hold − to trim in or + to ease. Use W/S for main, R/F for jib and T/G for staysail.</p>
+<p>Drag to look around. Scroll to zoom. Press C to switch views, V for radar, M for the chart plotter, H to hide instruments and Space to pause.</p>
+<button class="action reset">Restart sail</button></div>
+<div id="break"><small>APOSTLE ISLANDS</small><h2>Sailing paused</h2><button id="resume" class="action">Resume sailing</button><button class="action reset">Restart sail</button></div>
+<div id="atlas"><small id="position">LAKE SUPERIOR</small><h2>Chart plotter</h2><div class="line plot-tools"><button id="plot" aria-pressed="false">Add waypoints</button><button id="undo">Undo</button><button id="skip">Next</button><button id="resetRoute">Clear route</button><button id="center">Locate</button></div><canvas id="chart" width="1200" height="1000"></canvas><p><span id="leg"></span><br>Zoom twice for depths in feet · Drag to pan · Dashed line shows heading</p>
+<div id="boatCoords"></div><div class="chart-tools"><button id="minus" title="Zoom out">−</button><button id="plus" title="Zoom in">+</button><select id="start" aria-label="Sailing location"></select><button id="go">Start here</button></div>
+<p class="line plot-tools"><button id="underway" aria-pressed="false">Resume sailing</button><button id="clearTrack">Clear track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
+<p>NOAA electronic navigational charts · USGS 3DEP terrain. Depth estimates interpolate soundings and contours at chart datum. Simulation only. Do not use for navigation.</p></div>
+</dialog></body></html>
