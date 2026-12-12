@@ -772,7 +772,7 @@ window.onkeydown=e=>{
  press(k,true)
 }
 window.onkeyup=e=>press(code(e),false)
-function resetInput(){helm=null;for(let k of 'adwsrftg')press(k,false)}
+function resetInput(){drag=null;helm=null;for(let k of 'adwsrftg')press(k,false)}
 window.onblur=resetInput
 for(let el of document.querySelectorAll('[data-key]')){
  let k=el.dataset.key
@@ -786,6 +786,13 @@ for(let el of document.querySelectorAll('[data-key]')){
 }
 const canvas=$('scene')
 let drag=null
+const shoreZoom=value=>clamp(value,85,800)
+function touchPoint(e){
+ return {id:e.pointerId,x:e.clientX,y:e.clientY}
+}
+function span(p,q){
+ return Math.max(8,Math.hypot(p.x-q.x,p.y-q.y))
+}
 function helmAtScreen(pointer){
  const project=p=>{
   p.applyMatrix4(wheel.matrixWorld).project(cam)
@@ -803,6 +810,16 @@ function helmAtScreen(pointer){
 }
 function startDrag(e){
  const dial=e.currentTarget===$('dial')
+ if(!dial&&view===3&&!sight&&e.pointerType==='touch'){
+  // Reserve touches on the shore scene for the camera, even over the boat.
+  if(drag?.second)return
+  canvas.setPointerCapture(e.pointerId)
+  if(drag?.shore){
+   drag.second=touchPoint(e)
+   drag.scale=zoom*span(drag,drag.second)
+  }else drag={...touchPoint(e),shore:true}
+  return
+ }
  const bounds=$('dial').getBoundingClientRect()
  let [cx,cy,r]=dial?[bounds.x+bounds.width/2,bounds.y+bounds.height/2,bounds.width/2]:helmAtScreen(e)
  const dx=e.clientX-cx,dy=e.clientY-cy
@@ -812,6 +829,12 @@ function startDrag(e){
  }else drag={id:e.pointerId,x:e.clientX,y:e.clientY}
 }
 function move(e){
+ if(drag?.second&&(drag.id===e.pointerId||drag.second.id===e.pointerId)){
+  const point=drag.id===e.pointerId?drag:drag.second
+  point.x=e.clientX;point.y=e.clientY
+  if(view===3&&!sight)zoom=shoreZoom(drag.scale/span(drag,drag.second))
+  return
+ }
  if(helm?.id===e.pointerId){
   const h=helm,angle=Math.atan2(e.clientY-h.cy,e.clientX-h.cx)
   const delta=angle-h.angle
@@ -831,10 +854,12 @@ function move(e){
 }
 for(const el of [canvas,$('dial')]){
  el.onpointerdown=startDrag;el.onpointermove=move
- el.onlostpointercapture=e=>{
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
   if(helm?.id===e.pointerId)helm=null
-  if(drag?.id===e.pointerId)drag=null
+  // Resume orbiting from the remaining finger's latest position.
+  if(drag?.id===e.pointerId)drag=drag.second?{...drag.second,shore:true}:null
+  else if(drag?.second?.id===e.pointerId)drag.second=null
  }
 }
-canvas.onwheel=e=>{if(view===3)zoom=clamp(zoom+e.deltaY*.32,85,800);else if(view!==1)zoom=clamp(zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
+canvas.onwheel=e=>{if(view===3)zoom=shoreZoom(zoom+e.deltaY*.32);else if(view!==1)zoom=clamp(zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
 canvas.ondblclick=()=>{if(sight)return;view=3;changeCamera()}

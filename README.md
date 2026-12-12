@@ -12,7 +12,7 @@ Choose any boat on any of three lakes. Tap the lake name or settings gear, selec
 
 [See the Minneapolis skyline from Lake Harriet](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sunfish&view=skyline&weather=clear) or [start above the bandshell](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop&view=shore). Tap **Skyline** in the binoculars or plotter to aim toward downtown. The south basin gives the clearest sightline.
 
-[Explore Dowling Lake from above](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sloop&view=shore). Tap the round chart and choose **Shore view** to see the roads, cabins and docks. Drag to look around and tap the camera to return to the boat. [Map sources and limitations](CHARTS.md#dowling-lake-shore) explain which details are approximate.
+[Explore Dowling Lake from above](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sloop&view=shore). Tap the round chart and choose **Shore view** to see the roads, cabins and docks. Drag with one finger to look around. Spread two fingers to zoom in or pinch them together to zoom out. Tap the camera to return to the boat. [Map sources and limitations](CHARTS.md#dowling-lake-shore) explain which details are approximate.
 
 Drag a tiller to the left to turn the bow right. Drag right to turn left. You can use the tiller in cockpit view or the one on the round dial. The Port and Stbd buttons always indicate where the bow will turn. Release to center. Use the minus and plus buttons to trim and ease each sail independently.
 
