@@ -4,24 +4,35 @@ import * as lateen from './sunfish.js'
 import {vesselId} from './voyage.js'
 
 const fish=vesselId==='sunfish'
-const ivory=0xfffae9,trim=0x152e41,spar=0xbcc6c8,wood=0xb86524
+const blue=0x002f6c,ivory=fish?0xfffae9:0xffffff,trim=fish?0x152e41:blue,spar=0xbcc6c8,wood=0xb86524
 function sailcloth(jib=false){
  const map=canvasMap(768,1536,(c,w,h)=>{
-  c.fillStyle='#fffbee';c.fillRect(0,0,w,h)
-  const colors=fish?['#f43b2d','#fc782d','#ffc436','#fff6dd','#17b2bc','#075177','#fff6dd','#f65927']:
-   jib?['#fffef1','#fffef1','#fffef1','#fffef1','#fffef1','#fffef1','#fffef1','#197c90']:
-   ['#075376','#2ca4ae','#fff7e7','#fff7e7','#fff7e7','#fff7e7','#1a94a7','#0a4466']
-  colors.forEach((color,i)=>{
+  const ink='#002f6c'
+  c.fillStyle=fish?'#fffbee':'#ffffff';c.fillRect(0,0,w,h)
+  if(fish){
+   const colors=['#f43b2d','#fc782d','#ffc436','#fff6dd','#17b2bc','#075177','#fff6dd','#f65927']
+   colors.forEach((color,i)=>{c.fillStyle=color;c.fillRect(0,i*h/8,w,h/8)})
+  }else{
+   c.fillStyle=ink
+   if(jib){
+    c.fillRect(0,h*.88,w,h*.09)
+    c.fillRect(0,h*.844,w,h*.013)
+   }else{
+    // The mainsail narrows toward the head. Compensate for that taper
+    // so the Nordic cross stays parallel to the mast and uniform in width.
+    c.fillRect(0,h*.605,w,h*.09)
+    c.beginPath()
+    for(let y=h;y>0;y--)c.lineTo(w*(1-.17*h/y),y)
+    for(let y=1;y<=h;y++)c.lineTo(w*(1-.35*h/y),y)
+    c.fill()
+   }
+  }
+  for(let i=0;i<8;i++){
    const y=i*h/8
-   c.fillStyle=color;c.fillRect(0,y,w,h/8)
    const shade=c.createLinearGradient(0,y,0,y+h/8)
    for(const [p,v] of [[0,'#18253645'],[.04,'#ffffff18'],[.5,'#fff6eb10'],[1,'#533c291f']])shade.addColorStop(p,v)
    c.fillStyle=shade;c.fillRect(0,y,w,h/8)
    c.fillStyle='#59463545';c.fillRect(0,y,w,3)
-  })
-  if(!fish&&!jib){
-   c.fillStyle='#19465b';c.font='bold 105px sans-serif';c.textAlign='center'
-   c.fillText('USA',w/2,545);c.fillText('12',w/2,670)
   }
   c.strokeStyle='#6b645966';c.lineWidth=13;c.strokeRect(0,0,w,h)
   for(let x of [16,w-18]){c.strokeStyle='#ffffff80';c.lineWidth=6;c.strokeRect(x,0,1,h)}
@@ -42,7 +53,7 @@ export function dinghy(){
  scene.add(boat);boat.add(wheel,rigGroup)
  const L=fish?4.19:3.66,half=L/2,beam=fish?.61:.745
  const mast=fish?-.97:-.51,head=fish?lateen.mastLength-.06:5.34
- const accent=fish?0xdf3825:0x087996
+ const accent=fish?0xdf3825:blue
  const w=t=>beam*sin(t*(fish?2.67:2.48))**.73
  const sheer=t=>(fish?.208:.356)+.116*(2*t-1)**2
  const cockpit=t=>Math.min(1,Math.max(0,Math.min((t-(fish?.48:.34))*32,((fish?.765:.908)-t)*32)))* (fish?.326:.45)
@@ -55,16 +66,16 @@ export function dinghy(){
    },color)
   }
   surface(boat,100,6,(t,v)=>[side*(cockpit(t)+(w(t)-cockpit(t))*v),sheer(t)+.025*(1-v),t*L-half],ivory)
-  surface(boat,100,2,(t,v)=>[side* cockpit(t),.067+v*(sheer(t)-.042),t*L-half],0xd2e1df)
+  surface(boat,100,2,(t,v)=>[side* cockpit(t),.067+v*(sheer(t)-.042),t*L-half],fish?0xd2e1df:0xe2eaf5)
   if(!fish){
-   box(boat,wood,side*.48,.397,.46,.152,.034,1.53)
+   box(boat,blue,side*.48,.397,.46,.152,.034,1.53)
    rod(boat,spar,[side*.647,.38,-.20],[0,head-.22,mast],.004)
    rod(boat,trim,[side*.29,.13,-.35],[side*.29,.13,1.26],.023)
   }
   cyl(boat,trim,side*.51,fish?.25:.41,.15,.029,.05)
  }
  surface(boat,20,8,(u,v)=>[(u*2-1)*w(1)*(1-v**3),sheer(1)*(1-v)-.19*v,half],accent)
- box(boat,0x8cacae,0,.055,.5,fish?.65:.91,.025,fish?1.24:2.21)
+ box(boat,fish?0x8cacae:0xb4c4d7,0,.055,.5,fish?.65:.91,.025,fish?1.24:2.21)
  box(boat,ivory,0,.12,-.08,.083,fish?.36:.64,.38)
  box(boat,0xb79b66,0,-.39,-.08,.045,.91,.34)
  box(boat,wood,0,fish?.32:.46,-.08,.155,.045,.39)
@@ -80,7 +91,7 @@ export function dinghy(){
  for(const y of [-.22,-.08])rod(boat,spar,[0,wheel.position.y+y,half-.03],[0,wheel.position.y+y,half+.09],.021)
  const base=fish?-.06:.39
  cyl(boat,spar,0,(head+base)/2,mast,.024,head-base,.04)
- const flag=surface(boat,12,2,(u,v)=>[-u*.49,head+.105*v*(1-u),mast+.044*sin(u*9)],0xe04416)
+ const flag=surface(boat,12,2,(u,v)=>[-u*.49,head+.105*v*(1-u),mast+.044*sin(u*9)],fish?0xe04416:blue)
  rigGroup.position.z=mast
  const [foot,tackY]=fish?lateen.joint:[.04,1.12]
  const [clew,clewY]=fish?lateen.boomEnd:[2.03,1.23]
@@ -107,7 +118,7 @@ export function dinghy(){
  },sailcloth())
  const fairlead=vec(0,fish?.19:.16,.19)
  cyl(boat,trim,0,(fairlead.y+.065)/2,.19,.035,fairlead.y-.065)
- const mainsheet=sheet(boat,0x124862),lead=sheet(boat,0x234154)
+ const mainsheet=sheet(boat,fish?0x124862:blue),lead=sheet(boat,0x234154)
  const jib=new T.Group()
  let jibsail,jibsheet
  const bow=-half+.08,rise=4.1,run=mast-bow,jibAxis=vec(0,rise,run).normalize()
@@ -115,7 +126,7 @@ export function dinghy(){
   boat.add(jib);jib.position.set(0,.51,bow)
   rod(boat,spar,[0,.47,bow],[0,rise+.51,mast],.005)
   jibsail=surface(jib,24,36,(s,t)=>[.195*sin(PI*s)*(1-t),rise*t+.24*s*(1-t),run*t+1.57*s*(1-t),s,t,.98-.17*s],sailcloth(true))
-  jibsheet=sheet(boat,0xad3f26)
+  jibsheet=sheet(boat,blue)
  }
  const rig=(t,angles,loose,rudder)=>{
   wheel.rotation.y=rudder*35*rad
