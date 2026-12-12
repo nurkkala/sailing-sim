@@ -1,9 +1,10 @@
 """Test the Dowling Lake shore and chart on a phone-sized browser."""
 from playwright.sync_api import sync_playwright
+from browser import chromium
 import sys
-url=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3023/'
+url=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3000/'
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+ browser=chromium(p)
  page=browser.new_page(viewport={'width':390,'height':844},has_touch=True)
  page.set_default_timeout(75000)
  errors=[]

@@ -1,7 +1,8 @@
 from playwright.sync_api import sync_playwright
+from browser import chromium
 from pathlib import Path
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=chromium(p)
  page=b.new_page()
  source=Path('geography.js').read_text().replace('export ','')
  source+=Path('sounder.js').read_text().replace('export ','')
