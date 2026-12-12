@@ -1,0 +1,609 @@
+import {starts,land,shoals,lights,gap,inBounds} from './geography.js'
+import {sound,points} from './sounder.js'
+import '@fontsource-variable/inter'
+import * as T from 'three'
+import {scene,cam,water,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
+import {boat,rig,wheel} from './yacht.js'
+import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock} from 'lucide'
+const $=id=>document.getElementById(id)
+if(!$("scene").getContext("webgl2",{antialias:true,powerPreference:"high-performance"})){$("loading").textContent="To sail, open in a browser with WebGL 2 and hardware acceleration enabled."}
+const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'})
+function resize(){
+ cam.aspect=innerWidth/innerHeight;cam.fov=sight?60/magnification:view===1?(cam.aspect<.7?75:68):cam.aspect<.9?61:49
+ cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
+}
+window.onresize=resize
+const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
+let x,z,a,speed,heel,t,view,yaw,elev,zoom,turn,wind,relative,notice,depth
+let keys={},panel=$('panel'),rudder=0,helm=null,locationId=0
+const trims=[38,27,22],angles=[0,0,0],loose=[0,0,0],sailKeys=['ws','rf','tg']
+const maxTrim=[87,76,67]
+import {Weather,scenarios,getCurrentWeather} from './weather.js'
+import {bearing,degrees,skyAt,ll} from './sky.js'
+import {Traffic,drawTraffic} from './traffic.js'
+import {radar,toggleRadar,resetTargets} from './radar.js'
+const traffic=new Traffic()
+let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
+let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
+let waypoints=[],track=[],chartTransform,plotting=false,underway=false,plotWarningUntil=0
+let savedClock
+const clockFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'America/Chicago'})
+function localTime(timestamp){return clockFormat.format(timestamp)}
+function lakeEpoch(){
+ const t=Date.parse(($('dateTime').value||'2026-07-18T15:00')+'Z')
+ const hours=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hourCycle:'h23',hour:'2-digit'})
+ // Use a Central-time estimate first to account for daylight saving transitions.
+ const offset=(new Date(t+18000000).getUTCHours()-Number(hours.format(t+18000000))+24)%24
+ return t+offset*3600000
+}
+function dateNow(){
+ return $('clockMode').value==='now'?Date.now():epoch+simTime*1000
+}
+for(const el of [$('scenario'),$('wxSetting')]){
+ for(const [key,title] of Object.entries({...scenarios,live:'Current weather'}))el.add(new Option(title,key))
+ el.onchange=()=>{setWeather(el.value);el.blur()}
+}
+async function refreshWeather(){
+ fetching=true;lastRequest=Date.now()
+ const token=abort=new AbortController()
+ if(!wx.observed)liveStatus='Loading Open-Meteo…'
+ try{
+  const data=await getCurrentWeather(x,z,AbortSignal.any([token.signal,AbortSignal.timeout(14000)]))
+  if(token.signal.aborted)return
+  wx=data;weatherFailed=false
+  liveStatus=localTime(wx.observed)+' CT'
+ }catch{
+  if(token.signal.aborted)return
+  weatherFailed=true
+  liveStatus=wx.observed?'Last data · '+localTime(wx.observed)+' CT':'Weather unavailable · holding previous conditions'
+ }finally{if(!token.signal.aborted)fetching=false}
+}
+function setWeather(mode){
+ abort?.abort();fetching=false;weatherFailed=false
+ const live=mode==='live'
+ $('wxSetting').value=$('scenario').value=mode
+ $('strength').disabled=$('direction').disabled=live
+ $('wxNote').textContent=live?'Current estimates from Open-Meteo at your boat. Radar uses IEM NEXRAD. Wind controls are disabled.':'Base wind varies with gusts, squalls and passing rain.'
+ if(live){
+  savedClock??=$('clockMode').value
+  $('clockMode').value='now';$('dateTime').disabled=true;updateSky()
+  if(!wx)wx=new Weather('clear',x,z,7,13)
+  refreshWeather()
+ }else{
+  if(savedClock){
+   $('clockMode').value=savedClock;savedClock=null
+   $('dateTime').disabled=$('clockMode').value==='now';updateSky()
+  }
+  wx=new Weather(mode,x,z,+$('direction').value,+$('strength').value)
+ }
+}
+function setTraffic(mode){
+ resetTargets()
+ $('feedRow').hidden=mode!=='hub'
+ traffic.set(mode,$('feed').value)
+ traffic.update(simTime)
+}
+$('traffic').onchange=()=>{setTraffic($('traffic').value);$('traffic').blur()}
+$('connect').onclick=()=>setTraffic('hub')
+$('dateTime').onchange=()=>{epoch=lakeEpoch()-simTime*1000;updateSky()}
+$('clockMode').onchange=()=>{savedClock=null;$('dateTime').disabled=$('clockMode').value==='now';$('dateTime').onchange()}
+function updateSky(){
+ sky=skyAt(dateNow(),x,z)
+ const angle=obj=>bearing(obj.bearing)+' · '+Math.round(obj.alt)+'° alt'
+ $('ephemeris').textContent='Sun '+angle(sky.sun)+'  /  Moon '+angle(sky.moon)+' · '+Math.round(100*sky.phase)+'% lit'
+}
+function binoculars(on){
+ sight=on
+ document.body.classList.toggle('sighting',on)
+ $('optics').hidden=!on;boat.visible=!on
+ if(on){sightYaw=a;sightAlt=0;toggleRadar(false)}
+ resize()
+}
+$('binoculars').onclick=()=>binoculars(true)
+$('exitSight').onclick=()=>binoculars(false)
+$('magnify').onclick=()=>{
+ magnification=magnification===7?12:magnification===12?3:7
+ $('magnify').textContent=magnification+'×';resize()
+}
+$('fix').onclick=()=>{
+ fix={x,z,az:sightYaw,brg:degrees(sightYaw+sky.gridAngle)}
+ $('marked').textContent='Marked '+bearing(fix.brg)+' T on chart'
+}
+for(const k of ['sun','moon'])$(k+'Sight').onclick=()=>{
+ sightYaw=sky[k].bearing-sky.gridAngle;sightAlt=sky[k].alt
+}
+function instruments(){
+ const now=dateNow(),live=$('scenario').value==='live'
+ if(live&&!fetching&&(Date.now()-lastRequest>(weatherFailed?60000:600000)||(!weatherFailed&&Date.now()-lastRequest>60000&&Math.hypot(wx.x-x,wx.z-z)>4000)))refreshWeather()
+ const degreesF=(wx.temperature-(wx.observed?0:5*(1-sky.day)))*1.8+32
+ $('temp').textContent=Math.round(degreesF)+'°F'
+ $('rh').textContent=Math.round(wx.humidity)+'% RH'
+ $('pressure').textContent=(wx.pressure*.029529983).toFixed(2)+' inHg'
+ $('clock').textContent=localTime(now)
+ $('condition').textContent=(live?(weatherFailed?'Offline · ':wx.observed?'Current · ':'Loading · '):'')+wx.condition+(traffic.mode!=='sim'?' · AIS':'')
+ if(sight){
+  $('bearing').textContent=bearing(sightYaw+sky.gridAngle)+' T'
+  for(const body of ['sun','moon']){
+   const obj=sky[body]
+   $(body+'Sight').textContent=(body==='sun'?'Sun ':'Moon ')+bearing(obj.bearing)+' / '+Math.round(obj.alt)+'°'
+   $(body+'Sight').disabled=obj.alt<0
+  }
+  $('skyTime').textContent=localTime(now)+' CT · Moon '+Math.round(100*sky.phase)+'% lit · Drag to scan'
+ }
+ radar(wx,traffic,x,z,a,t,liveStatus)
+}
+
+function restart(){
+ const [,east,south,heading]=starts[locationId]
+ x=east;z=south;a=heading
+ epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
+ setWeather($('scenario').value);updateSky();traffic.update(simTime)
+ t=turn=rudder=0;helm=null;speed=6.3;heel=10;wind=+$('strength').value
+ relative=wrap(+$('direction').value-a+180)-180
+ view=0;yaw=.535;elev=.256;zoom=33.8;notice='';depth=sound(x,z)
+ document.body.classList.remove('cockpit');resize()
+ trims.splice(0,3,38,27,22)
+ for(let i=0;i<3;i++)angles[i]=-Math.sign(relative)*trims[i]
+}
+restart()
+const input=k=>keys[k]?1:0
+function simulate(dt){
+ t+=dt
+ let targetRudder=helm?helm.value:input('d')-input('a')
+ rudder+=(targetRudder-rudder)*dt*8
+ turn+=(rudder*(6+speed*1.4)-turn)*dt*3
+ a=wrap(a+turn*dt)
+ const rate=abs(rudder)>.02||gap(x,z)<55||(depth!==null&&depth<3)?1:+$('rate').value
+ simTime+=dt*rate
+ if($('scenario').value!=='live'||wx.observed)wx.advance(dt*rate,x,z,+$('direction').value,+$('strength').value)
+ wind=wx.wind
+ relative=wrap(wx.direction-a+180)-180
+ const angle=abs(relative)
+ const reach=clamp((angle-29)*.565,6,85)
+ const flow=clamp((angle-31)/21,0,1)
+ let drive=0,err=0
+ notice=''
+ for(let i=0;i<3;i++){
+  const opt=clamp(reach*[1,.72,.58][i],4,maxTrim[i])
+  const manual=input(sailKeys[i][1])-input(sailKeys[i][0])
+  if(manual)$('auto').checked=false
+  trims[i]=clamp(trims[i]+dt*($('auto').checked?(opt-trims[i])*2:manual*28),4,maxTrim[i])
+  const error=(trims[i]-opt)/[38,30,24][i]
+  const power=flow*Math.exp(-error*error)
+  drive+=power*[.51,.32,.17][i]
+  loose[i]=1-flow*clamp(1.35-error,0,1)
+  angles[i]+=(-Math.sign(relative)*Math.min(trims[i],angle)-angles[i])*dt*2.8
+  if(abs(error)>Math.max(.8,err)){
+   err=abs(error)
+   notice=['Main','Jib','Staysail'][i]+(error>0?' · Trim in':' · Ease out')
+  }
+ }
+ if(angle<34)notice='In irons · Turn away from the wind'
+ const target=Math.min(8.3,wind*.51)*(.72+.28*sin((angle-26)*1.26*rad))*drive
+ speed+=(target-speed)*dt*.27
+ heel+=(Math.sign(relative)*Math.min(29,wind*.95)*sin(angle*rad)*drive-heel)*dt
+ let distance=speed*.51444*dt*rate
+ const X=x+sin(a*rad)*distance,Z=z-cos(a*rad)*distance
+ const next=gap(X,Z),current=gap(x,z)
+ const below=sound(X,Z)
+ if(next<40&&next<current)notice='Close to shore · Turn away'
+ if(below!==null&&below<3.048)notice='Shoal water · Under 10 ft'
+ if(!inBounds(X,Z)){notice='Chart limit · Turn back';speed=0}
+ else if((next<10&&next<current)||(below!==null&&below<1.37&&depth!==null&&below<depth)){
+  speed=0;notice='Aground · Steer toward deeper water'
+ }else{x=X;z=Z;depth=below}
+}
+function draw(){
+ updateSky()
+ let wave=Math.min(3.4,wx.waves/.32)
+ const brightness=environment(wx,sky,t,x,z)
+ for(const sail of sails)sail.color.setScalar(brightness)
+ drawTraffic(traffic.update(simTime),x,z,t)
+ if(audio)volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
+ let h=a*rad,b=h-yaw,roll=(heel+wave*(1.3*sin(1.44*t)+.4*sin(2.3*t)))*rad
+ boat.position.set(x,wave*.08*sin(t*1.64+x*.74+z*.54),z)
+ boat.rotation.set(wave*.013*sin(1.5*t),-h,roll,'YXZ')
+ updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h)
+ if(sight){
+  cam.position.set(x,3.35+boat.position.y,z)
+  cam.rotation.set(sightAlt*rad,-sightYaw*rad,0,'YXZ')
+ }else if(view===1){
+ cam.position.copy(boat.localToWorld(new T.Vector3(0,2.82,5.73)))
+ cam.quaternion.copy(boat.quaternion);cam.rotateY(yaw);cam.rotateX(elev)
+ }else{
+ cam.position.set(x-sin(b)*zoom*cos(elev),zoom*sin(elev)+.13*sin(t*.8),z+cos(b)*zoom*cos(elev))
+ let offset=view===2?0:1.35
+ cam.lookAt(x-offset*cos(b),view===2?1:6.38,z-offset*sin(b))
+ }
+ water(t,x,z,h,speed);soar(t)
+ renderer.render(scene,cam)
+ updateUI()
+}
+const sails=new Set()
+boat.traverse(o=>{if(o.material?.isMeshBasicMaterial&&o.material.map)sails.add(o.material)})
+let previous=0
+function loop(now){
+ let dt=Math.min(.32,(now-previous)/1000);previous=now
+ const movingChart=panel.open&&!$('atlas').hidden&&underway
+ if(!panel.open||movingChart){
+ while(dt>0){let s=Math.min(dt,.032);simulate(s);dt-=s}
+ if(movingChart){
+  updateSky();traffic.update(simTime);navigation();instruments();chart(true)
+ }else draw()
+ }
+ requestAnimationFrame(loop)
+}
+function icon(el,name){$(el).innerHTML='<i data-lucide="'+name+'"></i>';createIcons({icons:{VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock}})}
+for(let [k,v] of Object.entries({sound:'volume-x',camera:'camera',settings:'settings',pause:'pause',expand:'maximize-2'}))icon(k,v)
+T.DefaultLoadingManager.onLoad=()=>{$("loading")?.remove();previous=performance.now();requestAnimationFrame(loop)}
+const dirs=['N','NE','E','SE','S','SW','W','NW']
+function ctx(id){
+ const el=$(id),g=el.getContext('2d')
+ g.resetTransform();g.clearRect(0,0,el.width,el.height)
+ g.translate(el.width/2,el.height/2);g.textAlign='center';g.textBaseline='middle'
+ return g
+}
+function path(g,pts,stroke,width,fill){
+ g.beginPath();for(let [x,y] of pts)g.lineTo(x,y)
+ if(fill){g.closePath();g.fillStyle=fill;g.fill()}
+ if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}
+}
+function compass(){
+ let g=ctx('tape')
+ for(let i=Math.floor(a/5)*5-50;i<a+53;i+=5){
+ let pos=(i-a)*8.1,j=wrap(i)
+ if(abs(pos)<Math.max(96,96*400/$("tape").clientWidth))continue
+ path(g,[[pos,21],[pos,j%15?10:1]],'#fff',j%15?2:3)
+ if(j%15===0){
+ g.fillStyle='white';g.font=j%45?'500 26px Inter Variable':'bold 30px Inter Variable';g.fillText(j%45?j:dirs[j/45],pos,-23)
+ }
+ }
+ $('course').textContent=String(wrap(Math.round(a))).padStart(3,'0')+'°'
+ g=ctx('windDial')
+ g.save();g.rotate(-a*rad)
+ for(let i=0;i<360;i+=3){
+ path(g,[[0,-193],[0,i%15?-186:-175]],i%15?'#b9cfde99':'white',i%15?1.8:3)
+ if(i%45===0){
+ g.save();g.translate(0,-149);g.rotate((a-i)*rad)
+ g.fillStyle=i===0?'#ffb358':'#eef6ff';g.font=i%90?'500 20px Inter Variable':'600 29px Inter Variable'
+ g.fillText(dirs[i/45],0,0);g.restore()
+ }
+ g.rotate(rad*3)
+ }
+ g.restore()
+ for(let i=0;i<2;i++){
+ g.beginPath();g.arc(0,0,117,i*PI+.05,(i+1)*PI-.05);g.lineWidth=5;g.strokeStyle=i?'#f3816a':'#61d7bd';g.stroke()
+ }
+ g.save();g.rotate(relative*rad)
+ path(g,[[0,-112],[0,-69]],'#ffb052',5)
+ path(g,[[0,-61],[-15,-93],[0,-86],[15,-93]],null,0,'#ffac49')
+ g.restore()
+ g.beginPath();g.moveTo(0,-63);g.quadraticCurveTo(39,-22,24,54);g.quadraticCurveTo(0,62,-24,54);g.quadraticCurveTo(-39,-22,0,-63);g.fillStyle='#f8fbff';g.fill()
+ path(g,[[0,-45],[0,35]],'#20415a',3)
+ g.save();g.rotate(-angles[0]*rad);path(g,[[0,-5],[0,46]],'#81deed',6);g.restore()
+ // A rotating helm ring with a bright king spoke.
+ g.rotate(rudder*PI*1.28)
+ g.beginPath();g.arc(0,0,83,0,2*PI);g.strokeStyle='#e5eff3b0';g.lineWidth=5;g.stroke()
+ for(let i=0;i<8;i++){path(g,[[0,-67],[0,-97]],i?'#d9e7ee':'#ffbb57',i?5:9);g.rotate(PI/4)}
+ $('dial').setAttribute('aria-valuenow',Math.round(35*rudder))
+}
+function legSummary(){
+ if(!waypoints.length)return plotting?'Tap water to set a waypoint':'No route · Select Add waypoints to plot a course'
+ const [u,v]=waypoints[0],nm=Math.hypot(x-u,z-v)/1852
+ const brg=bearing(Math.atan2(u-x,z-v)/rad+sky.gridAngle)
+ const eta=speed>.25?localTime(dateNow()+nm/speed*3600000):'—'
+ return 'WP '+waypoints[0][2]+' · '+brg+' T · '+nm.toFixed(2)+' NM · ETA '+eta
+}
+function navigation(){
+ let [u,v]=track.at(-1)
+ if(Math.hypot(u-x,v-z)>15){track.push([x,z]);if(track.length>6000)track.shift()}
+ if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<40)waypoints.shift()
+ $('navLeg').hidden=!waypoints.length
+ $('navLeg').textContent=legSummary()
+}
+function plotOverlays(g,X,Z,sc,cx,cz,big){
+ const screen=([u,v])=>[X(u),Z(v)]
+ if(big){
+  chartTransform={sc,cx,cz}
+  if(performance.now()>plotWarningUntil)$('leg').textContent=legSummary()
+  const [lat,lon]=ll(x,z)
+  $('boatCoords').textContent=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W · '+speed.toFixed(1)+' kn · HDG '+bearing(a+sky.gridAngle)+' T'
+  $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
+  $('plot').setAttribute('aria-pressed',plotting)
+  $('plot').textContent=plotting?'Done':'Add waypoints'
+  for(const id of ['undo','skip','resetRoute'])$(id).disabled=!waypoints.length
+  $('clearFix').disabled=!fix
+ }
+ if(track.length>1)path(g,track.map(screen),'#83eeed',big?4:3)
+ if(fix){
+  g.setLineDash([8,5])
+  path(g,[screen([fix.x,fix.z]),screen([fix.x+90000*sin(fix.az*rad),fix.z-90000*cos(fix.az*rad)])],'#fbea8b',3)
+  g.setLineDash([])
+ }
+ for(const v of traffic.items){
+  let u=X(v.x),w=Z(v.z)
+  if(abs(u)>620||abs(w)>510)continue
+  g.save();g.translate(u,w);g.rotate((v.course||0)*rad)
+  path(g,[[0,-10],[-7,7],[7,7]],'#092939',2,'white');g.restore()
+ }
+ if(!waypoints.length)return
+ path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
+ for(const [u,v,n] of waypoints){
+  g.beginPath();g.arc(X(u),Z(v),big?17:9,0,PI*2)
+  g.fillStyle='#992d75';g.fill();g.strokeStyle='#ffe2f5';g.lineWidth=3;g.stroke()
+  if(big){g.font='bold 21px sans-serif';g.fillStyle='#fff';g.fillText(n,X(u),Z(v))}
+ }
+}
+$('underway').onclick=()=>{
+ underway=!underway
+ $('underway').textContent=underway?'Pause sailing':'Resume sailing'
+ $('underway').setAttribute('aria-pressed',underway)
+ chart(true)
+}
+$('plot').onclick=()=>{plotting=!plotting;plotWarningUntil=0;chart(true)}
+$('undo').onclick=()=>{waypoints.pop();chart(true)}
+$('skip').onclick=()=>{waypoints.shift();chart(true)}
+$('clearTrack').onclick=()=>{track=[[x,z]];chart(true)}
+$('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
+$('resetRoute').onclick=()=>{waypoints=[];chart(true)}
+$('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
+$('chart').onpointerup=e=>{
+ const drag=mapDrag;mapDrag=null
+ if(!drag||!plotting||drag.moved)return
+ const {sc,cx,cz}=chartTransform,el=$('chart'),r=el.getBoundingClientRect()
+ const px=Math.min(r.width/1200,r.height/1000)
+ if(abs(e.clientX-r.x-r.width/2)>600*px||abs(e.clientY-r.y-r.height/2)>500*px)return
+ const u=cx+(e.clientX-r.x-r.width/2)/(sc*px),v=cz+(e.clientY-r.y-r.height/2)/(sc*px)
+ const context=document.createElement('canvas').getContext('2d')
+ if(!inBounds(u,v)||land.some(island=>context.isPointInPath(island.outline,u,v))||gap(u,v)<10){
+  plotWarningUntil=performance.now()+1800;$('leg').textContent='Choose open water within the chart.';return
+ }
+ plotWarningUntil=0;waypoints.push([u,v,(waypoints.at(-1)?.[2]||0)+1])
+ chart(true)
+}
+let zoomLevel=0,panX=0,panZ=0,mapDrag=null
+const plotted=shoals.map(rings=>{
+ const p=new Path2D()
+ for(const ring of rings){p.moveTo(...ring[0]);for(const pt of ring)p.lineTo(...pt);p.closePath()}
+ return p
+})
+function chart(big=false){
+ const g=ctx(big?'chart':'mini'),sc=big?.0206*2**zoomLevel:.092
+ let w=g.canvas.width,h=g.canvas.height
+ const phone=big&&innerWidth<700
+ let cx=x,cz=z
+ if(big&&zoomLevel===0){cx=850;cz=20550}
+ if(big&&zoomLevel===1){cx=clamp(x,-15000,17000);cz=clamp(z,8900,31800)}
+ if(big&&zoomLevel){cx+=panX;cz+=panZ}
+ const X=p=>(p-cx)*sc,Z=p=>(p-cz)*sc
+ g.fillStyle='#164662';g.fillRect(-w/2,-h/2,w,h)
+ g.save();g.scale(sc,sc);g.translate(-cx,-cz)
+ let step=sc>.08?1852:9260
+ for(let p=-37040;p<54000;p+=step){
+  path(g,[[-40000,p],[40000,p]],'#9be7ff2b',1/sc)
+  path(g,[[p,-40000],[p,54000]],'#9be7ff2b',1/sc)
+ }
+ g.fillStyle='#4095aa'
+ for(const p of plotted)g.fill(p,'evenodd')
+ g.lineJoin='round'
+ for(const {outline} of land){
+  g.lineWidth=3/sc;g.strokeStyle='#e0d1a4';g.stroke(outline)
+  g.fillStyle='#87a576';g.fill(outline)
+ }
+ g.restore()
+ if(big&&zoomLevel>=2){
+  let used=[]
+  g.font=phone?'500 36px Inter Variable':'italic 21px Georgia';g.fillStyle='#d2efff'
+  for(const [u,v,d] of points){
+   const px=X(u),pz=Z(v)
+   if(abs(px)>562||abs(pz)>472||Math.hypot(px-X(x),pz-Z(z))<75)continue
+   if(used.some(([u,v])=>abs(px-u)<(phone?94:60)&&abs(pz-v)<(phone?52:34)))continue
+   if(land.some(({label:[u,v]})=>abs(px-X(u))<95&&abs(pz-Z(v))<45))continue
+   g.fillText(Math.round(d/.3048),px,pz);used.push([px,pz])
+  }
+ }
+ g.font=big?(phone?(zoomLevel?'600 40px Inter Variable':'600 29px Inter Variable'):'600 22px Inter Variable'):'italic 28px Georgia'
+ g.shadowBlur=5;g.shadowColor='#00182e';g.shadowOffsetY=2
+ for(const {name,label:[u,v]} of land){
+  let px=X(u),pz=Z(v)
+  if(!big&&(abs(px)>151||abs(pz)>172))continue
+  if(big&&!zoomLevel&&name==='Rocky'){px-=13;pz-=8}
+  if(big&&!zoomLevel&&name==='North Twin')pz+=5
+  if(big&&!zoomLevel&&name==='South Twin'){px+=33;pz+=28}
+  if(big&&!zoomLevel&&name==='Cat'&&phone)px+=42
+  if(big&&!zoomLevel&&name==='York'&&phone)px-=12
+  if(big&&!zoomLevel&&name==='Devils')px+=71
+  if(Math.hypot(px-X(x),pz-Z(z))<44)pz+=36
+  g.fillStyle='#fff';g.fillText(name||'Bayfield Peninsula',px,pz)
+ }
+ g.shadowBlur=0;g.shadowOffsetY=0
+ for(const [u,v] of lights){
+  g.beginPath();g.arc(X(u),Z(v),5.5,0,2*PI)
+  g.fillStyle='#ffcf76';g.fill();g.lineWidth=2;g.strokeStyle='#513527';g.stroke()
+ }
+ plotOverlays(g,X,Z,sc,cx,cz,big)
+ g.save();g.translate(X(x),Z(z));g.rotate(a*rad)
+ g.setLineDash([11,8]);path(g,[[0,0],[0,-(big?155:203)]],'#fff8cd',3)
+ g.setLineDash([]);g.shadowBlur=6
+ path(g,[[0,-23],[15,17],[0,10],[-15,17]],'white',4,'#ff913e');g.restore()
+ g.font='bold 28px Inter Variable';g.fillStyle='#fff';g.fillText('N',big?553:0,-h/2+35)
+ if(big){
+  const n=zoomLevel<2?5:1,dx=n*1852*sc
+  g.fillStyle='#092332d9';g.fillRect(-585,421,dx+46,65)
+  path(g,[[-562,461],[-562,470],[-562+dx,470],[-562+dx,461]],'white',3)
+  g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+' NM',-562+dx/2,445)
+  $('position').textContent='Lake Superior · '+(zoomLevel>=2?'Soundings in feet':'North up')
+  $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=4
+ }
+}
+for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
+$('go').onclick=()=>{
+ locationId=+$('start').value
+ $('direction').value=starts[locationId][4];$('direction').oninput()
+ restart();panel.close()
+}
+function zoomChart(delta){
+ zoomLevel=clamp(zoomLevel+delta,0,4)
+ if(zoomLevel<2)panX=panZ=0
+ chart(true)
+}
+$('plus').onclick=()=>zoomChart(1)
+$('minus').onclick=()=>zoomChart(-1)
+$('chart').onpointerdown=e=>{
+ if(!zoomLevel&&!plotting)return
+ e.currentTarget.setPointerCapture(e.pointerId)
+ mapDrag={x:e.clientX,y:e.clientY}
+}
+$('chart').onpointermove=e=>{
+ if(!mapDrag||!e.currentTarget.hasPointerCapture(e.pointerId))return
+ if(!mapDrag.moved&&Math.hypot(e.clientX-mapDrag.x,e.clientY-mapDrag.y)<5)return
+ mapDrag.moved=true
+ if(!zoomLevel)return
+ const sc=.0206*2**zoomLevel*Math.min(e.currentTarget.clientWidth/1200,e.currentTarget.clientHeight/1000)
+ panX=clamp(panX+(mapDrag.x-e.clientX)/sc,-28300-x,30500-x)
+ panZ=clamp(panZ+(mapDrag.y-e.clientY)/sc,-1620-z,42900-z)
+ mapDrag={x:e.clientX,y:e.clientY,moved:true}
+ chart(true)
+}
+$('chart').onlostpointercapture=()=>mapDrag=null
+function updateUI(){
+ $('speed').textContent=speed.toFixed(1)
+ $('wind').textContent=wind.toFixed(1)
+ for(let i=0;i<3;i++)$(['trim','jib','stay'][i]).textContent=Math.round(trims[i])+'°'
+ $('depth').textContent=depth===null?'—':(depth/.3048).toFixed(1)
+ $('sounder').classList.toggle('shallow',depth!==null&&depth<3.048)
+ $('heel').textContent=Math.round(abs(heel))+'°'
+ $('status').textContent=notice
+ compass();chart();instruments();navigation()
+}
+function changeCamera(){
+ view=(view+1)%3;document.body.classList.toggle("cockpit",view===1);resize()
+ yaw=[.535,0,.02][view];zoom=view===2?53:33.8;elev=[.256,-.19,1.07][view]
+}
+let audio,volume,enabled=false
+function volumeUpdate(){
+ if(audio)volume.gain.setTargetAtTime(enabled&&!panel.open?.32:0,audio.currentTime,.12)
+}
+$('sound').onclick=()=>{
+ if(!audio){
+ audio=new AudioContext()
+ volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination)
+ let buffer=audio.createBuffer(1,audio.sampleRate*6,audio.sampleRate)
+ let data=buffer.getChannelData(0)
+ for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1
+ for(let [freq,rate,gain] of [[250,.19,1.35],[1200,.27,.23],[4600,.36,.05]]){
+ let src=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain(),o=audio.createOscillator(),depth=audio.createGain()
+ src.buffer=buffer;src.loop=true;filter.type='lowpass';filter.frequency.value=freq
+ level.gain.value=gain;o.frequency.value=rate;depth.gain.value=gain*.54
+ o.connect(depth).connect(level.gain);o.start()
+ src.connect(filter).connect(level).connect(volume);src.start(0,Math.random()*6)
+ }
+ }
+ audio.resume();enabled=!enabled;volumeUpdate();icon('sound',enabled?'volume-2':'volume-x')
+ $('sound').title=enabled?'Mute sound':'Enable sound'
+}
+function show(id){
+ if(panel.open){panel.close();return}
+ resetInput();toggleRadar(false)
+ for(let k of ['break','prefs','atlas'])$(k).hidden=k!==id
+ if(id==='atlas'){
+  plotting=false;panX=panZ=plotWarningUntil=0
+  underway=false;$('underway').textContent='Resume sailing';$('underway').setAttribute('aria-pressed','false')
+  chart(true)
+ }
+ panel.showModal();volumeUpdate()
+}
+panel.onclose=()=>{volumeUpdate();document.activeElement.blur()}
+$('pause').onclick=()=>show('break')
+$('camera').onclick=changeCamera
+$('settings').onclick=()=>show('prefs')
+$('map').onclick=()=>show('atlas')
+$('close').onclick=$('resume').onclick=()=>panel.close()
+panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
+for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{restart();updateUI();panel.close()}
+for(let el of document.querySelectorAll('input[type=range]')){
+ el.oninput=()=>el.previousElementSibling.textContent=el.value+(el.id==='strength'?' kn':'°')
+ el.oninput()
+}
+function press(k,down){
+ if(k.length!==1||!'adwsrftg'.includes(k))return
+ keys[k]=down
+ if(down&&'wsrftg'.includes(k))$('auto').checked=false
+ document.querySelector('[data-key="'+k+'"]')?.classList.toggle('down',down)
+}
+let code=e=>({ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s'})[e.key]||e.key.toLowerCase()
+window.onkeydown=e=>{
+ const k=code(e)
+ if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
+ if(panel.open&&!(k==='m'&&!$('atlas').hidden||k===' '&&!$('break').hidden))return
+ if(k===' ')e.preventDefault()
+ if(e.repeat)return
+ if(k===' ')show('break')
+ if(k==='b')binoculars(!sight)
+ if(k==='Escape'){if(sight)binoculars(false);else toggleRadar(false)}
+ if(k==='v'&&!sight)toggleRadar()
+ if(k==='m'){if(sight)binoculars(false);show('atlas')}
+ if(k==='c'){if(sight)binoculars(false);changeCamera()}
+ if(k==='h')document.body.classList.toggle('clean')
+ press(k,true)
+}
+window.onkeyup=e=>press(code(e),false)
+function resetInput(){helm=null;for(let k of 'adwsrftg')press(k,false)}
+window.onblur=resetInput
+for(let el of document.querySelectorAll('[data-key]')){
+ let k=el.dataset.key
+ el.onpointerdown=e=>{
+  el.setPointerCapture(e.pointerId);press(k,true)
+  const i=sailKeys.findIndex(pair=>pair.includes(k))
+  if(i>=0)trims[i]=clamp(trims[i]+(sailKeys[i][0]===k?-1:1),4,maxTrim[i])
+ }
+ el.onlostpointercapture=()=>press(k,false)
+ el.oncontextmenu=e=>e.preventDefault()
+}
+const canvas=$('scene')
+let drag=null
+function wheelAtScreen(){
+ const project=p=>{
+  p.applyMatrix4(wheel.matrixWorld).project(cam)
+  return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2,p.z]
+ }
+ const [x,y,z]=project(new T.Vector3()),[u,v]=project(new T.Vector3(.61,0,0))
+ return [x,y,z>1||z< -1?0:Math.hypot(u-x,v-y)]
+}
+function startDrag(e){
+ const dial=e.currentTarget===$('dial')
+ const bounds=$('dial').getBoundingClientRect()
+ let [cx,cy,r]=dial?[bounds.x+bounds.width/2,bounds.y+bounds.height/2,bounds.width/2]:wheelAtScreen()
+ const dx=e.clientX-cx,dy=e.clientY-cy
+ e.currentTarget.setPointerCapture(e.pointerId)
+ if(dial||(!sight&&r>0&&Math.hypot(dx,dy)<Math.max(18,r*1.24))){
+  helm={id:e.pointerId,cx,cy,r,angle:Math.atan2(dy,dx),value:rudder,horizontal:Math.hypot(dx,dy)<r*.45,start:e.clientX}
+ }else drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+}
+function move(e){
+ if(helm?.id===e.pointerId){
+  const h=helm,angle=Math.atan2(e.clientY-h.cy,e.clientX-h.cx)
+  const delta=angle-h.angle
+  h.value=clamp(h.horizontal?(e.clientX-h.start)/Math.max(42,h.r):h.value+Math.atan2(sin(delta),cos(delta))/(1.28*PI),-1,1)
+  h.angle=angle
+ }else if(drag?.id===e.pointerId){
+  if(sight){
+   const factor=60/magnification/innerHeight
+   sightYaw=degrees(sightYaw-(e.clientX-drag.x)*factor)
+   sightAlt=clamp(sightAlt+(e.clientY-drag.y)*factor,-65,89)
+   drag.x=e.clientX;drag.y=e.clientY;return
+  }
+  yaw+=(e.clientX-drag.x)*.006
+  elev=clamp(elev+(e.clientY-drag.y)*.004,view===1?-.89:.075,1.48)
+  drag.x=e.clientX;drag.y=e.clientY
+ }
+}
+for(const el of [canvas,$('dial')]){
+ el.onpointerdown=startDrag;el.onpointermove=move
+ el.onlostpointercapture=e=>{
+  if(helm?.id===e.pointerId)helm=null
+  if(drag?.id===e.pointerId)drag=null
+ }
+}
+canvas.onwheel=e=>{if(view!==1)zoom=clamp(zoom+e.deltaY*.02,14,78)}
+canvas.ondblclick=()=>{if(sight)return;view=2;changeCamera()}

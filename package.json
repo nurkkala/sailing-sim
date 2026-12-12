@@ -1,0 +1,22 @@
+{
+  "name": "sailing-sim",
+  "version": "1.0.0",
+  "description": "A browser-based sailing simulator for the Apostle Islands on Lake Superior",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "offline": "npm run build && python package-offline.py",
+    "pages": "vite build --outDir docs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "lucide": "^1.90.0",
+    "three": "^0.187.0",
+    "vite": "^8.4.2"
+  },
+  "private": true
+}
