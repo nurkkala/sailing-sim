@@ -29,7 +29,8 @@ with sync_playwright() as p:
   click('settings')
   for id,value in units.items():page.select_option('#'+id,value)
   click('close')
-  page.wait_for_timeout(400)
+  # Two frames, however long they take on this machine.
+  page.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
  # Everything metric.
  choose(unitDepth='m',unitDistance='metric',unitTemperature='C',unitPressure='hPa')
  assert text('depthUnit')=='m' and text('speedUnit')=='km/h' and text('windUnit')=='km/h'

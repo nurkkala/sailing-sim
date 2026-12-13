@@ -14,7 +14,7 @@ const only=process.argv.slice(2)
 const parts={'test-persistence.py':[['apostles'],['harriet'],['wind','speed','corrupt','unavailable']]}
 let tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))).sort()
  .flatMap(f=>(parts[f]||[[]]).map(args=>[f,...args]))
-// SHARD=2/4 runs the second of four roughly equal shares, so several machines can split the suite.
+// SHARD=2/5 runs the second of five roughly equal shares, so several machines can split the suite.
 // Rough seconds on a hosted runner for the slow ones. Anything else counts as half a minute.
 const cost={'test-persistence.py wind speed corrupt unavailable':300,'test-first-sail.py':300,'test-persistence.py apostles':130,'test-persistence.py harriet':120,'test-motor.py':125,
  'test-shelter.py':120,'test-close-approach.py':110,'test-track-error.py':90,'test-mooring.py':75,'test-export-track.py':70,'test-sounds.py':70,'test-shoal-alarm.py':60,'test-fleet.py':50,'test-pinch.py':45}

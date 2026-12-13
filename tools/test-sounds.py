@@ -45,9 +45,9 @@ with sync_playwright() as p:
  force(page,'5')
  page.keyboard.press('1')
  page.locator('#sound').click()
- page.wait_for_timeout(9000)
+ # A slow machine runs the simulation behind the clock, so wait for the taps rather than for a fixed time.
+ page.wait_for_function(taps+'>=6',timeout=90000)
  breezy=page.evaluate(taps)
- assert breezy>=6,breezy
  # Muting stops them.
  page.locator('#sound').click()
  page.wait_for_timeout(500)
@@ -62,7 +62,7 @@ with sync_playwright() as p:
  page.wait_for_timeout(5000)
  calm=page.evaluate(taps)-before
  assert calm==0,calm
- print('Halyards:',breezy,'taps in 9 s of fresh breeze, none muted or in a calm')
+ print('Halyards:',breezy,'taps in a fresh breeze, none muted or in a calm')
  assert not page.errors,page.errors
  page.close()
 

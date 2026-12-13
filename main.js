@@ -338,7 +338,7 @@ const slowest=()=>unit.speed(1,unit.speedUnit==='kn'?0:1)+' '+unit.speedUnit
 for(const [k,id] of [['depth','unitDepth'],['distance','unitDistance'],['temperature','unitTemperature'],['pressure','unitPressure']]){
  for(const [value,label] of choices[k])$(id).add(new Option(label,value))
  $(id).value=unitChoice[k]
- $(id).onchange=()=>{unitChoice[k]=$(id).value;applyUnits();if(lakeId in alarms)alarms[lakeId]=alarmFeet;shoal.reset();saveLog()}
+ $(id).onchange=()=>{unitChoice[k]=$(id).value;applyUnits();if(lakeId in alarms)alarms[lakeId]=alarmFeet;shoal.reset();saveLog();updateUI()}
 }
 applyUnits()
 $('alarmDepth').onchange=()=>{alarmFeet=alarms[lakeId]=+$('alarmDepth').value;shoal.reset();alarmNote();saveLog()}
