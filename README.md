@@ -82,6 +82,10 @@ When another vessel is converging and will pass close, the status line shows **C
 
 In rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Raindrops on the lens** in Settings turns them off. **Reduce wake and spray** halves them.
 
+## Graphics quality
+
+**Graphics** in Settings chooses High, Balanced or Low. High draws up to two device pixels per point. Balanced is the look the simulator has always had. Low draws one pixel per point, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
+
 ## Access
 
 **Text size** in Settings enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. Port and starboard, low sail power, the sheet to haul and alarms are told apart by shape, pattern or label as well as colour. Every control has a name for a screen reader.

@@ -34,7 +34,8 @@ export function loadSettings(){
   for(const k of Object.keys(data.alarm).slice(0,12))if(k.length<24&&num(data.alarm[k],0,99))alarm[k]=data.alarm[k]
   out.alarm=alarm
  }
- for(const k of ['rate','weather','clock','palette'])if(typeof data[k]==='string'&&data[k].length<24)out[k]=data[k]
+ if(data.slow===true)out.slow=true
+ for(const k of ['rate','weather','clock','palette','graphics'])if(typeof data[k]==='string'&&data[k].length<24)out[k]=data[k]
  return out
 }
 // The captain's logbook of finished sails. Its entries are checked by the caller.

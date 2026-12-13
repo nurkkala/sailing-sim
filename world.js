@@ -141,6 +141,11 @@ function level(x,z){
 // Keep phase continuous as direction changes, using boat-relative coordinates
 // for precision far from the chart origin. The hull samples the same waves.
 // length is the dominant wavelength in metres and response how far this hull follows the water's slope, 0 to 1.
+// The water redraws its mirror image of the scene before each frame. Low quality does that every few frames instead.
+const mirror=sea.onBeforeRender
+let mirrorEvery=1,mirrorFrame=0
+sea.onBeforeRender=function(...a){if(mirrorFrame++%mirrorEvery===0)mirror.apply(this,a)}
+export function reflectEvery(frames){mirrorEvery=Math.max(1,frames)}
 export function seaMotion(t,x,z,h,from,height,length=9.8,response=1){
  const dt=lastTime==null?0:Math.max(0,t-lastTime)
  lastTime=t

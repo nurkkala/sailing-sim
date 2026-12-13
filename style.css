@@ -311,3 +311,5 @@ dialog{zoom:var(--text,1);width:min(430px,calc(95vw/var(--text,1)));max-height:c
 .helm button+button{border-bottom-style:dashed}
 /* Less movement for those who ask the system for it. The camera's sway is damped in the same case. */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}#sounder.alarm{background:#ff9a3d40}}
+
+#frameNote{margin-top:-4px}

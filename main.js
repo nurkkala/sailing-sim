@@ -20,15 +20,18 @@ import {steer,sail,apparentWind} from './sailing.js'
 import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeBook,routeName,keepRoute,renameRoute,dropRoute} from './route.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
-import {scene,cam,water,seaMotion,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
+import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,PI,rad,sin,cos,abs} from './world.js'
+import {levels,lower,frameWatch} from './quality.js'
 import {boat,rig,wheel} from './yacht.js'
 import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan} from 'lucide'
 const $=id=>document.getElementById(id)
 if(!$("scene").getContext("webgl2",{antialias:true,powerPreference:"high-performance"})){$("loading").textContent="To sail, open in a browser with WebGL 2 and hardware acceleration enabled."}
 const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'})
+// The most device pixels drawn for each CSS pixel. The graphics quality setting moves it.
+let pixelCap=1.6
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=sight?60/magnification:view===1?(cam.aspect<.7?75:68):cam.aspect<.9?61:49
- cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
+ cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(pixelCap,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
 }
 window.onresize=resize
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
@@ -46,6 +49,9 @@ const shoal=depthAlarm()
 let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
 const tutor=lesson()
+// Graphics quality in force, and the watch that lowers it when frames run slow.
+let quality=levels.balanced,qualityName='balanced',frameMs=0
+const slowFrames=frameWatch()
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 // Raindrops on the camera lens.
 const rain=droplets()
@@ -306,13 +312,29 @@ const stored=loadSettings(),showcase=['shore','skyline'].includes(params.get('vi
 const winds={...stored.wind}
 if(lakeId in winds)$('strength').value=winds[lakeId]
 const offers=(el,value)=>Array.from(el.options).some(o=>o.value===value)
-for(const [k,id] of [['rate','rate'],['weather','scenario'],['clock','clockMode'],['palette','palette']])if(!offers($(id),stored[k]))delete stored[k]
+for(const [k,id] of [['rate','rate'],['weather','scenario'],['clock','clockMode'],['palette','palette'],['graphics','graphics']])if(!offers($(id),stored[k]))delete stored[k]
 if('auto' in stored)$('auto').checked=stored.auto
 // Inland lakes drop the faster passage speeds further down.
 if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
 if(stored.weather)$('scenario').value=stored.weather
 if(stored.palette)$('palette').value=stored.palette
 if(stored.lens===false)$('lensDrops').checked=false
+// Graphics quality. Automatic starts at Balanced, or at Low on a device that needed it before.
+if(stored.graphics)$('graphics').value=stored.graphics
+let neededLow=!!stored.slow
+function setQuality(name){
+ qualityName=name;quality=levels[name]
+ pixelCap=quality.ratio;resize()
+ reflectEvery(quality.mirror)
+ scene.traverse(o=>{const f=o.userData.forest;if(f)o.geometry.setDrawRange(0,quality.trees<1?f.half:f.all)})
+ slowFrames.reset()
+}
+const chosenQuality=()=>$('graphics').value==='auto'?(neededLow?'low':'balanced'):$('graphics').value
+function frameNote(){
+ const auto=$('graphics').value==='auto'
+ $('frameNote').textContent=(auto?'Now '+levels[qualityName].label+(neededLow?', lowered to keep sailing smooth':'')+'. ':'')+(frameMs?'About '+Math.round(frameMs)+' ms a frame, '+Math.round(1000/frameMs)+' a second.':'')
+}
+$('graphics').onchange=()=>{if($('graphics').value!=='auto')neededLow=false;setQuality(chosenQuality());frameNote();saveLog()}
 // Text size for panels and notices.
 if(stored.text)$('textSize').value=stored.text
 const textSize=()=>document.body.style.setProperty('--text',$('textSize').value)
@@ -369,13 +391,13 @@ function nightMode(){
 for(const [id,event] of [['palette','change'],['glow','input']])$(id).addEventListener(event,()=>{nightMode();saveLog()})
 if(stored.clock){$('clockMode').value=stored.clock;$('dateTime').disabled=stored.clock==='now'}
 if(Array.from($('scenario').options).some(o=>o.value===params.get('weather')))$('scenario').value=params.get('weather')
-const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value,palette:$('palette').value,glow:+$('glow').value}
+const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value,palette:$('palette').value,glow:+$('glow').value,graphics:$('graphics').value}
 let hail='',hailUntil=0,lastSave=0,leaving=false,windEdited=false
 function saveLog(force=false){
  // Controls are read here because manual trim unticks the checkbox without a change event.
  // A value left as loaded keeps what was stored: a link's weather or an inland
  // speed limit must not replace the player's own choice, nor a default be pinned.
- const now={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:savedClock||$('clockMode').value,palette:$('palette').value,glow:+$('glow').value},settings={}
+ const now={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:savedClock||$('clockMode').value,palette:$('palette').value,glow:+$('glow').value,graphics:$('graphics').value},settings={}
  if(Object.keys(choices).some(k=>unitChoice[k]!==choices[k][0][0]))settings.units={...unitChoice}
  for(const k in now){
   const value=now[k]===loaded[k]?stored[k]:now[k]
@@ -383,6 +405,7 @@ function saveLog(force=false){
  }
  if(Object.keys(alarms).length)settings.alarm=alarms
  if(lessonSeen)settings.lesson=true
+ if(neededLow)settings.slow=true
  if(Object.keys(winds).length)settings.wind=winds
  if(!$('lensDrops').checked)settings.lens=false
  if($('textSize').value!=='1')settings.text=+$('textSize').value
@@ -417,12 +440,14 @@ function resume(log){
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
  hail='Resumed your last sail'
 }
+// A notice that holds for a few seconds over the status line.
+function say(text){hail=text;hailUntil=0}
 function logbook(now){
  if(hail){
   // The notice holds for a few seconds over the status the simulation writes each frame.
   hailUntil||=now+4000
   if(now<hailUntil)$('status').textContent=hail
-  else hail=''
+  else{hail='';hailUntil=0}
  }
  if(now-lastSave>4000){lastSave=now;saveLog()}
 }
@@ -436,6 +461,7 @@ if(['hub','public'].includes(params.get('traffic'))){
  setTraffic($('traffic').value)
 }
 restart()
+setQuality(chosenQuality())
 if(!showcase)resume(loadSail(lakeId,vesselId))
 if(shore&&params.get('view')==='shore')shoreView()
 if(skylineStart)skylineView()
@@ -547,7 +573,7 @@ function draw(){
  cam.lookAt(x-offset*cos(b),view>=2?vessel.size:vessel.focus,z-offset*sin(b))
  if(view===3)cam.rotateX(Math.min(.138,elev*.55))
  }
- water(t,x,z,h,speed,$('reduced').checked,resetWake);resetWake=false;soar(t)
+ water(t,x,z,h,speed,$('reduced').checked||quality.few,resetWake);resetWake=false;soar(t)
  renderer.render(scene,cam)
  updateUI()
  showWaypoint(waypoints[0],cam)
@@ -556,7 +582,17 @@ const sails=new Set()
 boat.traverse(o=>{if(o.material?.isMeshBasicMaterial&&o.material.map)sails.add(o.material)})
 let previous=0
 function loop(now){
- let dt=Math.min(.32,(now-previous)/1000);previous=now
+ const frame=(now-previous)/1000
+ let dt=Math.min(.32,frame);previous=now
+ if(!panel.open&&frame>0&&frame<1){
+  frameMs=frameMs?frameMs+(frame*1000-frameMs)*.05:frame*1000
+  // On Automatic, step down once frames have stayed slow, and say so the one time.
+  if($('graphics').value==='auto'&&lower[qualityName]&&slowFrames.add(frame)){
+   setQuality(lower[qualityName])
+   if(qualityName==='low'){neededLow=true;saveLog()}
+   say('Graphics lowered to keep sailing smooth · Change in Settings')
+  }
+ }
  const movingChart=panel.open&&!$('atlas').hidden&&underway
  if(!panel.open||movingChart){
  if(dt<=0&&!wx.local)simulate(0)
@@ -1177,6 +1213,7 @@ function show(id){
  resetInput();toggleRadar(false)
  for(let k of ['break','prefs','atlas','guide','journal','polarView'])$(k).hidden=k!==id
  if(id==='prefs'){
+  frameNote()
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
  if(id==='atlas'){
@@ -1253,7 +1290,7 @@ let rainAt=0,rainShown=false
 function drawLens(){
  const now=performance.now(),dt=Math.min(.1,(now-rainAt)/1000),canvas=$('lens')
  rainAt=now
- const drops=rain.step(dt,$('lensDrops').checked&&view!==3?wx.wet:0,$('reduced').checked)
+ const drops=rain.step(dt,$('lensDrops').checked&&view!==3?wx.wet:0,$('reduced').checked||quality.few)
  if(!drops.length&&!rainShown)return
  const w=Math.ceil(innerWidth/2),h=Math.ceil(innerHeight/2)
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}

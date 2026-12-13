@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sailing"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0a2740">
-  <script type="module" crossorigin src="./assets/index-DlvkbCzi.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Hcpbr-Xk.css">
+  <script type="module" crossorigin src="./assets/index-DZEllFNG.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DDwsG0CD.css">
 </head>
 <body>
 <div id="loading">Preparing your sail…</div><canvas id="scene" role="img" aria-label="View of the boat and the lake. Drag to look around."></canvas><canvas id="lens" aria-hidden="true"></canvas>
@@ -84,6 +84,8 @@
 <label>Base wind <output></output><input type="range" min="0" max="40" id="strength" value="13"></label>
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
+<label>Graphics<select id="graphics" aria-describedby="frameNote"><option value="auto">Automatic</option><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Low</option></select></label>
+<p id="frameNote"></p>
 <label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
 <label class="auto">Raindrops on the lens<input type="checkbox" id="lensDrops" checked></label>
 <label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>

@@ -196,8 +196,11 @@ export function addShore(scene,woods){
  forest(pine,woods,[0,382,690,1060,1460,1774],2.4)
  forest(deciduous,hardwoods(random),[0,256,512,768],2.4)
  function forest(trees,material,cuts,ratio){
-  const positions=[],indices=[],uv=[],colors=[],width=cuts.at(-1)
+  // Every other tree's triangles go at the end of the index list, so drawing only the first half thins the wood evenly.
+  const positions=[],first=[],second=[],uv=[],colors=[],width=cuts.at(-1)
+  let count=0
   for(const [x,y,z,h] of trees){
+   const indices=count++%2?second:first
    const species=Math.floor(random()*(cuts.length-1)),start=(cuts[species]+4)/width,end=(cuts[species+1]-4)/width
    const a=random()*PI,shade=.52+random()*.57
    for(const angle of [a,a+PI/2]){
@@ -215,8 +218,11 @@ export function addShore(scene,woods){
   sprites.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   sprites.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   sprites.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  sprites.setIndex(indices)
-  scene.add(new T.Mesh(sprites,material))
+  sprites.setIndex([...first,...second])
+  const wood=new T.Mesh(sprites,material)
+  // For the graphics quality setting: indices per tree, and how many trees come before the thinned half.
+  wood.userData.forest={all:first.length+second.length,half:first.length}
+  scene.add(wood)
  }
 }
 
