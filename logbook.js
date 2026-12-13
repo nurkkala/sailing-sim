@@ -98,7 +98,6 @@ function valid(d){
   strength:num(d.strength,0,40)?d.strength:undefined,
   direction:num(d.direction,0,359)?d.direction:undefined,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,
-  trackFrom:num(d.trackFrom,0,1e14)?d.trackFrom:undefined,
   totals:isObject(d.totals)?d.totals:null,
   leg:Array.isArray(d.leg)&&d.leg.length===2&&point(d.leg[0],d.leg[1])?d.leg.slice():null,
   // Sails are up and the motor off in a record saved before these were kept.

@@ -2,7 +2,6 @@ import {lakeConditions,windField,dropAnchor,dockNear,swing} from './lake-effects
 import {soundscape} from './soundscape.js'
 import {thunderQueue,halyards} from './acoustics.js'
 import {depthAlarm} from './depth-alarm.js'
-import {recorder,gpx,readGpx} from './gpx.js'
 import {lookout,describe} from './collision.js'
 import {display as unit,setUnits,choices,clean as cleanUnits} from './units.js'
 import {showWaypoint} from './waypoint.js'
@@ -46,8 +45,6 @@ let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
 const tutor=lesson()
 let lessonSeen=false,lessonAt=0
-// Everything sailed this session, for export. Unlike the chart's track it survives relocations and restarts as separate segments.
-const passage=recorder(inland?5:15)
 // Close approaches: inside 25 m within a minute and a half on the small lakes, a cable within five minutes on Superior.
 // A longer look ahead would hold the status line, and the trim advice it carries, for most of a crossing.
 const watchOut=lookout(inland?25:185,inland?90:300)
@@ -58,7 +55,7 @@ const orders=[[-1,'Full astern'],[-.5,'Slow astern'],[0,'Neutral'],[1/3,'Slow ah
 let motor=false,order=neutral
 const maxTrim=[87,76,67]
 import {Weather,scenarios,getCurrentWeather} from './weather.js'
-import {bearing,degrees,skyAt,ll,grid} from './sky.js'
+import {bearing,degrees,skyAt,ll} from './sky.js'
 import {Traffic,drawTraffic} from './traffic.js'
 import {radar,toggleRadar,resetTargets} from './radar.js'
 const traffic=new Traffic()
@@ -122,10 +119,6 @@ const maxZoom=inland?4:8
 let moving=false,movePoint=null,moveIndex=-1
 // The waypoint selected on the chart, whether it is being moved, and where to: [u,v,allowed].
 let picked=-1,shifting=false,shiftTo=null
-// A route read from a file and not yet accepted: {name,points:[[u,v,label,fault]]}, where fault is '' for a usable point.
-let incoming=null
-// Simulated time, in ms, at the first point of the chart's track. Saved so a resumed track can be given times.
-let trackFrom=0
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 // legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
 let legFrom=null,progress=null
@@ -267,7 +260,6 @@ function restart(){
  x=east;z=south;a=heading
  panX=panZ=zoomLevel=0
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
- passage.cut();trackFrom=epoch
  legFrom=progress=null;overGround(x,z,0,true)
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
@@ -376,7 +368,7 @@ function saveLog(force=false){
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
- saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,trackFrom,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
 }
 function resume(log){
  if(!log)return
@@ -385,9 +377,7 @@ function resume(log){
  $('direction').value=log.direction??starts[locationId][4]
  $('strength').value=log.strength??lake.wind
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
- trackFrom=log.trackFrom??epoch+simTime*1000
  voyageLog=tally(log.totals)
- passage.seed(track,trackFrom,epoch+simTime*1000)
  waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
  // The saved leg start only fits if the route survived whole.
  legFrom=waypoints.length===log.waypoints.length?log.leg:null;overGround(x,z,simTime,true)
@@ -635,7 +625,6 @@ function legDetail(){
 function navigation(){
  let [u,v]=track.at(-1)
  if(Math.hypot(u-x,v-z)>15){track.push([x,z]);if(track.length>6000)track.shift()}
- passage.add(x,z,dateNow())
  // The next leg starts at the mark just passed.
  if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40)){legFrom=waypoints.shift().slice(0,2);if(picked>=0)pick(picked-1)}
  const velocity=overGround(x,z,simTime)
@@ -667,8 +656,6 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
   $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
   for(const id of ['undo','skip','resetRoute'])$(id).disabled=!waypoints.length
   $('clearFix').disabled=!fix
-  $('exportTrack').disabled=passage.points<2
-  $('exportRoute').disabled=!waypoints.length
   const b=berth()
   $('berth').hidden=moving
   $('secure').disabled=!b.ok;$('secure').textContent=b.title
@@ -691,17 +678,6 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
   if(abs(u)>620||abs(w)>510)continue
   g.save();g.translate(u,w);g.rotate((v.course||0)*rad)
   path(g,[[0,-10],[-7,7],[7,7]],'#092939',2,'white');g.restore()
- }
- if(big&&incoming){
-  // The route on offer: dashed through the usable points, with the faulty ones crossed out.
-  const good=incoming.points.filter(p=>!p[3]).map(screen),r=innerWidth<700?20:13
-  g.save();g.setLineDash([10,8]);if(good.length>1)path(g,good,'#ffe27a',3);g.setLineDash([])
-  for(const [u,v,n,fault] of incoming.points){
-   const px=X(u),pz=Z(v)
-   g.beginPath();g.arc(px,pz,r,0,PI*2);g.strokeStyle=fault?'#ff8f6b':'#ffe27a';g.lineWidth=4;g.stroke()
-   if(fault)path(g,[[px-r*.7,pz-r*.7],[px+r*.7,pz+r*.7]],'#ff8f6b',4)
-  }
-  g.restore()
  }
  if(!waypoints.length)return
  path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
@@ -730,72 +706,7 @@ $('underway').onclick=()=>{
 }
 $('undo').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints.pop();navigation();chart(true)}
 $('skip').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints.shift();legFrom=null;navigation();chart(true)}
-$('clearTrack').onclick=()=>{track=[[x,z]];passage.clear();trackFrom=epoch+simTime*1000;chart(true)}
-$('exportTrack').onclick=()=>{
- if(passage.points<2)return
- const when=new Date(passage.segments[0][0][2])
- deliver(gpx({name:lake.name+' · '+vessel.name,description:'Simulated sail in the Sailing Simulator. Times are on the simulated clock.',time:when.getTime(),
-  tracks:[{name:lake.name+' track',segments:passage.segments}]},ll),'sailing-'+lakeId+'-'+when.toISOString().slice(0,10)+'.gpx')
-}
-// Hand a file to the share sheet on a phone, or download it elsewhere.
-async function deliver(text,name){
- const file=new File([text],name,{type:'application/gpx+xml'})
- // The share sheet is the dependable way to save a file from an installed iPhone app. Elsewhere a download link does it.
- if(matchMedia('(pointer: coarse)').matches&&navigator.canShare?.({files:[file]})){
-  try{await navigator.share({files:[file],title:file.name});return}catch(e){if(e.name==='AbortError')return}
- }
- const link=document.createElement('a')
- link.href=URL.createObjectURL(file);link.download=file.name
- document.body.append(link);link.click();link.remove()
- setTimeout(()=>URL.revokeObjectURL(link.href),10000)
-}
-$('exportRoute').onclick=()=>{
- if(!waypoints.length)return
- const name=prompt('Name this route',lake.name+' route')?.trim()
- if(!name)return
- deliver(gpx({name,description:'Route planned in the Sailing Simulator.',time:Date.now(),routes:[{name,points:waypoints}]},ll),
-  name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)+'.gpx')
-}
-$('importRoute').onclick=()=>$('routeFile').click()
-$('routeFile').onchange=async()=>{
- const file=$('routeFile').files[0]
- $('routeFile').value=''
- if(!file)return
- try{
-  if(file.size>2e6)throw Error('This file is too large to be a route.')
-  const route=readGpx(await file.text())
-  // Every point is placed and judged before anything changes. Faulty ones are shown but will not be used.
-  incoming={name:route.name,points:route.points.map((p,i)=>{
-   const [u,v]=grid(p.lat,p.lon)
-   return [u,v,i+1,!inBounds(u,v)?'off the chart':onLand(u,v)?'on land':gap(u,v)<(small?4:10)?'too close to shore':'']
-  })}
- }catch(e){plotWarning(e.message);return}
- pick(-1);setAim(false);previewImport()
-}
-function previewImport(){
- $('importTools').hidden=!incoming
- $('routeTools').hidden=!!incoming||moving
- if(incoming){
-  const bad=incoming.points.filter(p=>p[3]),good=incoming.points.length-bad.length
-  const kinds=[...new Set(bad.map(p=>p[3]))].map(k=>bad.filter(p=>p[3]===k).length+' '+k)
-  $('importName').textContent=incoming.name
-  $('importConfirm').disabled=!good
-  $('importConfirm').textContent=bad.length&&good?'Use '+good+' good':'Use route'
-  $('importInfo').textContent=incoming.points.length+(incoming.points.length===1?' point':' points')+(bad.length?' · '+kinds.join(', ')+(good?'. Those are crossed out and will be left out.':'. Nothing here can be sailed on this lake.'):' · All in open water.')+
-   (good&&waypoints.length?' This replaces your '+waypoints.length+(waypoints.length===1?' waypoint.':' waypoints.'):'')
-  // Show the whole lake so the incoming route can be seen.
-  zoomLevel=0;panX=panZ=0
- }
- chart(true)
-}
-$('importCancel').onclick=()=>{incoming=null;previewImport()}
-$('importConfirm').onclick=()=>{
- const good=incoming.points.filter(p=>!p[3])
- if(!good.length)return
- waypoints=good.map(([u,v],i)=>[u,v,i+1])
- incoming=null;legFrom=null;plotWarningUntil=0
- navigation();saveLog(true);previewImport()
-}
+$('clearTrack').onclick=()=>{track=[[x,z]];chart(true)}
 $('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
 $('resetRoute').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints=[];navigation();chart(true)}
 $('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
@@ -820,7 +731,7 @@ function lookToward(u,v,height){
  }
 }
 function setMove(on){
- if(on){pick(-1);incoming=null;$('importTools').hidden=true}
+ if(on)pick(-1)
  moving=on;movePoint=null;moveIndex=-1
  $('moveControls').hidden=!on
  $('restartTools').hidden=$('underway').parentElement.hidden=on
@@ -864,7 +775,7 @@ $('jump').onclick=()=>{
  x=movePoint[0];z=movePoint[1]
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
  legFrom=null;overGround(x,z,simTime,true)
- passage.cut();trackFrom=epoch+simTime*1000;voyageLog.jump()
+ voyageLog.jump()
  track=[[x,z]];depth=sound(x,z);notice='';turn=rudder=speed=0
  resetInput();setMove(false);saveLog(true);panX=panZ=zoomLevel=0;panel.close()
 }
@@ -952,7 +863,6 @@ const resetPlotInput=bindChartInput(plotter,{
    $('moveTarget').value='tap'
    previewMove([u,v]);return
   }
-  if(incoming)return
   if(shifting){shiftTo=[u,v,openWater(u,v)];markTools();chart(true);return}
   // A tap on a numbered mark selects it. With one selected, a tap elsewhere only closes its actions.
   const hit=nearestMark(waypoints,u,v,(innerWidth<700?36:24)/chartTransform.sc)
@@ -1183,7 +1093,7 @@ function show(id){
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
-panel.onclose=()=>{pick(-1);if(incoming){incoming=null;previewImport()}resetPlotInput();volumeUpdate();document.activeElement.blur()}
+panel.onclose=()=>{pick(-1);resetPlotInput();volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')
