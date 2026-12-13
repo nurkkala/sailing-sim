@@ -254,3 +254,18 @@ body.night #sounder.alarm{animation:none}
 #journalList li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:9px 0;border-top:1px solid #ffffff24;font-size:13px;line-height:1.45}
 #journalList b{display:block;font-weight:600}#journalList span{color:#c9dbe5}#journalList button{flex-shrink:0}
 #journalList:empty:before{content:"No sails logged yet.";color:#a9c1cf;font-size:13px}
+
+/* Guided first sail. The card sits under the compass and the status pill moves down out of its way. */
+#lesson,#lessonOffer{position:absolute;left:50%;transform:translateX(-50%);top:96px;width:min(94vw,440px);background:#071f32ee;border:var(--line);border-radius:16px;padding:11px 14px;text-align:left;backdrop-filter:blur(10px);z-index:2}
+#lesson small{color:#82deeb;font-size:10px;letter-spacing:1.4px;display:block}#lessonTitle{font-size:16px;display:block;margin:2px 0 4px}
+#lesson p{margin:0;font-size:13px;line-height:1.4;color:#e3eef4}#lessonHint{color:#ffcf8f!important;margin-top:4px!important}#lessonHint:empty{display:none}
+#lessonBar{height:4px;border-radius:2px;background:#ffffff26;margin:9px 0 8px;overflow:hidden}#lessonBar i{display:block;height:100%;width:0;background:#57c7ac;transition:width .15s linear}
+#lessonButtons{display:flex;gap:6px;justify-content:flex-end}
+#lesson button,#lessonOffer button{width:auto;height:auto;border-radius:8px;font:500 12px 'Inter Variable';padding:7px 10px}
+#lessonOffer{display:flex;align-items:center;gap:8px;justify-content:space-between;width:auto;max-width:94vw;white-space:nowrap;font-size:13px}#lessonOffer[hidden],#lesson[hidden]{display:none}
+#lessonStart{background:#1c5a6b!important;border-color:#8be3ee!important}
+body.lessoning #status{top:auto;bottom:292px}body.lessoning #navLeg{display:none}
+.clean #lesson,.clean #lessonOffer,.sighting #lesson,.sighting #lessonOffer{display:none}
+@media(max-width:740px){#lesson,#lessonOffer{top:152px}.cockpit #lesson,.cockpit #lessonOffer{top:98px}body.lessoning #status{bottom:calc(168px + min(28vw,140px))}#lessonOffer span{display:none}}
+@media(max-height:540px){#lesson,#lessonOffer{top:58px;width:min(60vw,440px)}#lesson p{font-size:12px}body.lessoning #status{bottom:44%}}
+#lessonGuide{margin:4px 0 6px}

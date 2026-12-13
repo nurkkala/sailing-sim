@@ -12,6 +12,7 @@ import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning
 import {bindChartInput} from './chart-input.js'
 import {loadSettings,saveSettings,loadSail,saveSail,clearSail,loadPassages,savePassages} from './logbook.js'
 import {tally,entry,entries,duration} from './passages.js'
+import {lesson} from './lesson.js'
 import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import {steer,sail,apparentWind} from './sailing.js'
@@ -42,6 +43,9 @@ const storm=thunderQueue(),rigging=halyards()
 const shoal=depthAlarm()
 // Totals for the sail in progress and the kept entries for finished ones.
 let voyageLog=tally(),passages=entries(loadPassages())
+// The guided first sail, and whether it has been offered on this device.
+const tutor=lesson()
+let lessonSeen=false,lessonAt=0
 // Everything sailed this session, for export. Unlike the chart's track it survives relocations and restarts as separate segments.
 const passage=recorder(inland?5:15)
 // Close approaches: inside 25 m within a minute and a half on the small lakes, a cable within five minutes on Superior.
@@ -254,6 +258,7 @@ function logSail(){
 function restart(){
  // A restart ends the sail in progress. It goes in the log if she went anywhere.
  logSail()
+ if(tutor.active||tutor.finished)endLesson()
  mooring=null;hardContact=0;resetWake=resetSea=true
  windEdited=false
  storm.clear();hush()
@@ -367,6 +372,7 @@ function saveLog(force=false){
   if(value!==undefined)settings[k]=value
  }
  if(Object.keys(alarms).length)settings.alarm=alarms
+ if(lessonSeen)settings.lesson=true
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
@@ -1110,7 +1116,7 @@ function updateUI(){
  if($('status').textContent!==text)$('status').textContent=text
  $('status').classList.toggle('danger',text!==notice)
  $('status').classList.toggle('alert',urgent||text!==notice)
- compass();chart();instruments();navigation()
+ compass();chart();instruments();navigation();teach()
 }
 function shoreView(){
  view=3;document.body.classList.remove('cockpit')
@@ -1183,6 +1189,52 @@ $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')
 $('howTo').onclick=()=>{panel.close();show('guide')}
 $('guideDone').onclick=()=>panel.close()
+// Guided first sail.
+lessonSeen=!!stored.lesson
+// Offered once, on a first visit, and never over a showcase link.
+$('lessonOffer').hidden=lessonSeen||showcase
+const sailingState=()=>({heading:a,wind:relative,speed:abs(speed),power:power[0],sail:raised[0],motor,moored:!!mooring,breeze:wind})
+function startLesson(){
+ lessonSeen=true;$('lessonOffer').hidden=true
+ if(panel.open)panel.close()
+ // The lesson is about trimming by hand.
+ $('auto').checked=false
+ tutor.start(sailingState());lessonAt=performance.now()
+ document.body.classList.add('lessoning');$('lesson').hidden=false
+ $('lessonSkip').hidden=false;$('lessonLeave').textContent='Leave lesson'
+ saveLog();teach()
+}
+function endLesson(){
+ tutor.leave();document.body.classList.remove('lessoning');$('lesson').hidden=true
+}
+// Called every frame while sailing. Advances the lesson and redraws its card only when something changed.
+function teach(){
+ if(!tutor.active)return
+ const now=performance.now(),view=tutor.update(sailingState(),Math.min(.25,(now-lessonAt)/1000))
+ lessonAt=now
+ if(view.finished){
+  $('lessonStep').textContent='LESSON COMPLETE';$('lessonTitle').textContent='Well sailed'
+  $('lessonText').textContent='You have steered, found the no-go zone, trimmed for power, tacked and gybed. That is most of sailing. The How to sail guide (?) has the rest.'
+  $('lessonHint').textContent='';$('lessonBar').firstElementChild.style.width='100%'
+  $('lessonSkip').hidden=true;$('lessonLeave').textContent='Done'
+  $('lesson').dataset.step='done'
+  return
+ }
+ const card=$('lesson')
+ if(card.dataset.step!==view.id){
+  card.dataset.step=view.id
+  $('lessonStep').textContent='STEP '+view.number+' OF '+view.of
+  $('lessonTitle').textContent=view.title
+  // Keys are only worth naming where there is a keyboard.
+  $('lessonText').textContent=view.text+(view.keys&&matchMedia('(pointer: fine)').matches?' '+view.keys:'')
+ }
+ if($('lessonHint').textContent!==view.blocked)$('lessonHint').textContent=view.blocked
+ $('lessonBar').firstElementChild.style.width=Math.round(view.progress*100)+'%'
+}
+$('lessonStart').onclick=$('lessonGuide').onclick=startLesson
+$('lessonLater').onclick=()=>{lessonSeen=true;$('lessonOffer').hidden=true;saveLog()}
+$('lessonSkip').onclick=()=>{tutor.skip(sailingState());teach()}
+$('lessonLeave').onclick=endLesson
 // Captain's log.
 function sailLine(e){
  return duration(e.seconds)+' · '+unit.distance(e.metres)+' · avg '+unit.speed(e.knots)+' '+unit.speedUnit+' · top '+unit.speed(e.topSpeed)+' '+unit.speedUnit+
