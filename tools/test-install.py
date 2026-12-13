@@ -1,9 +1,14 @@
 """Home-screen installation: a manifest scoped to wherever the site is served, and icons that load."""
-import io,json,os,re,sys
+import json,os,re,sys
 from urllib.parse import urljoin
 from urllib.request import urlopen
-from PIL import Image
+import struct
 
+def png(data):
+ # Width, height and whether it is opaque RGB, read from the PNG header so the test needs no image library.
+ assert data[:8]==b'\x89PNG\r\n\x1a\n' and data[12:16]==b'IHDR',data[:16]
+ width,height,depth,colour=struct.unpack('>IIBB',data[16:26])
+ return (width,height),colour==2 and b'tRNS' not in data
 url=sys.argv[1] if len(sys.argv)>1 else os.environ.get('BASE_URL','http://localhost:3000/')
 html=urlopen(url).read().decode()
 def link(rel):
@@ -24,14 +29,13 @@ assert urljoin(urljoin(pages,relative),manifest['start_url'])==pages
 assert urljoin(urljoin(pages+'preview/',relative),manifest['scope'])==pages+'preview/'
 sizes=set()
 for icon in manifest['icons']:
- image=Image.open(io.BytesIO(urlopen(urljoin(where,icon['src'])).read()))
- assert '%dx%d'%image.size==icon['sizes'] and image.format=='PNG',icon
+ size,opaque=png(urlopen(urljoin(where,icon['src'])).read())
+ assert '%dx%d'%size==icon['sizes'],icon
  # iOS and Android fill transparent corners with black or white, so icons are opaque.
- assert image.mode=='RGB',(icon,image.mode)
+ assert opaque,icon
  sizes.add((icon['sizes'],icon.get('purpose','any')))
 assert {('192x192','any'),('512x512','any'),('512x512','maskable')}<=sizes,sizes
-touch=Image.open(io.BytesIO(urlopen(link('apple-touch-icon')).read()))
-assert touch.size==(180,180) and touch.mode=='RGB'
+assert png(urlopen(link('apple-touch-icon')).read())==((180,180),True)
 for name in ('apple-mobile-web-app-capable','mobile-web-app-capable','apple-mobile-web-app-title','theme-color'):
  assert '<meta name="%s"'%name in html,name
 print('Manifest, icons and iPhone tags passed')

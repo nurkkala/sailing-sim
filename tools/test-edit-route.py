@@ -33,7 +33,8 @@ with sync_playwright() as p:
  assert count()=='3 waypoints',(count(),spots)
  page.evaluate("document.querySelector('#close').click()")
  page.evaluate("document.querySelector('#map').click()")
- page.wait_for_function("localStorage.getItem(%s)!==null"%json.dumps(key))
+ # Closing the chart saves. Wait for that record, not an earlier autosave with fewer marks.
+ page.wait_for_function("JSON.parse(localStorage.getItem(%s)||'{}').waypoints?.length===3"%json.dumps(key))
  first=saved()
  assert [m[2] for m in first]==[1,2,3]
 

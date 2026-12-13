@@ -21,8 +21,17 @@ with sync_playwright() as p:
   page.goto(url+'?lake=dowling&boat=sunfish&weather=clear')
   page.wait_for_function(ready)
   page.locator('#navLeg').wait_for(state='visible')
-  page.wait_for_timeout(2500)
+  settle(page)
   return page
+ def settle(page):
+  # The ground track is smoothed, and a slow machine takes longer to catch up, so wait for VMG to hold steady.
+  before=None
+  for i in range(30):
+   page.wait_for_timeout(1000)
+   found=re.search(r'VMG (-?[\d.]+) kn',page.locator('#navLeg').inner_text())
+   now=float(found.group(1)) if found else None
+   if now is not None and before is not None and abs(now-before)<.11 and i>1:return
+   before=now
  def reading(page):
   text=page.locator('#navLeg').inner_text()
   detail=text.split('\n')[1]
@@ -52,7 +61,7 @@ with sync_playwright() as p:
  print('Sailing away:',text.replace('\n',' / '))
  page.context.close()
  page=sail(0,100,0,north,start,-1)
- page.wait_for_timeout(2500)
+ settle(page)
  (off,side),vmg,text=reading(page)
  assert -2.2<=vmg<=-1.5,text
  print('Astern:',text.replace('\n',' / '))
@@ -64,7 +73,8 @@ with sync_playwright() as p:
  page.keyboard.press('m')
  page.locator('#skip').click()
  page.keyboard.press('m')
- page.wait_for_timeout(1200)
+ page.wait_for_function("document.querySelector('#navLeg').textContent.startsWith('WP 2')")
+ settle(page)
  (off,side),vmg,text=reading(page)
  assert text.startswith('WP 2') and off<=6 and vmg>3,text
  print('After skipping:',text.replace('\n',' / '))

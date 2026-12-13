@@ -10,10 +10,15 @@ import {build,createServer,preview} from 'vite'
 const root=dirname(dirname(fileURLToPath(import.meta.url)))
 process.chdir(root)
 const only=process.argv.slice(2)
+// A long test that takes its sections as arguments runs as several entries, so workers can share it.
+const parts={'test-persistence.py':[['apostles'],['harriet'],['wind','speed','corrupt','unavailable']]}
 const tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))).sort()
+ .flatMap(f=>(parts[f]||[[]]).map(args=>[f,...args]))
+// JOBS workers run tests side by side. The browser tests draw in software, so allow a core or so for each.
+const jobs=Math.max(1,Number(process.env.JOBS)||1)
 const limit=(Number(process.env.TEST_TIMEOUT)||900)*1000
-const run=(file,env)=>new Promise(done=>{
- const child=spawn(file.endsWith('.py')?'python3':process.execPath,[join('tools',file)],{env,stdio:['ignore','pipe','pipe']})
+const run=([file,...args],env)=>new Promise(done=>{
+ const child=spawn(file.endsWith('.py')?'python3':process.execPath,[join('tools',file),...args],{env,stdio:['ignore','pipe','pipe']})
  let out=''
  for(const s of [child.stdout,child.stderr])s.on('data',d=>out+=d)
  const timer=setTimeout(()=>{out+=`\nTimed out after ${limit/1000} s`;child.kill('SIGKILL')},limit)
@@ -32,13 +37,17 @@ try{
  servers.push(await dev.listen())
  // CI installs only Chromium, so test-waypoints.py uses it unless ENGINE says otherwise.
  const env={ENGINE:'chromium',...process.env,DEV_URL:`http://127.0.0.1:${dev.httpServer.address().port}/`}
- for(const file of tests){
-  const start=Date.now()
-  const [ok,text]=await run(file,env)
-  console.log(`${ok?'PASS':'FAIL'} tools/${file} (${((Date.now()-start)/1000).toFixed(1)} s)`)
-  if(!ok||process.env.VERBOSE)console.log(text.trimEnd().replace(/^/gm,'  '))
-  if(!ok)failed.push(file)
+ const queue=[...tests]
+ const worker=async()=>{
+  for(let test;test=queue.shift();){
+   const start=Date.now(),name=test.join(' ')
+   const [ok,text]=await run(test,env)
+   console.log(`${ok?'PASS':'FAIL'} tools/${name} (${((Date.now()-start)/1000).toFixed(1)} s)`)
+   if(!ok||process.env.VERBOSE)console.log(text.trimEnd().replace(/^/gm,'  '))
+   if(!ok)failed.push(name)
+  }
  }
+ await Promise.all(Array.from({length:jobs},worker))
 }finally{
  for(const s of servers)await s.close()
  rmSync(out,{recursive:true,force:true})

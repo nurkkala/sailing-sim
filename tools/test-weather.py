@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 from browser import chromium
-import sys
+import re,sys
 with sync_playwright() as p:
  b=chromium(p)
  page=b.new_page(viewport={'width':390,'height':844},has_touch=True)
@@ -9,6 +9,9 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e: (errors.append(e),print('error',e)))
  page.on('console',lambda m:print(m.text[:450]) if m.type=='error' else None)
  page.on('response',lambda r:print(r.url[:55],r.status) if not 'localhost' in r.url else None)
+ # The live weather, radar and vessel feeds are refused, so a slow or changed feed cannot fail the build.
+ # The app's offline handling is what gets tested.
+ page.route(re.compile(r'open-meteo\.com|mesonet\.agron\.iastate\.edu|arcgis\.com'),lambda route:route.abort())
  page.goto('http://localhost:3000/'+(sys.argv[1] if len(sys.argv)>1 else ''))
  def state():
   return page.evaluate("['condition','pressure','clock','weatherUI','trafficCount','wxSource','leg'].map(k=>document.getElementById(k).textContent.slice(-145))")

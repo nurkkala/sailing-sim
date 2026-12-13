@@ -22,3 +22,5 @@ jobs:
       - run: npm test
         env:
           CHROMIUM: ''
+          # The hosted runner has four cores. Three workers leave one for the servers.
+          JOBS: 3
