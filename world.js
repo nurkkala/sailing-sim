@@ -140,18 +140,20 @@ function level(x,z){
 }
 // Keep phase continuous as direction changes, using boat-relative coordinates
 // for precision far from the chart origin. The hull samples the same waves.
-export function seaMotion(t,x,z,h,from,height){
+// length is the dominant wavelength in metres and response how far this hull follows the water's slope, 0 to 1.
+export function seaMotion(t,x,z,h,from,height,length=9.8,response=1){
  const dt=lastTime==null?0:Math.max(0,t-lastTime)
  lastTime=t
  const dx=x-u.origin.value.x,dz=z-u.origin.value.z
  u.origin.value.set(x,0,z)
  const amp=Math.min(small?.29:1.2,height)*.55
  for(let i=0;i<3;i++){
-  const w=trains[i],d=from*rad+[0,.42,-.63][i],k=[.64,1.19,2.1][i]
+  // The main train has the sea's own wavelength. Two shorter ones ride on it, as before.
+  const w=trains[i],d=from*rad+[0,.42,-.63][i],k=2*PI/length*[1,1.86,3.28][i]
   w.set(-sin(d)*k,cos(d)*k,(w.z+dx*w.x+dz*w.y-dt*Math.sqrt(9.81*k))%(2*PI),amp*[.62,.25,.13][i])
  }
  const slope=(u,v,r)=>Math.atan2(level(x+u*r,z+v*r)-level(x-u*r,z-v*r),2*r)
- return {y:level(x,z),pitch:slope(sin(h),-cos(h),4*vessel.size),roll:slope(cos(h),sin(h),1.6*vessel.size)}
+ return {y:level(x,z),pitch:response*slope(sin(h),-cos(h),4*vessel.size),roll:response*slope(cos(h),sin(h),1.6*vessel.size)}
 }
 // Ripple, glint and aerated water around the moving hull.
 sm.fragmentShader='uniform float rough,gray,daylight;uniform vec3 boat;uniform float speed;\n'+sm.fragmentShader.replace('1.5, 1.0, 1.5','1.37+rough*.15, 1.0, 1.37+rough*.15').replace('100.0, 2.0, 0.5','380.0, 33.0, 0.05').replace('vec3 outgoingLight = albedo;',`

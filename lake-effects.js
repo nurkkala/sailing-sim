@@ -1,5 +1,5 @@
 // Local coordinates in metres, bearings clockwise from grid north.
-const {sin,cos,hypot,exp,min,max,abs}=Math,rad=Math.PI/180
+const {sin,cos,hypot,exp,min,max,abs,sqrt,PI}=Math,rad=Math.PI/180
 const clamp=(x,a,b)=>min(b,max(a,x))
 const delta=(a,b)=>((a-b+540)%360)-180
 
@@ -45,6 +45,12 @@ export function windField(segments,trees=[],terrain=[]){
   return {loss,bend,fetch}
  }
 }
+// Deep-water wavelength in metres for a wave period in seconds, kept within what the water surface can draw.
+const shortest=3,longest=70
+export const waveLength=period=>min(longest,max(shortest,9.81*period*period/(2*PI)))
+// How far a hull follows the slope of the water, from 0 to 1. Waves much shorter than the boat pass under her
+// with hardly a nod. Waves a few times her length carry her fully.
+export const hullResponse=(length,hull)=>min(1,max(0,(length-.5*hull)/(2*hull)))
 export function lakeConditions(field){
  let sample,age=0,local
  return (dt,x,z,wind,dir,reset=false)=>{
@@ -59,10 +65,13 @@ export function lakeConditions(field){
   // Fetch-limited significant wave height, SMB deep water approximation.
   const u2=(speed*.51444)**2
   const target=u2?min(1.85,.283*u2/9.81*Math.tanh(.0125*(9.81*local.fetch/u2)**.42)):0
-  if(reset)local.waves=target
+  // The same approximation gives the period, and from it the length of the waves: longer as the sea builds.
+  const span=u2?waveLength(7.54*sqrt(u2)/9.81*Math.tanh(.077*(9.81*local.fetch/u2)**.25)):shortest
+  if(reset){local.waves=target;local.length=span}
   local.waves+=(target-local.waves)*(1-exp(-dt/(target>local.waves?38:68)))
+  local.length=(local.length||shortest)+(span-(local.length||shortest))*(1-exp(-dt/(span>local.length?38:68)))
   if(speed>.1)local.direction=(local.direction+delta(angle,local.direction)*(1-exp(-dt/10))+360)%360
-  return {wind:speed,direction:angle,waves:local.waves,waveFrom:local.direction,fetch:local.fetch}
+  return {wind:speed,direction:angle,waves:local.waves,waveFrom:local.direction,fetch:local.fetch,waveLength:local.length}
  }
 }
 

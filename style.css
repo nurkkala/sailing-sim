@@ -305,8 +305,8 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 dialog{zoom:var(--text,1);width:min(430px,calc(95vw/var(--text,1)));max-height:calc(94dvh/var(--text,1))}
 #status,#navLeg,#lesson,#lessonOffer,#quickSecure{zoom:var(--text,1)}
 #lesson,#lessonOffer{max-width:calc(94vw/var(--text,1))}#status{max-width:calc(96vw/var(--text,1));white-space:normal}
-/* Cues that do not rely on colour: the sheet to haul is underlined and marked, low power is striped, and the starboard helm key has a broken underline. */
-.sail button.want{text-decoration:underline;text-underline-offset:3px;font-weight:700}.sail button.want::after{content:" ◆";font-size:.7em}
+/* Cues that do not rely on colour: the sheet to haul is underlined and bold, low power is striped, and the starboard helm key has a broken underline. */
+.sail button.want{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;font-weight:700}
 .power.weak{background:repeating-linear-gradient(90deg,#ffb358 0 7px,#ffb35855 7px 11px)}
 .helm button+button{border-bottom-style:dashed}
 /* Less movement for those who ask the system for it. The camera's sway is damped in the same case. */

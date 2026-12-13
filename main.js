@@ -1,4 +1,4 @@
-import {lakeConditions,windField,dropAnchor,dockNear,swing} from './lake-effects.js'
+import {lakeConditions,windField,dropAnchor,dockNear,swing,hullResponse} from './lake-effects.js'
 import {soundscape} from './soundscape.js'
 import {thunderQueue,halyards} from './acoustics.js'
 import {depthAlarm} from './depth-alarm.js'
@@ -509,7 +509,8 @@ function simulate(dt){
 }
 function draw(){
  updateSky()
- const wave=seaMotion(t,x,z,a*rad,wx.local.waveFrom,wx.local.waves)
+ // Waves lengthen as the sea builds, and a hull much longer than they are barely answers them.
+ const wave=seaMotion(t,x,z,a*rad,wx.local.waveFrom,wx.local.waves,wx.local.waveLength,hullResponse(wx.local.waveLength,11.6*vessel.size))
  const apparent=apparentWind(relative,wind,speed)
  const air=vessel.drive.map((_,i)=>[apparent.angle,trims[i]-ideal[i],power[i],apparent.speed])
  const brightness=environment(wx,sky,t,x,z)

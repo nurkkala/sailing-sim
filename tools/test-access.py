@@ -52,11 +52,11 @@ with sync_playwright() as p:
  click('settings');page.select_option('#textSize','1');click('close')
  page.wait_for_timeout(300)
  assert 'text' not in page.evaluate("localStorage.getItem('sailing-sim:v1:settings')")
- # Cues beyond colour. The starboard helm key has a broken underline, low power is striped, and the sheet to haul is underlined and marked.
+ # Cues beyond colour. The starboard helm key has a broken underline, low power is striped, and the sheet to haul is underlined and bold.
  assert page.evaluate("getComputedStyle(document.querySelector('.helm button+button')).borderBottomStyle")=='dashed'
  assert page.evaluate("getComputedStyle(document.querySelector('.helm button')).borderBottomStyle")=='solid'
  assert page.evaluate("""()=>{const bar=document.querySelector('.power');bar.classList.add('weak');const s=String(getComputedStyle(bar).backgroundImage);bar.classList.remove('weak');return s}""").startswith('repeating-linear-gradient')
- assert page.evaluate("""()=>{const key=document.querySelector('[data-key=w]');key.classList.add('want');const out=getComputedStyle(key).textDecorationLine+' '+getComputedStyle(key,'::after').content;key.classList.remove('want');return out}""")=='underline " ◆"'
+ assert page.evaluate("""()=>{const key=document.querySelector('[data-key=w]');key.classList.add('want');const out=getComputedStyle(key).textDecorationLine+' '+getComputedStyle(key).fontWeight;key.classList.remove('want');return out}""")=='underline 700'
  assert not errors,errors
  context.close()
 

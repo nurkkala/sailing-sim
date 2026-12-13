@@ -108,3 +108,35 @@ assert.deepEqual(audioTest('dowling'),[510])
 assert.deepEqual(audioTest('apostles'),[940,146])
 assert.deepEqual(audioTest('harriet'),[])
 console.log('Hull audio, sail flutter, mute, calls and foghorn passed')
+
+// Wavelength grows with the sea, and a hull answers only waves long enough to carry her.
+{
+ const {waveLength,hullResponse,lakeConditions}=await import('../lake-effects.js')
+ const settle=(wind,fetch)=>{const sea=lakeConditions(()=>({loss:0,bend:0,fetch}));let out;for(let i=0;i<600;i++)out=sea(1,0,0,wind,270,i===0);return out}
+ const light=settle(5,45000),moderate=settle(13,45000),fresh=settle(25,45000),pond=settle(8,300),calm=settle(0,45000)
+ assert.ok(light.waveLength>3&&light.waveLength<7,'light '+light.waveLength)
+ assert.ok(moderate.waveLength>11&&moderate.waveLength<22,'moderate '+moderate.waveLength)
+ assert.ok(fresh.waveLength>28&&fresh.waveLength<=70,'fresh '+fresh.waveLength)
+ assert.ok(pond.waveLength<4&&calm.waveLength===3)
+ // Steeper than about one in twelve is a breaking sea, which open water in these winds is not.
+ for(const sea of [light,moderate,fresh,pond])assert.ok(sea.waves/sea.waveLength<1/12,sea.waves+' over '+sea.waveLength)
+ assert.equal(waveLength(100),70);assert.equal(waveLength(0),3)
+ // The 38 ft cutter ignores a light-air chop and rides a fresh sea. The Sunfish feels both sooner.
+ const cutter=11.6,sunfish=11.6*.36
+ assert.equal(hullResponse(light.waveLength,cutter),0)
+ assert.ok(hullResponse(moderate.waveLength,cutter)>.2&&hullResponse(moderate.waveLength,cutter)<.7)
+ assert.equal(hullResponse(fresh.waveLength,cutter),1)
+ assert.ok(hullResponse(light.waveLength,sunfish)>0&&hullResponse(light.waveLength,sunfish)<.5)
+ assert.equal(hullResponse(moderate.waveLength,sunfish),1)
+ // On the small lakes the chop is too short to rock even a dinghy much.
+ assert.ok(hullResponse(pond.waveLength,sunfish)<.15)
+ // Greatest roll from the main wave train, in degrees: amplitude times wavenumber times response. Gentle in light air, lively when it blows.
+ const roll=(sea,hull,small)=>Math.min(small?.29:1.2,sea.waves)*.55*.62*2*Math.PI/sea.waveLength*hullResponse(sea.waveLength,hull)*180/Math.PI
+ assert.ok(roll(light,cutter)===0&&roll(moderate,cutter)<4&&roll(fresh,cutter)>3&&roll(fresh,cutter)<9,[roll(moderate,cutter),roll(fresh,cutter)].join())
+ assert.ok(roll(light,sunfish,true)<2&&roll(moderate,sunfish,true)<5,[roll(light,sunfish,true),roll(moderate,sunfish,true)].join())
+ // The sea lengthens and shortens gradually, like its height.
+ const sea=lakeConditions(()=>({loss:0,bend:0,fetch:45000}));let out=sea(1,0,0,25,270,true)
+ const long=out.waveLength;out=sea(5,0,0,5,270)
+ assert.ok(out.waveLength<long&&out.waveLength>long*.8)
+ console.log('Wavelength and hull response passed: cutter rolls %s° at 13 kn and %s° at 25 kn, Sunfish %s° at 13 kn',roll(moderate,cutter).toFixed(1),roll(fresh,cutter).toFixed(1),roll(moderate,sunfish,true).toFixed(1))
+}
