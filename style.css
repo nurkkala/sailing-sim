@@ -262,7 +262,7 @@ body.night #sounder.alarm{animation:none}
 #lesson button,#lessonOffer button{width:auto;height:auto;border-radius:8px;font:500 12px 'Inter Variable';padding:7px 10px}
 #lessonOffer{display:flex;align-items:center;gap:8px;justify-content:space-between;width:auto;max-width:94vw;white-space:nowrap;font-size:13px}#lessonOffer[hidden],#lesson[hidden]{display:none}
 #lessonStart{background:#1c5a6b!important;border-color:#8be3ee!important}
-body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessoning #navLeg,body.offering #navLeg{display:none}
+body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessoning #navLeg{display:none}body.offering:has(#navLeg:not([hidden])) #lessonOffer{display:none}
 .clean #lesson,.clean #lessonOffer,.sighting #lesson,.sighting #lessonOffer{display:none}
 @media(max-width:740px){#lesson,#lessonOffer{top:152px}.cockpit #lesson,.cockpit #lessonOffer{top:98px}body.lessoning #status,body.offering #status{bottom:calc(168px + min(28vw,140px))}#lessonOffer span{display:none}}
 /* On a phone held sideways the radar and motor controls take the top corners, so the card goes under them on the left and the status pill on the right. */
