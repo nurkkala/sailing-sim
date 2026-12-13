@@ -206,3 +206,9 @@ nav,footer,.round{z-index:2}
 #engine.astern b{color:#ffb358}
 /* On a phone the radar button drops its weather word to make room beside it */
 @media(max-width:740px){.motoring #condition{display:none}#engine button{padding:0 11px}}
+#quickSecure{position:absolute;width:max-content;left:50%;transform:translateX(-50%);bottom:195px;background:#103647ed;color:#abf4f5;padding:0 16px;border:1px solid #75b8ba;border-radius:22px;height:38px;z-index:2;white-space:nowrap}
+#rode{font-size:12px;color:#bde5ed}
+#berth #secure{color:#abf4f5;border-color:#75b8ba}
+.clean #quickSecure,.sighting #quickSecure,body:has(#scope:not([hidden])) #quickSecure{display:none}
+@media(max-width:740px){#quickSecure{bottom:158px;height:36px;font-size:12px}}
+@media(max-height:540px){#quickSecure{bottom:124px}}

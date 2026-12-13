@@ -71,9 +71,6 @@ export class Weather {
   this.dark=clamp(.39*this.cover+.43*this.wet+(squall?.24:0))
   this.visibility=this.mode==='fog'?.22+.11*cos(t*.023):max(.24,13*exp(-.94*this.cover-2.55*this.wet))
   this.condition=this.mode==='fog'?'Fog':squall&&this.dbz>38?'Thunderstorm':rain>7?'Heavy rain':rain>2?'Rain':rain>0?'Light rain':this.cover>.7?'Overcast':this.cover>.22?'Partly cloudy':'Fair'
-  // Short-fetch Lake Superior chop responds more slowly than wind gusts.
-  const target=min(1.85,.04+this.wind**2*.0016)
-  this.waves=this.waves==null?target:this.waves+(target-this.waves)*(1-exp(-dt/32))
   this.temperature=20-4*this.cover-4*this.wet-5*(this.mode==="fog")+1.2*sin(t*.001)
   this.pressure=1018-7*this.cover-4*this.wet-4*gust+2*sin(.0009*t)
   this.humidity=this.mode==="fog"?99:min(100,54+24*this.cover+32*this.wet+4*sin(t*.002))
@@ -109,7 +106,6 @@ export function liveWeather(data,x,z){
   this.cover=c.cloud_cover/100;this.dark=clamp(.51*this.cover+.46*this.wet)
   this.visibility=max(.08,(c.visibility??15000)/1852)
   this.condition=snow?'Snow':code>=95?'Thunderstorm':rate>0?'Rain':code===45||code===48?'Fog':this.cover>.7?'Overcast':this.cover>.2?'Partly cloudy':'Fair'
-  this.waves=min(1.85,.04+c.wind_speed_10m**2*.0016)
   this.temperature=c.temperature_2m;this.humidity=c.relative_humidity_2m;this.pressure=c.pressure_msl;this.flash=0
  }
  weather.advance(0)

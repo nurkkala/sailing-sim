@@ -1,3 +1,4 @@
+import {sailFlow} from './yarn.js'
 import * as T from 'three'
 import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,rng} from './world.js'
 import {small} from './voyage.js'
@@ -150,13 +151,14 @@ function headsail(group,foot,head,span,lift){
  group.position.set(0,1.64,foot)
  rod(boat,metal,[0,1.58,foot],[0,head,-1.5],.018)
  const sail=surface(group,22,36,(s,t)=>[0,rise*t+lift*s*(1-t),run*t+span*s*(1-t),s,t,.94-.25*s+.055*cos(5*s)],cloth(false))
+ const stream=sailFlow(sail,span,false,true)
  const clothPos=sail.geometry.attributes.position
  const rope=rod(boat,0xe1d6ba,[0,0,0],[0,1,0],.016)
  const clew=vec3()
  const stayAxis=new T.Vector3(0,rise,run).normalize()
  const p=new T.Vector3()
  // The headsails roll up around their stays as they come down.
- return (angle,time,loose,furl)=>{
+ return (angle,time,loose,furl,air)=>{
   sail.visible=rope.visible=furl>.03
   const side=Math.tanh(angle*7)
   for(let i=0;i<clothPos.count;i++){
@@ -167,6 +169,7 @@ function headsail(group,foot,head,span,lift){
    clothPos.setXYZ(i,p.x,p.y,p.z)
    if(i===22)clew.copy(p).add(group.position)
   }
+  stream(time,angle,loose,...air)
   clothPos.needsUpdate=true
   setRope(rope,clew,new T.Vector3(1.48*side,1.4,span>4?1.98:-.55))
  }
@@ -182,7 +185,8 @@ const staysail=new T.Group();boat.add(staysail)
 const flyingJib=headsail(jib,-6.99,16.37,5.76,1.12)
 const inner=headsail(staysail,-4.98,12.1,3.16,.5)
 const sheet=rod(boat,ivory,[0,1,2],[0,2,2],.022)
-function rig(t,angles,loose,rudder,heading,hoist){
+const streamMain=sailFlow(boom.children[1],5.73,true)
+function rig(t,angles,loose,rudder,heading,hoist,air){
  compassCard.rotation.y=-heading
  const [angle,outer,stay]=angles
  wheel.rotation.z=-rudder*PI*1.28
@@ -190,7 +194,8 @@ function rig(t,angles,loose,rudder,heading,hoist){
  boom.children[1].scale.x=-Math.tanh(angle*9)*(1-loose[0]*.82)
  // The mainsail drops onto the boom.
  boom.children[1].scale.y=Math.max(.03,hoist[0]);boom.children[1].visible=hoist[0]>.03
- flyingJib(outer,t,loose[1],hoist[1]);inner(stay,t,loose[2],hoist[2])
+ streamMain(t,angle,loose[0],...air[0])
+ flyingJib(outer,t,loose[1],hoist[1],air[1]);inner(stay,t,loose[2],hoist[2],air[2])
  flag.scale.x=-Math.sign(angle)||1
  setRope(sheet,new T.Vector3(sin(angle)*4.7,2.85,cos(angle)*4.7-1.5),new T.Vector3(0,1.25,2.62))
 }

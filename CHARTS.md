@@ -83,3 +83,11 @@ Open **Radar** or press V. In simulated weather the radar, rain, wind gusts and 
 Weather mode and traffic mode are independent. Public AIS queries [SubTel Forum Current Ship Position](https://www.arcgis.com/home/item.html?id=9830bea4c96642c6978d853458492ca0), a limited fleet with sparse coverage on Lake Superior. The optional AISHub input expects a user-supplied HTTPS endpoint returning AISHub JSON with decoded units and browser access enabled. Live reports are polled every 65 seconds while running. Positions are last reported, expire after 15 minutes and use generic boat models. Neither live mode substitutes simulated traffic for missing or unavailable reports. Live services require internet access and can be blocked by browser or network restrictions.
 
 For simulation only. Do not use the chart, depth estimates, weather, bearings or traffic display for real navigation.
+
+## Local conditions, mooring and sound
+
+Five upwind rays estimate fetch and shelter using the chart shoreline. Inland heights use the terrain and tree points. Superior uses shoreline elevations and a representative 9 m canopy. Wind deflection, wave growth and decay, and the three waves used for hull motion are approximations, including in current weather mode.
+
+The simulator uses a 5 to 1 anchor scope including bow height and a simplified swinging circle. Dragging starts above 23 kn on the small boats or 30 kn on the cutter. Bottom type and actual anchor holding power are unknown. Docking uses the pier segments in the two inland lake models.
+
+All new sounds are original Web Audio synthesis for Sailing Sim. Filtered noise produces the water and sail sounds. Oscillators approximate Dowling loons, Superior gulls and horns near charted Superior lights in poor visibility. These are scenic effects and do not identify actual operating aids to navigation.

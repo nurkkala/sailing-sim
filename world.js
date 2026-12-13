@@ -1,3 +1,4 @@
+import {wakeTrail} from './wake.js'
 import {shore,addShore} from './shoreline.js'
 import {addSkyline} from './skyline.js'
 import {inland,lakeId,small,vessel,vesselId} from './voyage.js'
@@ -122,7 +123,36 @@ export const sea=new Water(seaGeo,{waterNormals:tex("water.jpg",false),textureWi
 sea.rotation.x=-PI/2;sea.frustumCulled=false;scene.add(sea)
 const sm=sea.material,u=sm.uniforms
 u.rough={value:1};u.gray={value:0};u.daylight={value:1};u.size.value=13.1;u.boat={value:vec()};u.speed={value:1}
-sm.vertexShader='uniform float rough;\n'+sm.vertexShader.replace('mirrorCoord = modelMatrix','vec3 p=position;vec2 q=(modelMatrix*vec4(p,1.)).xz; p.z=rough*(sin(q.x*.74+q.y*.54+time*1.64)*.076+sin(q.y*1.25-q.x*.39+time*1.83)*.05+sin(q.x*2.4+q.y*.9+time*2.2)*.026);mirrorCoord = modelMatrix').replaceAll('vec4( position,','vec4( p,')
+const trail=wakeTrail(scene,vessel.size)
+const trains=[new T.Vector4(),new T.Vector4(),new T.Vector4()]
+u.trains={value:trains}
+sm.vertexShader='uniform vec4 trains[3];uniform vec3 origin;\n'+sm.vertexShader.replace('mirrorCoord = modelMatrix',`
+ vec3 p=position;
+ vec2 q=(modelMatrix*vec4(p,1.)).xz-origin.xz;
+ for(int i=0;i<3;i++)p.z+=trains[i].w*sin(dot(q,trains[i].xy)+trains[i].z);
+ mirrorCoord = modelMatrix`).replaceAll('vec4( position,','vec4( p,')
+u.origin={value:vec()}
+let lastTime
+function level(x,z){
+ let y=0
+ for(const w of trains)y+=w.w*sin((x-u.origin.value.x)*w.x+(z-u.origin.value.z)*w.y+w.z)
+ return y
+}
+// Keep phase continuous as direction changes, using boat-relative coordinates
+// for precision far from the chart origin. The hull samples the same waves.
+export function seaMotion(t,x,z,h,from,height){
+ const dt=lastTime==null?0:Math.max(0,t-lastTime)
+ lastTime=t
+ const dx=x-u.origin.value.x,dz=z-u.origin.value.z
+ u.origin.value.set(x,0,z)
+ const amp=Math.min(small?.29:1.2,height)*.55
+ for(let i=0;i<3;i++){
+  const w=trains[i],d=from*rad+[0,.42,-.63][i],k=[.64,1.19,2.1][i]
+  w.set(-sin(d)*k,cos(d)*k,(w.z+dx*w.x+dz*w.y-dt*Math.sqrt(9.81*k))%(2*PI),amp*[.62,.25,.13][i])
+ }
+ const slope=(u,v,r)=>Math.atan2(level(x+u*r,z+v*r)-level(x-u*r,z-v*r),2*r)
+ return {y:level(x,z),pitch:slope(sin(h),-cos(h),4*vessel.size),roll:slope(cos(h),sin(h),1.6*vessel.size)}
+}
 // Ripple, glint and aerated water around the moving hull.
 sm.fragmentShader='uniform float rough,gray,daylight;uniform vec3 boat;uniform float speed;\n'+sm.fragmentShader.replace('1.5, 1.0, 1.5','1.37+rough*.15, 1.0, 1.37+rough*.15').replace('100.0, 2.0, 0.5','380.0, 33.0, 0.05').replace('vec3 outgoingLight = albedo;',`
 vec2 d=worldPosition.xz-boat.xy;
@@ -131,11 +161,13 @@ float f=noise.x+noise.y;
 // Keep the water plane out of the recessed dinghy cockpit.
 ${!small?'':vesselId==='sloop'?'if(abs(q.x)<.50 && q.y>-.60 && q.y<1.56)discard;':'if(abs(q.x)<.36 && q.y>-.12 && q.y<1.15)discard;'}
 q/=${vessel.size.toFixed(3)};
+if(speed<0.)q.y=-q.y;
 q.x+=sin(q.y*.7+time)*.12;
 float spray=texture2D(normalSampler,worldPosition.xz*.48+time*.03).g;
 float x=abs(q.x+.25*f),z=q.y+5.;
 float wake=smoothstep(0.,3.,z)*exp(-abs(x-1.1-z*.17)*3./(1.+max(0.,z)*.07))*exp(-max(z,0.)*.045);
 wake+=smoothstep(8.,11.,z)*exp(-abs(x-1.3)*1.1)*exp(-abs(z-11.)*.09);
+wake*=(1.-smoothstep(6.,12.,z))*(.74+.36*min(rough,1.6));
 float foam=texture2D(normalSampler,q*.048+vec2(0.,-time*.21)).x;
 float bubbles=smoothstep(.24,.76,foam+f*.78+texture2D(normalSampler,q*.28).x-.5);
 wake*=.6+smoothstep(.25,.75,texture2D(normalSampler,q*.39).x);
@@ -144,13 +176,14 @@ albedo+=specularLight*.24;
 albedo+=vec3(.01,.04,.049)*max(0.,f);
 albedo+=vec3(.001,.024,.059)*(1.-reflectance);
 albedo*=.35+.65*smoothstep(1.4,3.,length(q*vec2(1.,.39)));
-albedo+=vec3(.68,.89,1.)*speed*(.16*sqrt(wake)+1.96*wake*bubbles*smoothstep(.22,.62,spray));
+albedo+=vec3(.68,.89,1.)*abs(speed)*(.16*sqrt(wake)+1.96*wake*bubbles*smoothstep(.22,.62,spray));
 albedo+=vec3(.46,.58,.6)*smoothstep(.44,.91,f)*smoothstep(1.1,3.4,rough);
 albedo=mix(albedo,vec3(.69,.85,.97)*dot(albedo,vec3(.22,.62,.16)),gray*.73);
 vec3 outgoingLight = albedo*(.14+.86*daylight);`)
-export function water(t,x,z,a,v){
+export function water(t,x,z,a,v,reduced,reset){
+ trail(t,x,z,a,v,u.rough.value,level,reduced,reset)
  sea.position.set(cam.position.x,0,cam.position.z)
- u.time.value=t;u.boat.value.set(x,z,a);u.speed.value=Math.min(1,v/(small?5:6))
+ u.time.value=t;u.boat.value.set(x,z,a);u.speed.value=Math.sign(v)*Math.min(1,abs(v)/(small?5:6))
 }
 let stone=tex('stone.webp'),rock=new T.MeshLambertMaterial({map:stone,color:new T.Color(2.65,1.94,1.51),side:T.DoubleSide,vertexColors:true})
 let detail=tex('detail.webp')
@@ -335,10 +368,10 @@ export function environment(wx,sky,t,x,z){
  treeMat.color.setScalar(bright)
  u.sunDirection.value.copy(atmo.sunVec.value)
  u.sunColor.value.setScalar(sun.intensity*.45)
- u.rough.value=Math.min(small?.88:3.4,wx.waves/(inland?.65:.32))
+ u.rough.value=Math.min(small?.88:3.4,wx.local.waves/(inland?.28:.32))
  u.gray.value=Math.min(1,dark+.65*(1-day))
  u.daylight.value=Math.max(.08,gloom)
- const speed=wx.wind*.5144,angle=wx.direction*rad
+ const speed=wx.local.wind*.5144,angle=wx.local.direction*rad
  const rain=drops.material.uniforms
  drops.position.copy(cam.position)
  drops.visible=wx.mm>.01

@@ -61,7 +61,7 @@ export function sail(state,controls,env,dt){
   drive+=power*boat.drive[i]
   // A doused sail is sheeted amidships and cannot flog, so its boom stays put
   // when the wind shifts from one bow to the other.
-  s.loose[i]=(1-flow*clamp(1.35-error,0,1))*s.hoist[i]*Math.min(1,apparent.speed)
+  s.loose[i]=(1-flow*clamp(1.16-error,0,1))*s.hoist[i]*Math.min(1,apparent.speed/8)
   s.angles[i]+=(-Math.sign(relative)*Math.min(s.trims[i],abs(apparent.angle))*s.hoist[i]-s.angles[i])*dt*2.8
   if(s.hoist[i]>.5&&abs(error)>Math.max(.8,err)){
    err=abs(error)

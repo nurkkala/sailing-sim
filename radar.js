@@ -128,7 +128,7 @@ export function radar(wx,traffic,x,z,a,time,status){
  const age=target?.timestamp?' · '+Math.floor((Date.now()-target.timestamp)/60000)+'m old':''
  $('details').textContent=target?target.name+' · '+(hypot(target.u,target.v)/scale/1852).toFixed(2)+' NM · BRG '+bearing(atan2(target.u,-target.v)/rad)+' · COG '+(target.course==null?'—':bearing(target.course))+' · '+(target.speed?.toFixed(1)??'—')+' kn'+age:vessels?(targets.length?'Tap a white vessel for range and bearing.':'No vessels in range'):'Vessel overlay off'
  $('trafficCount').textContent=vessels?targets.length+' in range':'Hidden'
- $('wxInfo').textContent=bearing(wx.direction)+' wind · Gust '+Math.round(wx.gust)+' kn · Vis '+wx.visibility.toFixed(1)+' NM · '+(wx.mm/25.4).toFixed(2)+' in/h'
+ $('wxInfo').textContent=bearing(wx.local?.direction??wx.direction)+' local wind · Gust '+Math.round(wx.gust*(wx.wind&&wx.local?wx.local.wind/wx.wind:1))+' kn · Vis '+wx.visibility.toFixed(1)+' NM · '+(wx.mm/25.4).toFixed(2)+' in/h'
  $('wxSource').textContent=live?status+(rain?' · '+(radarImage&&Date.now()-radarTime<600000?'IEM NEXRAD fetched '+new Date(radarTime).toISOString().slice(11,16)+' UTC':request?'Loading NEXRAD…':'Radar unavailable'):''):'Simulated weather · '+(minutes&&rain?'Rain forecast only. Vessels show current positions.':'North up · Rings '+(range/3).toFixed(range<=1?2:0)+' NM')
  $('shipSource').textContent=traffic.mode==='sim'?'Simulated traffic':(traffic.mode==='public'?'SubTel Forum · limited fleet. ':'AISHub · ')+(traffic.message==='AIS'?(traffic.items.length?'Reports under 15 minutes old':'No recent reports in area'):traffic.message)+'. No simulated vessels.'
 }

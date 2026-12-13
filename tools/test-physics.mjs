@@ -185,6 +185,15 @@ assert.ok(run(start({speed:4}),{...hands,rudder:1},sea(sunfish),1).a>run(start({
  const big=run(start({speed:3}),hands,sea(cutter,{gap:()=>30,docks:[[-10,-20,10,-20]]}),30)
  assert.ok(big.z>-13&&big.z<-12.9)
 }
+// Cast off alongside a pier heading slightly out, then try driving across it.
+for(const engine of [true,false]){
+ const controls={...hands,engine,throttle:1,raised:[!engine,!engine,false]}
+ const env=sea({...sloop,motor:4.4},{gap:()=>30,docks:[[0,-25,0,25]]})
+ const away=run(start({x:3.5,a:15}),controls,env,12)
+ assert.ok(away.x>4&&away.z<0)
+ const into=run(start({x:3.5,a:345}),controls,env,12)
+ assert.ok(into.x>=3&&into.x<3.1)
+}
 // Passage rate multiplies distance in open water only.
 {
  const fast={...hands,rate:20},calm=sea(cutter,{wind:0})

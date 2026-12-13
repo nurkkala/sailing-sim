@@ -1,15 +1,17 @@
+import {lakeConditions,windField,dropAnchor,dockNear,swing} from './lake-effects.js'
+import {soundscape} from './soundscape.js'
 import {showWaypoint} from './waypoint.js'
 import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
 import {bindChartInput} from './chart-input.js'
 import {loadSettings,saveSettings,loadSail,saveSail,clearSail} from './logbook.js'
-import {starts,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
+import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
-import {steer,sail} from './sailing.js'
+import {steer,sail,apparentWind} from './sailing.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
-import {scene,cam,water,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
+import {scene,cam,water,seaMotion,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
 import {boat,rig,wheel} from './yacht.js'
 import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan} from 'lucide'
 const $=id=>document.getElementById(id)
@@ -88,6 +90,9 @@ $('launch').onclick=()=>{
 $('direction').value=starts[locationId][4]
 $('strength').value=lake.wind
 
+const conditions=lakeConditions(windField(segments,shore?.trees,shore?.terrain.verts))
+let resetWake=true,resetSea=true,mooring=null,hardContact=0
+$('reduced').checked=matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
 let zoomLevel=0,panX=0,panZ=0
@@ -213,6 +218,7 @@ function initialYaw(){
  return city?2.06:1.74
 }
 function restart(){
+ mooring=null;hardContact=0;resetWake=resetSea=true
  windEdited=false
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
@@ -228,6 +234,7 @@ function restart(){
  raised.fill(true);hoist.fill(1);setMotor(false)
 }
 function setMotor(on,to=neutral){
+ if(on&&mooring)return
  motor=on;order=on?clamp(to,0,orders.length-1):neutral
  $('motor').setAttribute('aria-pressed',on)
  $('motor').title=(on?'Stop':'Start')+' the motor'
@@ -260,7 +267,7 @@ if(stored.clock){$('clockMode').value=stored.clock;$('dateTime').disabled=stored
 if(Array.from($('scenario').options).some(o=>o.value===params.get('weather')))$('scenario').value=params.get('weather')
 const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value}
 let hail='',hailUntil=0,lastSave=0,leaving=false,windEdited=false
-function saveLog(){
+function saveLog(force=false){
  // Controls are read here because manual trim unticks the checkbox without a change event.
  // A value left as loaded keeps what was stored: a link's weather or an inland
  // speed limit must not replace the player's own choice, nor a default be pinned.
@@ -271,8 +278,8 @@ function saveLog(){
  }
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
- if(showcase||leaving||(simTime<5&&!waypoints.length&&!fix&&!windEdited))return
- saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix,raised,motor,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
+ saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
 }
 function resume(log){
  if(!log)return
@@ -283,6 +290,10 @@ function resume(log){
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
  waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
  for(let i=0;i<3;i++){trims[i]=clamp(log.trims[i],4,maxTrim[i]);raised[i]=log.raised[i];hoist[i]=+raised[i]}
+ if(log.mooring){
+  const m=log.mooring
+  if(m.dock?dockNear(shore?.docks,x,z,a,small)?.alongside:inBounds(m.x,m.z)&&!onLand(m.x,m.z)&&Math.hypot(m.x-x,m.z-z)<=m.radius+.01)mooring=m
+ }
  // The saved throttle is matched to the nearest order.
  setMotor(log.motor,orders.reduce((best,[value],i)=>abs(value-log.throttle)<abs(orders[best][0]-log.throttle)?i:best,neutral))
  relative=wrap(+$('direction').value-a+180)-180
@@ -324,6 +335,36 @@ function skylineView(){
 $('skylineView').hidden=$('skylineSight').hidden=!city
 $('skylineView').onclick=$('skylineSight').onclick=skylineView
 const input=k=>keys[k]?1:0
+function berth(){
+ const pier=dockNear(shore?.docks,x,z,a,small)
+ const slow=abs(speed)<=1
+ if(mooring)return {title:mooring.dock?'Cast off':'Weigh anchor',hint:mooring.dock?'Secured alongside':(notice==='Anchor dragging'?'Dragging · ':'')+mooring.rode+' m of rode',ok:true}
+ if(pier)return {title:'Tie up',dock:true,ok:slow&&pier.alongside&&t>=hardContact,
+  hint:t<hardContact?'Hard contact · Wait for boat to settle':!slow?'Slow to 1 kn':!pier.alongside?'Align alongside the pier':'Ready alongside'}
+ const ok=slow&&depth!==null&&depth>vessel.draft
+ return {title:'Drop anchor',ok,hint:!slow?'Slow to 1 kn to anchor':!ok?'Find surveyed water above draft':dropAnchor(x,z,depth,small).rode+' m of rode'}
+}
+function secure(){
+ const b=berth()
+ if(!b.ok)return
+ if(mooring)mooring=null
+ else{
+  mooring=b.dock?{dock:true}:dropAnchor(x,z,depth,small)
+  setMotor(false);speed=turn=rudder=0;helm=null
+ }
+ notice='';hail='';saveLog(true)
+ if(panel.open)chart(true)
+}
+$('secure').onclick=$('quickSecure').onclick=secure
+function applyMooring(dt){
+ speed=turn=rudder=0
+ if(mooring.dock){notice='Secured alongside';return}
+ const p=swing(mooring,{x,z,a},dt,wind,wx.local.direction,small)
+ const d=sound(p.x,p.z)
+ const blocked=!inBounds(p.x,p.z)||d===null||d<vessel.draft||gap(p.x,p.z)<(small?4:10)||dockNear(shore?.docks,p.x,p.z,a,small)
+ if(!blocked){x=p.x;z=p.z;a=p.a;depth=d;mooring=p.anchor}
+ notice=blocked?'Swing obstructed · Weigh anchor':p.dragging?'Anchor dragging':'At anchor · '+mooring.rode+' m rode'
+}
 function simulate(dt){
  t+=dt
  const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,raised,engine:motor,throttle:orders[order][0]}
@@ -332,27 +373,39 @@ function simulate(dt){
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
  if($('scenario').value!=='live'||wx.observed)wx.advance(dt*s.rate,x,z,+$('direction').value,+$('strength').value)
- wind=env.wind=wx.wind;env.direction=wx.direction
+ wx.local=conditions(dt*s.rate,x,z,wx.wind,wx.direction,resetSea)
+ resetSea=false
+ wind=env.wind=wx.local.wind;env.direction=wx.local.direction
+ const approachSpeed=abs(speed)
  s=sail(s,controls,env,dt)
  if(controls.auto&&!s.auto)$('auto').checked=false
- x=s.x;z=s.z;a=s.a;speed=s.speed;heel=s.heel;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice;relative=s.relative
+ if(mooring)applyMooring(dt*s.rate)
+ else{
+  if(s.notice.startsWith('Dock')&&approachSpeed>1)hardContact=t+4
+  x=s.x;z=s.z;a=s.a;speed=s.speed;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice
+  if(t<hardContact)notice='Hard contact · Dock'
+ }
+ heel=s.heel;relative=s.relative
  // Save code and the HUD hold these arrays, so they are filled in place.
  for(let i=0;i<3;i++){trims[i]=s.trims[i];angles[i]=s.angles[i];loose[i]=s.loose[i];power[i]=s.power[i];ideal[i]=s.ideal[i];hoist[i]=s.hoist[i]}
 }
 function draw(){
  updateSky()
- let wave=Math.min(small?.88:3.4,wx.waves/(inland?.65:.32))
+ const wave=seaMotion(t,x,z,a*rad,wx.local.waveFrom,wx.local.waves)
+ const apparent=apparentWind(relative,wind,speed)
+ const air=vessel.drive.map((_,i)=>[apparent.angle,trims[i]-ideal[i],power[i],apparent.speed])
  const brightness=environment(wx,sky,t,x,z)
  for(const sail of sails)sail.color.setScalar(brightness)
  drawTraffic(traffic.update(simTime),x,z,t)
  if(audio){
+  if(enabled)ambience.mix(t,speed,wx.local.waves,Math.max(...loose),x,z,a*rad,wx.visibility)
   volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
   engine.gain.setTargetAtTime(enabled&&motor?.035+.05*abs(orders[order][0]):0,audio.currentTime,.3)
  }
- let h=a*rad,b=view===3?-yaw:h-yaw,roll=(heel+wave*(1.3*sin(1.44*t)+.4*sin(2.3*t)))*rad
- boat.position.set(x,wave*.08*sin(t*1.64+x*.74+z*.54),z)
- boat.rotation.set(wave*.013*sin(1.5*t),-h,roll,'YXZ')
- updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h,hoist)
+ let h=a*rad,b=view===3?-yaw:h-yaw,roll=heel*rad+wave.roll
+ boat.position.set(x,wave.y,z)
+ boat.rotation.set(wave.pitch,-h,roll,'YXZ')
+ updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h,hoist,air)
  if(sight){
   cam.position.set(x,(small?1.38:3.35)+boat.position.y,z)
   cam.rotation.set(sightAlt*rad,-sightYaw*rad,0,'YXZ')
@@ -365,7 +418,7 @@ function draw(){
  cam.lookAt(x-offset*cos(b),view>=2?vessel.size:vessel.focus,z-offset*sin(b))
  if(view===3)cam.rotateX(Math.min(.138,elev*.55))
  }
- water(t,x,z,h,Math.max(0,speed));soar(t)
+ water(t,x,z,h,speed,$('reduced').checked,resetWake);resetWake=false;soar(t)
  renderer.render(scene,cam)
  updateUI()
  showWaypoint(waypoints[0],cam)
@@ -377,6 +430,7 @@ function loop(now){
  let dt=Math.min(.32,(now-previous)/1000);previous=now
  const movingChart=panel.open&&!$('atlas').hidden&&underway
  if(!panel.open||movingChart){
+ if(dt<=0&&!wx.local)simulate(0)
  while(dt>0){let s=Math.min(dt,.032);simulate(s);dt-=s}
  if(movingChart){
   updateSky();traffic.update(simTime);navigation();instruments();chart(true)
@@ -481,6 +535,16 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
   $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
   for(const id of ['undo','skip','resetRoute'])$(id).disabled=!waypoints.length
   $('clearFix').disabled=!fix
+  const b=berth()
+  $('berth').hidden=moving
+  $('secure').disabled=!b.ok;$('secure').textContent=b.title
+  $('rode').textContent=b.hint
+ }
+ if(mooring&&!mooring.dock){
+  const u=X(mooring.x),v=Z(mooring.z)
+  g.save();g.strokeStyle='#ffd37b';g.lineWidth=big?4:2;g.setLineDash([7,6])
+  g.beginPath();g.arc(u,v,mooring.radius*sc,0,2*PI);g.stroke()
+  g.fillStyle='#ffd37b';g.beginPath();g.arc(u,v,big?9:4,0,2*PI);g.fill();g.restore()
  }
  if(track.length>1)path(g,track.map(screen),'#83eeed',big?4:3)
  if(fix){
@@ -574,10 +638,11 @@ $('moveTarget').onchange=()=>{
 }
 $('jump').onclick=()=>{
  if(!movePoint)return
+ mooring=null;resetWake=resetSea=true;hardContact=0
  x=movePoint[0];z=movePoint[1]
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
  track=[[x,z]];depth=sound(x,z);notice='';turn=rudder=speed=0
- resetInput();setMove(false);panX=panZ=zoomLevel=0;panel.close()
+ resetInput();setMove(false);saveLog(true);panX=panZ=zoomLevel=0;panel.close()
 }
 
 function setAim(on){
@@ -750,6 +815,10 @@ $('plus').onclick=()=>zoomChart(1)
 $('minus').onclick=()=>zoomChart(-1)
 const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[data-key='+tighten+']'),ease:document.querySelector('[data-key='+ease+']'),bar:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.power'),hoist:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.hoist')}))
 function updateUI(){
+ const b=berth()
+ $('quickSecure').hidden=!b.ok
+ $('quickSecure').textContent=b.title
+ $('motor').disabled=!!mooring
  $('speed').textContent=abs(speed).toFixed(1)
  $('speedLabel').textContent=speed<=-.05?'Astern':'Speed'
  $('wind').textContent=wind.toFixed(1)
@@ -784,9 +853,10 @@ function changeCamera(){
  view=view>=2?0:view+1;document.body.classList.toggle("cockpit",view===1);resize()
  yaw=[initialYaw(),0,.02][view];zoom=view===2?53*vessel.size:vessel.zoom;elev=[vesselId==='sunfish'?.32:.256,small?-.29:-.19,1.07][view]
 }
-let audio,volume,engine,enabled=false
+let audio,volume,engine,ambience,enabled=false
 function volumeUpdate(){
  if(audio){
+  ambience.enable(enabled&&!panel.open)
   volume.gain.setTargetAtTime(enabled&&!panel.open?.32:0,audio.currentTime,.12)
   engine.gain.setTargetAtTime(enabled&&motor&&!panel.open?.035+.05*abs(orders[order][0]):0,audio.currentTime,.12)
  }
@@ -805,6 +875,7 @@ $('sound').onclick=()=>{
  let buffer=audio.createBuffer(1,audio.sampleRate*6,audio.sampleRate)
  let data=buffer.getChannelData(0)
  for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1
+ ambience=soundscape(audio,buffer,lakeId,lights)
  for(let [freq,rate,gain] of [[250,.19,1.35],[1200,.27,.23],[4600,.36,.05]]){
  let src=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain(),o=audio.createOscillator(),depth=audio.createGain()
  src.buffer=buffer;src.loop=true;filter.type='lowpass';filter.frequency.value=freq
@@ -874,6 +945,7 @@ window.onkeydown=e=>{
  if(k==='m'){if(sight)binoculars(false);show('atlas')}
  if(k==='c'){if(sight)binoculars(false);changeCamera()}
  if(k==='h')document.body.classList.toggle('clean')
+ if(k==='k')secure()
  if(k==='e')setMotor(true,order+1)
  if(k==='q')setMotor(true,order-1)
  if(k==='x')setMotor(false)

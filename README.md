@@ -24,6 +24,16 @@ The wind instrument and orange arrow show true wind. Trim hints, automatic trim 
 
 The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All three boats use approximate performance curves for simulation.
 
+Watch the red port and green starboard telltales on each sail. Both stream aft when the sail draws. Trim in if the windward yarn lifts, ease if the leeward one lifts. Turn on sound to hear the sail flutter, water against the hull and occasional local wildlife.
+
+The wind setting describes exposed water. Land and trees shelter the boat and bend the local wind. Waves grow with wind duration and the distance over open water upwind. Reduced effects turns off spray and shortens the wake.
+
+## Anchor or tie up
+
+Slow to **1 kn or less**. Use **Drop anchor** above the instruments, on the chart, or press **K**. The plotter shows the rode length and swing circle. Watch for dragging in high winds. Choose **Weigh anchor** to leave.
+
+Approach a modeled pier on Harriet or Dowling nearly parallel at the same low speed and choose **Tie up**. A hard impact stops the boat and delays tying up. **Cast off** before using sail or motor to leave. Your saved sail remembers an anchor or dock lines.
+
 ## Sail
 
 Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the helm or hold Port or Stbd. Tap the round chart, then tap blue water to add each waypoint. For finer control, select **Add waypoints**, drag the chart under the crosshair and press **Drop waypoint**. Choose **Back to helm** to keep sailing with the route. The Radar panel controls weather and vessel sources independently.
