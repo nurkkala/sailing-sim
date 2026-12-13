@@ -42,6 +42,10 @@ On a keyboard, use A and D to steer, C for the camera, M for the chart, B for bi
 
 The simulator starts with simulated weather and vessels. Current weather and AIS require internet access. The public AIS source has limited coverage. Live traffic mode never substitutes simulated vessels.
 
+## Night instruments
+
+After dark the instruments, chart and radar switch to dim red so they do not drown out the stars. In Settings, **Instruments** forces day or night colours and **Night brightness** dims them further. Alarms that rely on colour by day, such as the shallow-water sounder, show as a solid block at night. Both choices are remembered.
+
 ## Waypoints and relocation
 
 * **Next waypoint.** Look for the pink **WP** diamond in cockpit and exterior views. An edge arrow points toward a waypoint outside your view. Tap either to look toward it. You still steer. The helm shows true bearing, nautical miles and ETA. A second line gives cross-track error (**XTE**), how far you have slid to port or starboard of the straight line to the mark, and **VMG**, your speed toward it. ETA uses VMG, so it shows a dash while the mark is getting farther away.

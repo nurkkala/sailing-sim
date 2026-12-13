@@ -21,7 +21,8 @@ export function loadSettings(){
  const data=read(root+'settings'),out={}
  if(!isObject(data)){if(data!==null)remove(root+'settings');return out}
  if(typeof data.auto==='boolean')out.auto=data.auto
- for(const k of ['rate','weather','clock'])if(typeof data[k]==='string'&&data[k].length<24)out[k]=data[k]
+ if(num(data.glow,25,100))out.glow=data.glow
+ for(const k of ['rate','weather','clock','palette'])if(typeof data[k]==='string'&&data[k].length<24)out[k]=data[k]
  return out
 }
 export function saveSettings(settings){

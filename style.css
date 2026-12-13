@@ -215,3 +215,10 @@ nav,footer,.round{z-index:2}
 /* Leg readout: bearing and range, then cross-track error and speed made good */
 #navLeg,#leg{white-space:pre;text-align:center;line-height:1.35}
 #leg{text-align:left}
+
+/* Night instruments. Everything but the 3D scene turns deep red and dims, which spares night vision and leaves the stars visible.
+   Alarms cannot rely on colour here, so they switch to a solid block that reads as light on dark. */
+body.night>:not(#scene):not(.shade):not(#loading){filter:sepia(1) saturate(3.2) hue-rotate(-38deg) brightness(var(--glow,.65))}
+body.night>dialog:not(#scene):not(.shade):not(#loading){filter:sepia(1) saturate(3.2) hue-rotate(-38deg) brightness(max(var(--glow,.65),.55))}
+body.night #sounder.shallow{background:#fff;border-radius:12px}body.night #sounder.shallow :is(strong,small,em,svg){color:#000}
+body.night #status{background:#fff;color:#000;font-weight:600}

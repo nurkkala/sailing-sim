@@ -174,6 +174,7 @@ $('dateTime').onchange=()=>{epoch=lakeEpoch()-simTime*1000;updateSky()}
 $('clockMode').onchange=()=>{savedClock=null;$('dateTime').disabled=$('clockMode').value==='now';$('dateTime').onchange()}
 function updateSky(){
  sky=skyAt(dateNow(),x,z)
+ nightMode()
  const angle=obj=>bearing(obj.bearing)+' · '+Math.round(obj.alt)+'° alt'
  $('ephemeris').textContent='Sun '+angle(sky.sun)+'  /  Moon '+angle(sky.moon)+' · '+Math.round(100*sky.phase)+'% lit'
 }
@@ -267,20 +268,34 @@ for(const el of document.querySelectorAll('.hoist')){
 // Stored settings are applied only where a value exists, so the page's own defaults hold on a first visit.
 const stored=loadSettings(),showcase=['shore','skyline'].includes(params.get('view'))
 const offers=(el,value)=>Array.from(el.options).some(o=>o.value===value)
-for(const [k,id] of [['rate','rate'],['weather','scenario'],['clock','clockMode']])if(!offers($(id),stored[k]))delete stored[k]
+for(const [k,id] of [['rate','rate'],['weather','scenario'],['clock','clockMode'],['palette','palette']])if(!offers($(id),stored[k]))delete stored[k]
 if('auto' in stored)$('auto').checked=stored.auto
 // Inland lakes drop the faster passage speeds further down.
 if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
 if(stored.weather)$('scenario').value=stored.weather
+if(stored.palette)$('palette').value=stored.palette
+if(stored.glow)$('glow').value=stored.glow
+// Night colours for the instruments, by choice or once the sun is well down.
+function nightMode(){
+ const mode=$('palette').value,on=mode==='night'||mode==='auto'&&sky.day<.1
+ if(document.body.classList.contains('night')!==on)document.body.classList.toggle('night',on)
+ const glow=$('glow').value
+ if(nightMode.glow!==glow){
+  nightMode.glow=glow
+  document.body.style.setProperty('--glow',glow/100)
+  $('glowRow').firstElementChild.textContent=glow+'%'
+ }
+}
+for(const [id,event] of [['palette','change'],['glow','input']])$(id).addEventListener(event,()=>{nightMode();saveLog()})
 if(stored.clock){$('clockMode').value=stored.clock;$('dateTime').disabled=stored.clock==='now'}
 if(Array.from($('scenario').options).some(o=>o.value===params.get('weather')))$('scenario').value=params.get('weather')
-const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value}
+const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value,palette:$('palette').value,glow:+$('glow').value}
 let hail='',hailUntil=0,lastSave=0,leaving=false,windEdited=false
 function saveLog(force=false){
  // Controls are read here because manual trim unticks the checkbox without a change event.
  // A value left as loaded keeps what was stored: a link's weather or an inland
  // speed limit must not replace the player's own choice, nor a default be pinned.
- const now={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:savedClock||$('clockMode').value},settings={}
+ const now={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:savedClock||$('clockMode').value,palette:$('palette').value,glow:+$('glow').value},settings={}
  for(const k in now){
   const value=now[k]===loaded[k]?stored[k]:now[k]
   if(value!==undefined)settings[k]=value
@@ -950,7 +965,7 @@ $('map').onclick=()=>show('atlas')
 $('close').onclick=$('resume').onclick=()=>panel.close()
 panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
 for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
-for(let el of document.querySelectorAll('input[type=range]')){
+for(let el of document.querySelectorAll('#strength,#direction')){
  el.oninput=e=>{
   if(e)windEdited=true
   el.previousElementSibling.textContent=el.value+(el.id==='strength'?' kn':'°')
