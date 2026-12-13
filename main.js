@@ -40,8 +40,9 @@ const storm=thunderQueue(),rigging=halyards()
 const shoal=depthAlarm()
 // Everything sailed this session, for export. Unlike the chart's track it survives relocations and restarts as separate segments.
 const passage=recorder(inland?5:15)
-// Close approaches: inside 25 m within a minute and a half on the small lakes, a cable within ten minutes on Superior.
-const watchOut=lookout(inland?25:185,inland?90:600)
+// Close approaches: inside 25 m within a minute and a half on the small lakes, a cable within five minutes on Superior.
+// A longer look ahead would hold the status line, and the trim advice it carries, for most of a crossing.
+const watchOut=lookout(inland?25:185,inland?90:300)
 let alarmFeet=feetWarning,pipped=0
 let hush=()=>{}   // set once sound is switched on
 // The motor is off, or running at one of these orders. It starts in neutral.

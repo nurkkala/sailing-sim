@@ -53,7 +53,8 @@ with sync_playwright() as p:
  slow=float(page.locator('#speed').inner_text());assert slow<2.4,slow
  ahead.click();ahead.click();assert order()=='Full ahead' and ahead.is_disabled()
  page.wait_for_function(speed+'>=6.2')
- assert page.locator('#status').inner_text()==''
+ # Under power with sails down there is no trim advice. Another vessel may still be flagged.
+ assert page.locator('#status').inner_text()=='' or page.locator('#status').inner_text().startswith('Close approach'),page.locator('#status').inner_text()
  print('Full ahead:',page.locator('#speed').inner_text(),'kn')
  # Astern backs the boat along her heading.
  for step in range(5):astern.click()

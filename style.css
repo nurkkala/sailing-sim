@@ -237,3 +237,5 @@ body.night #sounder.alarm{animation:none}
 
 /* A close approach to another vessel. */
 #status.danger{background:#7a2c12ee;border:1px solid #ffb37a}
+/* On a phone the two-line leg readout reaches the status pill, so the pill drops below it while a route is active. */
+@media(max-width:740px) and (min-height:541px){body:not(.cockpit):has(#navLeg:not([hidden])) #status{top:max(28%,206px)}}

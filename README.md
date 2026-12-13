@@ -58,7 +58,7 @@ The depth readout flashes and, with sound on, pips when the water is shallower t
 
 ## Close approaches
 
-When another vessel is converging and will pass close, the status line shows **Close approach** with her name, the closest point of approach (CPA) and the time until it. The radar rings her in orange. Close means inside 25 m within a minute and a half on the small lakes, and inside a cable (0.1 NM) within ten minutes on Lake Superior. The warning clears once she has passed, opened out or dropped off the feed. Vessels running parallel or drawing away are not flagged. Simulated and live AIS vessels are judged separately, and a live report without course or speed cannot be judged.
+When another vessel is converging and will pass close, the status line shows **Close approach** with her name, the closest point of approach (CPA) and the time until it. The radar rings her in orange. Close means inside 25 m within a minute and a half on the small lakes, and inside a cable (0.1 NM) within five minutes on Lake Superior. The warning clears once she has passed, opened out or dropped off the feed. Vessels running parallel or drawing away are not flagged. Simulated and live AIS vessels are judged separately, and a live report without course or speed cannot be judged.
 
 ## Night instruments
 
