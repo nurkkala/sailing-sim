@@ -1257,9 +1257,10 @@ function drawLens(){
 lessonSeen=!!stored.lesson
 // Offered once, on a first visit, and never over a showcase link.
 $('lessonOffer').hidden=lessonSeen||showcase
+document.body.classList.toggle('offering',!$('lessonOffer').hidden)
 const sailingState=()=>({heading:a,wind:relative,speed:abs(speed),power:power[0],sail:raised[0],motor,moored:!!mooring,breeze:wind})
 function startLesson(){
- lessonSeen=true;$('lessonOffer').hidden=true
+ lessonSeen=true;$('lessonOffer').hidden=true;document.body.classList.remove('offering')
  if(panel.open)panel.close()
  // The lesson is about trimming by hand.
  $('auto').checked=false
@@ -1296,7 +1297,7 @@ function teach(){
  $('lessonBar').firstElementChild.style.width=Math.round(view.progress*100)+'%'
 }
 $('lessonStart').onclick=$('lessonGuide').onclick=startLesson
-$('lessonLater').onclick=()=>{lessonSeen=true;$('lessonOffer').hidden=true;saveLog()}
+$('lessonLater').onclick=()=>{lessonSeen=true;$('lessonOffer').hidden=true;document.body.classList.remove('offering');saveLog()}
 $('lessonSkip').onclick=()=>{tutor.skip(sailingState());teach()}
 $('lessonLeave').onclick=endLesson
 // Captain's log.

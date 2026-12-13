@@ -238,7 +238,7 @@ body.night #sounder.alarm{animation:none}
 /* A close approach to another vessel. */
 #status.danger{background:#7a2c12ee;border:1px solid #ffb37a}
 /* On a phone the two-line leg readout reaches the status pill, so the pill drops below it while a route is active. */
-@media(max-width:740px) and (min-height:541px){body:not(.cockpit):has(#navLeg:not([hidden])) #status{top:max(28%,206px)}}
+@media(max-width:740px) and (min-height:541px){body:not(.cockpit):not(.lessoning):not(.offering):has(#navLeg:not([hidden])) #status{top:max(28%,206px)}}
 
 /* Longer speed units. */
 .readouts.long :is(#speedUnit,#windUnit){font-size:11px;letter-spacing:-.2px}
@@ -262,10 +262,17 @@ body.night #sounder.alarm{animation:none}
 #lesson button,#lessonOffer button{width:auto;height:auto;border-radius:8px;font:500 12px 'Inter Variable';padding:7px 10px}
 #lessonOffer{display:flex;align-items:center;gap:8px;justify-content:space-between;width:auto;max-width:94vw;white-space:nowrap;font-size:13px}#lessonOffer[hidden],#lesson[hidden]{display:none}
 #lessonStart{background:#1c5a6b!important;border-color:#8be3ee!important}
-body.lessoning #status,body:has(#lessonOffer:not([hidden])) #status{top:auto;bottom:292px}body.lessoning #navLeg,body:has(#lessonOffer:not([hidden])) #navLeg{display:none}
+body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessoning #navLeg,body.offering #navLeg{display:none}
 .clean #lesson,.clean #lessonOffer,.sighting #lesson,.sighting #lessonOffer{display:none}
-@media(max-width:740px){#lesson,#lessonOffer{top:152px}.cockpit #lesson,.cockpit #lessonOffer{top:98px}body.lessoning #status,body:has(#lessonOffer:not([hidden])) #status{bottom:calc(168px + min(28vw,140px))}#lessonOffer span{display:none}}
-@media(max-height:540px){#lesson,#lessonOffer{top:58px;width:min(60vw,440px)}#lesson p{font-size:12px}body.lessoning #status,body:has(#lessonOffer:not([hidden])) #status{bottom:44%}}
+@media(max-width:740px){#lesson,#lessonOffer{top:152px}.cockpit #lesson,.cockpit #lessonOffer{top:98px}body.lessoning #status,body.offering #status{bottom:calc(168px + min(28vw,140px))}#lessonOffer span{display:none}}
+/* On a phone held sideways the radar and motor controls take the top corners, so the card goes under them on the left and the status pill on the right. */
+@media(max-height:540px){
+ #lesson,#lessonOffer{top:92px}
+ #lesson{left:max(3%,20px);transform:none;width:min(54vw,430px);padding:8px 12px}#lesson p{font-size:12px;line-height:1.32}#lessonTitle{font-size:14px;margin:1px 0 2px}#lessonBar{margin:6px 0}
+ #lesson button{padding:5px 9px}
+ body.lessoning #status{top:96px;bottom:auto;left:auto;right:3%;transform:none;max-width:38vw;white-space:normal;text-align:left}
+ body.offering #status{top:156px;bottom:auto}
+}
 #lessonGuide{margin:4px 0 6px}
 
 /* Target speed and the polar. */
@@ -284,3 +291,12 @@ body.lessoning #status,body:has(#lessonOffer:not([hidden])) #status{top:auto;bot
 
 /* Raindrops sit on the scene and under every control, and never take a touch. */
 #lens{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-height:540px){body:not(.lessoning):not(.offering):has(#navLeg:not([hidden])) #status{top:146px}}
+/* Upright phone, cockpit view: the dials sit at the top, so the leg readout, lesson card and status pill stack below them. */
+@media(max-width:740px) and (min-height:541px){
+ .cockpit #navLeg{top:214px}.cockpit #status{top:218px}body.cockpit:not(.lessoning):not(.offering):has(#navLeg:not([hidden])) #status{top:266px}
+ .cockpit #lesson,.cockpit #lessonOffer{top:214px}
+ body.cockpit.lessoning #status,body.cockpit.offering #status{top:auto;bottom:190px}
+}
+/* A large phone on its side is wider than the tablet breakpoint but no taller than a small one, so it takes the compact header and buttons too. */
+@media(max-height:540px) and (min-width:921px){header{font-size:24px;gap:6px}header svg{width:36px}header small{font-size:8px;letter-spacing:2px}nav{gap:5px}nav button{width:36px;height:36px}}

@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sailing"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0a2740">
-  <script type="module" crossorigin src="./assets/index-ChzPmPKs.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Cf49hLsL.css">
+  <script type="module" crossorigin src="./assets/index-JzzJaVq3.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-rBJPO0RH.css">
 </head>
 <body>
-<div id="loading">Preparing your sail…</div><canvas id="scene"></canvas>
+<div id="loading">Preparing your sail…</div><canvas id="scene"></canvas><canvas id="lens" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <button id="nextMark" title="Look at next waypoint" hidden><b></b><i></i></button>
 <header role="button" tabindex="0" title="Choose a lake and boat" aria-label="Choose a lake and boat"><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div><span id="lakeTitle">Apostle Islands</span> <span class="down">⌄</span><small id="vesselTitle"></small></div></header>
@@ -55,7 +55,7 @@
 <div id="navLeg" hidden></div>
 <footer>
 <div class="readouts">
-<section><small><i data-lucide="gauge"></i><span id="speedLabel">Speed</span></small><strong id="speed">6.2</strong> <em id="speedUnit">kn</em></section>
+<section id="log" role="button" tabindex="0" title="Speed, with the target for this wind angle. Tap for the polar."><small><i data-lucide="gauge"></i><span id="speedLabel">Speed</span><span id="speedTarget"></span></small><strong id="speed">6.2</strong> <em id="speedUnit">kn</em></section>
 <section><small><i data-lucide="wind"></i>Wind</small><strong id="wind">12.4</strong> <em id="windUnit">kn</em></section>
 <section id="sounder" role="button" tabindex="0" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg><span id="depthLabel">Depth</span></small><strong id="depth">—</strong> <em id="depthUnit">ft</em></section>
 <section><small><i data-lucide="waves"></i>Heel</small><strong id="heel">12°</strong></section>
@@ -85,6 +85,7 @@
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
 <label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
+<label class="auto">Raindrops on the lens<input type="checkbox" id="lensDrops" checked></label>
 <label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
 <p id="alarmNote"></p>
 <label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
@@ -137,6 +138,11 @@
 </dl>
 <button id="guideDone" class="action">Back to sailing</button></div>
 <div id="break"><small id="pauseName"></small><h2>Sailing paused</h2><button id="resume" class="action">Resume sailing</button><button id="openLog" class="action">Captain's log</button><button class="action reset">Restart sail</button></div>
+<div id="polarView"><small id="polarName"></small><h2>Polar</h2>
+<canvas id="polar" width="480" height="640" aria-describedby="polarNow"></canvas>
+<p id="polarNow"></p><p id="polarBest"></p>
+<p id="polarNote">The curve is the speed this boat settles at on each wind angle with the sails set now and trimmed well, worked out from the same physics you are sailing. Upwind is at the top.</p>
+<button id="polarDone" class="action">Back to sailing</button></div>
 <div id="journal"><small id="journalName"></small><h2>Captain's log</h2>
 <div id="journalNow"><strong>This sail</strong><p id="journalSail"></p><button id="journalClose" disabled title="Record this sail as an entry and start counting afresh">Log this sail</button></div>
 <p id="journalNote">Finished sails are logged when you restart. Time paused, at anchor or alongside, and distance skipped by moving the boat, are left out.</p>
@@ -151,7 +157,15 @@
 </div>
 <div class="line plot-tools route-tools" id="routeTools">
  <button id="plot" aria-pressed="false" aria-controls="aimTools">Add waypoints</button>
- <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button>
+ <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button><button id="openRoutes" aria-expanded="false" aria-controls="routeBook">Saved routes</button>
+</div>
+<div id="routeBook" hidden>
+ <div class="line"><strong id="routeBookName">Saved routes</strong><span class="plot-tools"><button id="saveRoute">Save this route</button><button id="closeRoutes">Done</button></span></div>
+ <ol id="routeList"></ol>
+</div>
+<div id="routeOffer" hidden>
+ <div class="line"><strong id="offerName"></strong><span class="plot-tools"><button id="offerUse">Use route</button><button id="offerCancel">Cancel</button></span></div>
+ <p id="offerInfo" role="status"></p>
 </div>
 <div id="markTools" hidden>
  <div class="line"><strong id="markName"></strong><span class="plot-tools"><button id="markMove">Move</button><button id="markDelete">Delete</button><button id="markDone">Done</button><button id="markConfirm" hidden disabled>Move here</button><button id="markCancel" hidden>Cancel</button></span></div>
