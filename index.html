@@ -49,7 +49,7 @@
 <div class="readouts">
 <section><small><i data-lucide="gauge"></i><span id="speedLabel">Speed</span></small><strong id="speed">6.2</strong> <em>kn</em></section>
 <section><small><i data-lucide="wind"></i>Wind</small><strong id="wind">12.4</strong> <em>kn</em></section>
-<section id="sounder" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg>Depth</small><strong id="depth">—</strong> <em>ft</em></section>
+<section id="sounder" role="button" tabindex="0" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg><span id="depthLabel">Depth</span></small><strong id="depth">—</strong> <em>ft</em></section>
 <section><small><i data-lucide="waves"></i>Heel</small><strong id="heel">12°</strong></section>
 </div>
 <div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><span title="Lake local time"><i data-lucide="clock"></i><b id="clock"></b></span></div>
@@ -77,6 +77,8 @@
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
 <label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
+<label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
+<p id="alarmNote"></p>
 <label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
 <label id="glowRow">Night brightness <output></output><input type="range" min="25" max="100" step="5" id="glow" value="65"></label>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>

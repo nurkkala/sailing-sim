@@ -42,6 +42,10 @@ On a keyboard, use A and D to steer, C for the camera, M for the chart, B for bi
 
 The simulator starts with simulated weather and vessels. Current weather and AIS require internet access. The public AIS source has limited coverage. Live traffic mode never substitutes simulated vessels.
 
+## Shallow-water alarm
+
+The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.
+
 ## Night instruments
 
 After dark the instruments, chart and radar switch to dim red so they do not drown out the stars. In Settings, **Instruments** forces day or night colours and **Night brightness** dims them further. Alarms that rely on colour by day, such as the shallow-water sounder, show as a solid block at night. Both choices are remembered.

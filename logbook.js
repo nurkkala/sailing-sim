@@ -22,6 +22,12 @@ export function loadSettings(){
  if(!isObject(data)){if(data!==null)remove(root+'settings');return out}
  if(typeof data.auto==='boolean')out.auto=data.auto
  if(num(data.glow,25,100))out.glow=data.glow
+ // Alarm depth in feet for each lake, since a setting that suits Superior would sound all day on a pond.
+ if(isObject(data.alarm)){
+  const alarm={}
+  for(const k of Object.keys(data.alarm).slice(0,12))if(k.length<24&&num(data.alarm[k],0,99))alarm[k]=data.alarm[k]
+  out.alarm=alarm
+ }
  for(const k of ['rate','weather','clock','palette'])if(typeof data[k]==='string'&&data[k].length<24)out[k]=data[k]
  return out
 }

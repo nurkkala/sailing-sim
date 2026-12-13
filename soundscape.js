@@ -68,6 +68,15 @@ export function soundscape(ctx,buffer,lake,lights){
  return {
   enable(on){master.gain.setTargetAtTime(on?1:0,ctx.currentTime,.035)},
   thunder,slap,
+  // Two short pips for the depth alarm.
+  pips(){
+   for(const delay of [0,.17]){
+    const o=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+delay
+    o.type='square';o.frequency.value=1320
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.035,at+.008);g.gain.setValueAtTime(.035,at+.09);g.gain.linearRampToValueAtTime(0,at+.11)
+    o.connect(g).connect(master);o.start(at);o.stop(at+.12)
+   }
+  },
   // Cut thunder short, for a restart.
   hush(){for(const g of rolling){g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(0,ctx.currentTime,.05)};rolling=[]},
   mix(t,speed,waves,flutter,x,z,heading,visibility){

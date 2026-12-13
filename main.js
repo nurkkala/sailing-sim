@@ -1,6 +1,7 @@
 import {lakeConditions,windField,dropAnchor,dockNear,swing} from './lake-effects.js'
 import {soundscape} from './soundscape.js'
 import {thunderQueue,halyards} from './acoustics.js'
+import {depthAlarm,clearance} from './depth-alarm.js'
 import {showWaypoint} from './waypoint.js'
 import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
@@ -34,6 +35,8 @@ const ideal=[38,27,22]
 // Each sail is raised or doused on its own. hoist follows as the sail goes up or comes down.
 const raised=[true,true,true],hoist=[1,1,1]
 const storm=thunderQueue(),rigging=halyards()
+const shoal=depthAlarm()
+let alarmFeet=feetWarning,pipped=0
 let hush=()=>{}   // set once sound is switched on
 // The motor is off, or running at one of these orders. It starts in neutral.
 const orders=[[-1,'Full astern'],[-.5,'Slow astern'],[0,'Neutral'],[1/3,'Slow ahead'],[2/3,'Half ahead'],[1,'Full ahead']],neutral=2
@@ -229,6 +232,7 @@ function restart(){
  mooring=null;hardContact=0;resetWake=resetSea=true
  windEdited=false
  storm.clear();hush()
+ shoal.reset()
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
  panX=panZ=zoomLevel=0
@@ -274,6 +278,19 @@ if('auto' in stored)$('auto').checked=stored.auto
 if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
 if(stored.weather)$('scenario').value=stored.weather
 if(stored.palette)$('palette').value=stored.palette
+// Shallow alarm depth, kept per lake. The default suits the lake and boat.
+for(const feet of [0,3,4,5,6,8,10,12,15,20,25,30,40,50])$('alarmDepth').add(new Option(feet?feet+' ft':'Off',feet))
+if(stored.alarm&&lakeId in stored.alarm&&offers($('alarmDepth'),String(stored.alarm[lakeId])))alarmFeet=stored.alarm[lakeId]
+$('alarmDepth').value=alarmFeet
+function alarmNote(){
+ const draft=vessel.draft/.3048
+ $('alarmNote').textContent=alarmFeet?'Draft '+draft.toFixed(1)+' ft · Sounds with '+Math.max(0,alarmFeet-draft).toFixed(1)+' ft under the keel. Tap the depth readout to silence it.':'Draft '+draft.toFixed(1)+' ft · No warning before grounding.'
+}
+alarmNote()
+const alarms={...stored.alarm}
+$('alarmDepth').onchange=()=>{alarmFeet=alarms[lakeId]=+$('alarmDepth').value;shoal.reset();alarmNote();saveLog()}
+$('sounder').onclick=()=>shoal.acknowledge()
+$('sounder').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();shoal.acknowledge()}}
 if(stored.glow)$('glow').value=stored.glow
 // Night colours for the instruments, by choice or once the sun is well down.
 function nightMode(){
@@ -300,6 +317,7 @@ function saveLog(force=false){
   const value=now[k]===loaded[k]?stored[k]:now[k]
   if(value!==undefined)settings[k]=value
  }
+ if(Object.keys(alarms).length)settings.alarm=alarms
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
@@ -394,7 +412,7 @@ function applyMooring(dt){
 function simulate(dt){
  t+=dt
  const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,raised,engine:motor,throttle:orders[order][0]}
- const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim},wind,direction:wx.direction,inland,feetWarning,gap,sound,inBounds,docks:shore&&shore.docks}
+ const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:shore&&shore.docks}
  let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
@@ -409,6 +427,11 @@ function simulate(dt){
  else{
   if(s.notice.startsWith('Dock')&&approachSpeed>1)hardContact=t+4
   x=s.x;z=s.z;a=s.a;speed=s.speed;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice
+  if(notice.startsWith('Shoal water')){
+   // Say how much water is left under the keel, and how to quiet the alarm while it sounds.
+   const under=clearance(depth,vessel.draft)
+   notice=alarmFeet?'Shoal water · '+under.toFixed(1)+' ft under keel'+(shoal.state==='alarm'?' · Tap depth to silence':''):''
+  }
   if(t<hardContact)notice='Hard contact · Dock'
  }
  heel=s.heel;relative=s.relative
@@ -881,7 +904,16 @@ function updateUI(){
   if(gauge.want!==want){gauge.want=want;gauge.tighten.classList.toggle('want',want>0);gauge.ease.classList.toggle('want',want<0)}
  }
  $('depth').textContent=depth===null?'—':(depth/.3048).toFixed(1)
- $('sounder').classList.toggle('shallow',depth!==null&&depth<feetWarning*.3048)
+ const watch=shoal.update(performance.now()/1000,depth,alarmFeet*.3048),sounder=$('sounder')
+ if(sounder.dataset.watch!==watch){
+  sounder.dataset.watch=watch
+  sounder.classList.toggle('shallow',watch==='alarm'||watch==='silenced')
+  sounder.classList.toggle('alarm',watch==='alarm')
+  sounder.classList.toggle('unknown',watch==='unknown')
+  $('depthLabel').textContent=watch==='unknown'?'No sounding':watch==='clear'?'Depth':'Shallow'
+  sounder.setAttribute('aria-label',watch==='alarm'?'Shallow water alarm. Press to silence.':'Depth')
+ }
+ if(watch==='alarm'&&enabled&&!panel.open&&performance.now()-pipped>1300){pipped=performance.now();ambience.pips()}
  $('heel').textContent=Math.round(abs(heel))+'°'
  $('status').textContent=notice
  compass();chart();instruments();navigation()

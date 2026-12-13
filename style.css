@@ -222,3 +222,11 @@ body.night>:not(#scene):not(.shade):not(#loading){filter:sepia(1) saturate(3.2) 
 body.night>dialog:not(#scene):not(.shade):not(#loading){filter:sepia(1) saturate(3.2) hue-rotate(-38deg) brightness(max(var(--glow,.65),.55))}
 body.night #sounder.shallow{background:#fff;border-radius:12px}body.night #sounder.shallow :is(strong,small,em,svg){color:#000}
 body.night #status{background:#fff;color:#000;font-weight:600}
+
+/* Shallow alarm. Flashing until acknowledged, steady after. Unsurveyed water is marked differently from shoal water. */
+#sounder{cursor:default;border-radius:12px}#sounder.alarm{cursor:pointer;animation:shoal 1s steps(2,jump-none) infinite}
+#sounder.shallow #depthLabel{color:#ffaf61}#sounder.unknown strong,#sounder.unknown #depthLabel{color:#b9c6d0}
+@keyframes shoal{from{background:#ff9a3d59}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){#sounder.alarm{animation:none;background:#ff9a3d40}}
+body.night #sounder.alarm{animation:none}
+#alarmNote{margin-top:-4px}
