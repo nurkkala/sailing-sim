@@ -45,4 +45,21 @@ v=track(5000,4999,11);assert.ok(Math.abs(v[0])<1e-2,'jump leaked into velocity '
 track=groundTrack()
 for(let t=0;t<=10;t+=.5)v=track(0,-2*t,t)
 v=track(0,0,0,true);near(v[0],0);near(v[1],0)
+// Editing a route: pick the nearest mark within reach, delete from the middle, move in place.
+{
+ const {nearestMark,removeMark,moveMark}=await import('../route.js')
+ const marks=[[0,0,1],[100,0,2],[200,0,3]]
+ assert.equal(nearestMark(marks,104,3,10),1)
+ assert.equal(nearestMark(marks,150,0,10),-1)
+ assert.equal(nearestMark(marks,149,0,60),1)
+ assert.equal(nearestMark([],0,0,60),-1)
+ assert.deepEqual(removeMark(marks,1),[[0,0,1],[200,0,2]])
+ assert.deepEqual(removeMark(marks,0),[[100,0,1],[200,0,2]])
+ assert.deepEqual(removeMark(marks,2),[[0,0,1],[100,0,2]])
+ assert.equal(removeMark(marks,5),marks)
+ assert.deepEqual(moveMark(marks,1,[90,40]),[[0,0,1],[90,40,2],[200,0,3]])
+ assert.deepEqual(marks,[[0,0,1],[100,0,2],[200,0,3]])
+ // A route already under way starts at a later number and keeps it.
+ assert.deepEqual(removeMark([[0,0,3],[5,5,4],[9,9,5]],1),[[0,0,3],[9,9,4]])
+}
 console.log('Cross-track error, waypoint VMG and ground track passed')

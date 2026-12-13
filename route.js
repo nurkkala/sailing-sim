@@ -28,3 +28,23 @@ export function groundTrack(){
   return velocity
  }
 }
+
+// Index of the mark within reach of a chart point, nearest first, or -1.
+export function nearestMark(waypoints,u,v,reach){
+ let best=-1,near=reach
+ waypoints.forEach(([x,z],i)=>{
+  const d=hypot(x-u,z-v)
+  if(d<=near){near=d;best=i}
+ })
+ return best
+}
+// A route without mark i. Later marks close up so the numbers stay consecutive.
+export function removeMark(waypoints,i){
+ if(!(i>=0&&i<waypoints.length))return waypoints
+ return [...waypoints.slice(0,i),...waypoints.slice(i+1).map(([x,z,n])=>[x,z,n-1])]
+}
+// A route with mark i at a new position, keeping its number and place in the order.
+export function moveMark(waypoints,i,[u,v]){
+ if(!(i>=0&&i<waypoints.length))return waypoints
+ return waypoints.map((p,j)=>j===i?[u,v,p[2]]:p)
+}

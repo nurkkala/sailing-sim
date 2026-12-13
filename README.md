@@ -53,6 +53,7 @@ After dark the instruments, chart and radar switch to dim red so they do not dro
 ## Waypoints and relocation
 
 * **Next waypoint.** Look for the pink **WP** diamond in cockpit and exterior views. An edge arrow points toward a waypoint outside your view. Tap either to look toward it. You still steer. The helm shows true bearing, nautical miles and ETA. A second line gives cross-track error (**XTE**), how far you have slid to port or starboard of the straight line to the mark, and **VMG**, your speed toward it. ETA uses VMG, so it shows a dash while the mark is getting farther away.
+* **Edit the route.** On the chart, tap a numbered mark to move or delete it. The other marks keep their order.
 * **Move boat.** Pick a waypoint or tap open water, then confirm with **Move here**. Choosing a waypoint advances the route through it. Tapping water keeps your route. Both moves clear the old track and keep your heading.
 
 ## Build and publish

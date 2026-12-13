@@ -134,6 +134,10 @@
  <button id="plot" aria-pressed="false" aria-controls="aimTools">Add waypoints</button>
  <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button>
 </div>
+<div id="markTools" hidden>
+ <div class="line"><strong id="markName"></strong><span class="plot-tools"><button id="markMove">Move</button><button id="markDelete">Delete</button><button id="markDone">Done</button><button id="markConfirm" hidden disabled>Move here</button><button id="markCancel" hidden>Cancel</button></span></div>
+ <p id="markInfo" role="status"></p>
+</div>
 <div class="line plot-tools" id="aimTools" hidden>
  <button id="drop">Drop waypoint</button><span>Drag water under the crosshair</span>
 </div>

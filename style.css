@@ -230,3 +230,7 @@ body.night #status{background:#fff;color:#000;font-weight:600}
 @media(prefers-reduced-motion:reduce){#sounder.alarm{animation:none;background:#ff9a3d40}}
 body.night #sounder.alarm{animation:none}
 #alarmNote{margin-top:-4px}
+
+/* Actions for a selected waypoint, styled like the Move boat box. */
+#markTools{padding:7px 11px;border:1px solid #486574;background:#122f43;border-radius:12px;margin-bottom:8px}
+#markTools .plot-tools{margin:0;display:flex;gap:4px}#markInfo{color:#c3d8e5;font-size:12px;margin:4px 0 0}#markName{font-size:17px;letter-spacing:0}

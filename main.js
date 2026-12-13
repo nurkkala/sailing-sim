@@ -11,7 +11,7 @@ import {loadSettings,saveSettings,loadSail,saveSail,clearSail} from './logbook.j
 import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import {steer,sail,apparentWind} from './sailing.js'
-import {legProgress,groundTrack} from './route.js'
+import {legProgress,groundTrack,nearestMark,removeMark,moveMark} from './route.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
 import {scene,cam,water,seaMotion,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
@@ -105,6 +105,8 @@ let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
 let zoomLevel=0,panX=0,panZ=0
 const maxZoom=inland?4:8
 let moving=false,movePoint=null,moveIndex=-1
+// The waypoint selected on the chart, whether it is being moved, and where to: [u,v,allowed].
+let picked=-1,shifting=false,shiftTo=null
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 // legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
 let legFrom=null,progress=null
@@ -578,7 +580,7 @@ function navigation(){
  let [u,v]=track.at(-1)
  if(Math.hypot(u-x,v-z)>15){track.push([x,z]);if(track.length>6000)track.shift()}
  // The next leg starts at the mark just passed.
- if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40))legFrom=waypoints.shift().slice(0,2)
+ if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40)){legFrom=waypoints.shift().slice(0,2);if(picked>=0)pick(picked-1)}
  const velocity=overGround(x,z,simTime)
  if(!waypoints.length)legFrom=progress=null
  else{
@@ -630,11 +632,22 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
  }
  if(!waypoints.length)return
  path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
- for(const [u,v,n] of waypoints){
-  g.beginPath();g.arc(X(u),Z(v),big?innerWidth<700?27:18:11,0,PI*2)
-  g.fillStyle='#992d75';g.fill();g.strokeStyle='#ffe2f5';g.lineWidth=3;g.stroke()
-  if(big){g.font=innerWidth<700?'bold 32px sans-serif':'bold 22px sans-serif';g.fillStyle='#fff';g.fillText(n,X(u),Z(v))}
+ const size=big?innerWidth<700?27:18:11
+ if(big&&shifting&&shiftTo){
+  // Where the selected mark would go, joined to its neighbours, before anything changes.
+  const ends=[picked?waypoints[picked-1]:[x,z],shiftTo,waypoints[picked+1]].filter(Boolean).map(screen)
+  g.save();g.setLineDash([10,8]);path(g,ends,shiftTo[2]?'#ffe27a':'#ff8f6b',3)
+  g.setLineDash([]);g.beginPath();g.arc(X(shiftTo[0]),Z(shiftTo[1]),size,0,PI*2)
+  g.strokeStyle=shiftTo[2]?'#ffe27a':'#ff8f6b';g.lineWidth=4;g.stroke()
+  if(!shiftTo[2]){const r=size*.7,u=X(shiftTo[0]),v=Z(shiftTo[1]);path(g,[[u-r,v-r],[u+r,v+r]],'#ff8f6b',4)}
+  g.restore()
  }
+ waypoints.forEach(([u,v,n],i)=>{
+  g.beginPath();g.arc(X(u),Z(v),size,0,PI*2)
+  g.fillStyle='#992d75';g.fill();g.strokeStyle='#ffe2f5';g.lineWidth=3;g.stroke()
+  if(big&&i===picked){g.beginPath();g.arc(X(u),Z(v),size+7,0,PI*2);g.strokeStyle='#ffe27a';g.lineWidth=4;g.stroke()}
+  if(big){g.font=innerWidth<700?'bold 32px sans-serif':'bold 22px sans-serif';g.fillStyle='#fff';g.fillText(n,X(u),Z(v))}
+ })
 }
 $('underway').onclick=()=>{
  underway=!underway
@@ -642,11 +655,11 @@ $('underway').onclick=()=>{
  $('underway').setAttribute('aria-pressed',underway)
  chart(true)
 }
-$('undo').onclick=()=>{plotWarningUntil=0;waypoints.pop();navigation();chart(true)}
-$('skip').onclick=()=>{plotWarningUntil=0;waypoints.shift();legFrom=null;navigation();chart(true)}
+$('undo').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints.pop();navigation();chart(true)}
+$('skip').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints.shift();legFrom=null;navigation();chart(true)}
 $('clearTrack').onclick=()=>{track=[[x,z]];chart(true)}
 $('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
-$('resetRoute').onclick=()=>{plotWarningUntil=0;waypoints=[];navigation();chart(true)}
+$('resetRoute').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints=[];navigation();chart(true)}
 $('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
 const plotter=$('chart')
 function centerMap(u,v,level){
@@ -669,6 +682,7 @@ function lookToward(u,v,height){
  }
 }
 function setMove(on){
+ if(on)pick(-1)
  moving=on;movePoint=null;moveIndex=-1
  $('moveControls').hidden=!on
  $('restartTools').hidden=$('underway').parentElement.hidden=on
@@ -727,8 +741,45 @@ function plotWarning(message){
  plotWarningUntil=performance.now()+2500
  $('leg').textContent=message
 }
+const openWater=(u,v)=>inBounds(u,v)&&!onLand(u,v)&&gap(u,v)>=(small?4:10)
+// Select a waypoint for editing, or none with -1.
+function pick(i){
+ picked=i>=0&&i<waypoints.length?i:-1;shifting=false;shiftTo=null
+ const on=picked>=0
+ $('markTools').hidden=!on
+ if(!moving)$('routeTools').hidden=on
+ if(on){setAim(false);plotWarningUntil=0}
+ markTools()
+}
+function markTools(){
+ if(picked<0)return
+ const [u,v,n]=waypoints[picked]
+ $('markName').textContent='Waypoint '+n+(picked?'':' · Next')
+ for(const id of ['markMove','markDelete','markDone'])$(id).hidden=shifting
+ $('markConfirm').hidden=$('markCancel').hidden=!shifting
+ $('markConfirm').disabled=!shiftTo?.[2]
+ const place=([u,v])=>{const [lat,lon]=ll(u,v);return lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W'}
+ $('markInfo').textContent=!shifting?place([u,v])+' · Move it, delete it or tap elsewhere to close.':
+  !shiftTo?'Tap the new position. The mark stays put until you confirm.':
+  shiftTo[2]?place(shiftTo)+' · Move here to confirm.':'Choose open water away from shore.'
+}
+$('markMove').onclick=()=>{shifting=true;shiftTo=null;markTools();chart(true)}
+$('markCancel').onclick=()=>{pick(picked);chart(true)}
+$('markDone').onclick=()=>{pick(-1);chart(true)}
+$('markConfirm').onclick=()=>{
+ if(!shiftTo?.[2])return
+ waypoints=moveMark(waypoints,picked,shiftTo)
+ // The leg to a moved next mark starts again from the boat.
+ if(!picked)legFrom=null
+ pick(picked);navigation();saveLog(true);chart(true)
+}
+$('markDelete').onclick=()=>{
+ if(!picked)legFrom=null
+ waypoints=removeMark(waypoints,picked)
+ pick(-1);navigation();saveLog(true);chart(true)
+}
 function placeWaypoint(u,v){
- if(!inBounds(u,v)||onLand(u,v)||gap(u,v)<(small?4:10)){
+ if(!openWater(u,v)){
   plotWarning('Choose open water away from shore.');return
  }
  const last=waypoints.at(-1)
@@ -762,6 +813,10 @@ const resetPlotInput=bindChartInput(plotter,{
    $('moveTarget').value='tap'
    previewMove([u,v]);return
   }
+  if(shifting){shiftTo=[u,v,openWater(u,v)];markTools();chart(true);return}
+  // A tap on a numbered mark selects it. With one selected, a tap elsewhere only closes its actions.
+  const hit=nearestMark(waypoints,u,v,(innerWidth<700?36:24)/chartTransform.sc)
+  if(hit>=0||picked>=0){pick(hit);chart(true);return}
   placeWaypoint(u,v)
  },
  pan(dx,dy){
@@ -983,7 +1038,7 @@ function show(id){
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
-panel.onclose=()=>{resetPlotInput();volumeUpdate();document.activeElement.blur()}
+panel.onclose=()=>{pick(-1);resetPlotInput();volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')
