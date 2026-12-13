@@ -3,9 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Apostle Islands · Sailing Simulator</title>
-<link rel="icon" href="data:,">
-  <script type="module" crossorigin src="./assets/index-B4GkJtf2.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BX1VvQpg.css">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sailing"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0a2740">
+  <script type="module" crossorigin src="./assets/index-BGQOPu28.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-zdeBxVbE.css">
 </head>
 <body>
 <div id="loading">Preparing your sail…</div><canvas id="scene"></canvas>
@@ -50,7 +55,7 @@
 <div class="readouts">
 <section><small><i data-lucide="gauge"></i><span id="speedLabel">Speed</span></small><strong id="speed">6.2</strong> <em>kn</em></section>
 <section><small><i data-lucide="wind"></i>Wind</small><strong id="wind">12.4</strong> <em>kn</em></section>
-<section id="sounder" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg>Depth</small><strong id="depth">—</strong> <em>ft</em></section>
+<section id="sounder" role="button" tabindex="0" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg><span id="depthLabel">Depth</span></small><strong id="depth">—</strong> <em>ft</em></section>
 <section><small><i data-lucide="waves"></i>Heel</small><strong id="heel">12°</strong></section>
 </div>
 <div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><span title="Lake local time"><i data-lucide="clock"></i><b id="clock"></b></span></div>
@@ -78,6 +83,10 @@
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
 <label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
+<label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
+<p id="alarmNote"></p>
+<label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
+<label id="glowRow">Night brightness <output></output><input type="range" min="25" max="100" step="5" id="glow" value="65"></label>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
 <h3>Sun &amp; moon</h3>
 <label>Clock<select id="clockMode"><option value="sim">Simulated</option><option value="now">Real time</option></select></label>
@@ -99,6 +108,7 @@
 <p>Tap a sail's name to douse it, and again to raise it. Each sail goes up and down on its own. The fan button starts the motor, which every boat here carries, and shows its control. Tap <b>Ahead</b> or <b>Astern</b> to step the throttle from neutral up to full, either way. Under power the boat goes with the sails down and straight into the wind. Going astern the helm works in reverse.</p>
 <h3>Look and navigate</h3>
 <p>Drag the scene to look around. Scroll to zoom. Tap the camera to change views and the round chart to plan a route.</p>
+<p>With a route set, the leg readout gives the bearing, range and arrival time for the next waypoint. Under it, XTE is how far the boat has strayed to port or starboard of the line to that waypoint, and VMG is the speed she is actually making toward it.</p>
 <h3>Keys</h3>
 <dl id="keyList">
 <dt>A D</dt><dd>Steer to port and starboard. The arrow keys work too.</dd>
@@ -130,6 +140,10 @@
  <button id="plot" aria-pressed="false" aria-controls="aimTools">Add waypoints</button>
  <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button>
 </div>
+<div id="markTools" hidden>
+ <div class="line"><strong id="markName"></strong><span class="plot-tools"><button id="markMove">Move</button><button id="markDelete">Delete</button><button id="markDone">Done</button><button id="markConfirm" hidden disabled>Move here</button><button id="markCancel" hidden>Cancel</button></span></div>
+ <p id="markInfo" role="status"></p>
+</div>
 <div class="line plot-tools" id="aimTools" hidden>
  <button id="drop">Drop waypoint</button><span>Drag water under the crosshair</span>
 </div>
@@ -143,6 +157,6 @@
 <div class="chart-tools"><button id="minus" title="Zoom out">−</button><button id="plus" title="Zoom in">+</button><div id="boatCoords"></div></div>
 <div id="berth" class="line plot-tools"><button id="secure">Drop anchor</button><span id="rode"></span></div>
 <div class="chart-tools" id="restartTools"><select id="start" aria-label="Sailing location"></select><button id="go">Restart here</button></div>
-<p class="line plot-tools"><button id="underway" aria-pressed="false" title="Keep the simulation running while the chart is open">Sail with chart open</button><button id="clearTrack">Clear track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
+<p class="line plot-tools"><button id="underway" aria-pressed="false" title="Keep the simulation running while the chart is open">Sail with chart open</button><button id="clearTrack">Clear track</button> <button id="exportTrack" title="Save the sailed track as a GPX file" disabled>Export track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
 <p>Zoom twice for depths in feet. Scroll or pinch to zoom. Drag to pan. The dashed line shows heading. <span id="chartNote">NOAA electronic navigational charts · USGS 3DEP terrain. Depth estimates interpolate soundings and contours at chart datum.</span> Simulation only. Do not use for navigation.</p></div>
 </dialog></body></html>
