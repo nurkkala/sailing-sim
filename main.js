@@ -12,6 +12,7 @@ import {bindChartInput} from './chart-input.js'
 import {loadSettings,saveSettings,loadSail,saveSail,clearSail,loadPassages,savePassages} from './logbook.js'
 import {tally,entry,entries,duration} from './passages.js'
 import {lesson} from './lesson.js'
+import {polars,targetSpeed,lookup} from './polar.js'
 import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import {steer,sail,apparentWind} from './sailing.js'
@@ -1026,7 +1027,7 @@ function updateUI(){
  if($('status').textContent!==text)$('status').textContent=text
  $('status').classList.toggle('danger',text!==notice)
  $('status').classList.toggle('alert',urgent||text!==notice)
- compass();chart();instruments();navigation();teach()
+ compass();chart();instruments();navigation();teach();showTarget()
 }
 function shoreView(){
  view=3;document.body.classList.remove('cockpit')
@@ -1081,7 +1082,7 @@ $('sound').onclick=()=>{
 function show(id){
  if(panel.open){panel.close();return}
  resetInput();toggleRadar(false)
- for(let k of ['break','prefs','atlas','guide','journal'])$(k).hidden=k!==id
+ for(let k of ['break','prefs','atlas','guide','journal','polarView'])$(k).hidden=k!==id
  if(id==='prefs'){
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
@@ -1099,6 +1100,61 @@ $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')
 $('howTo').onclick=()=>{panel.close();show('guide')}
 $('guideDone').onclick=()=>panel.close()
+// Target speed and polar, both from the physics model.
+const hull={drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim},curveFor=polars(hull)
+let aim=null,aimed=0
+// The speed she should reach on this wind angle with the sails now set, or null under power or bare poles.
+function targetNow(){
+ if(motor||mooring||!raised.some((up,i)=>up&&i<sailsCount)||wind<.5)return null
+ return targetSpeed(hull,wind,abs(relative),raised)
+}
+function showTarget(){
+ // Settling the model costs a little, so refresh a few times a second rather than every frame.
+ if(performance.now()-aimed>300){aimed=performance.now();aim=targetNow()}
+ const text=aim===null||speed<-.05?'':' / '+unit.speed(aim)
+ if($('speedTarget').textContent!==text)$('speedTarget').textContent=text
+}
+function drawPolar(){
+ const g=$('polar').getContext('2d'),curve=curveFor(wind,raised),now=targetNow()
+ const top=Math.max(1,Math.ceil(Math.max(curve.top,abs(speed))*+unit.speed(1,4))),scale=270/top*+unit.speed(1,4)
+ const at=(angle,knots)=>[40+sin(angle*rad)*knots*scale,320-cos(angle*rad)*knots*scale]
+ g.clearRect(0,0,480,640);g.lineWidth=1.5;g.font='500 20px Inter Variable';g.textBaseline='middle'
+ // Rings every unit of speed, spokes every 30 degrees.
+ for(let ring=1;ring<=top;ring++){
+  g.beginPath();g.arc(40,320,ring*270/top,-PI/2,PI/2);g.strokeStyle=ring===top?'#ffffff66':'#ffffff26';g.stroke()
+  if(ring===top||top<=6||ring%2===0){g.fillStyle='#b9cdd9';g.textAlign='left';g.fillText(ring,46+ring*270/top,332)}
+ }
+ for(let spoke=0;spoke<=180;spoke+=30){
+  const [u,v]=at(spoke,top/+unit.speed(1,4))
+  path(g,[[40,320],[u,v]],'#ffffff26',1.5)
+  g.fillStyle='#b9cdd9';g.textAlign=spoke===0||spoke===180?'center':'left'
+  g.fillText(spoke+'°',40+sin(spoke*rad)*292+(spoke%180?2:22),320-cos(spoke*rad)*292)
+ }
+ g.fillStyle='#dafaf7';g.textAlign='left';g.fillText(unit.speedUnit,46+270,356)
+ // The no-go zone, then the curve.
+ g.beginPath();g.moveTo(40,320);g.arc(40,320,270,-PI/2,-PI/2+31*rad);g.closePath();g.fillStyle='#ff89741f';g.fill()
+ path(g,curve.points.map(p=>at(p.angle,p.speed)),'#83eeed',4)
+ const mark=(p,colour,label,below)=>{
+  const [u,v]=at(p.angle,p.speed)
+  g.beginPath();g.arc(u,v,8,0,PI*2);g.fillStyle=colour;g.fill();g.strokeStyle='#061a29';g.lineWidth=2;g.stroke()
+  // Labels sit inside the curve when the point is far out, so they stay on the canvas.
+  g.fillStyle=colour;g.textAlign=u>230?'right':'left';g.fillText(label,u+(u>230?-14:14),v+(below?-18:18))
+ }
+ if(curve.upwind)mark(curve.upwind,'#9fe3c9','Best upwind '+curve.upwind.angle+'°')
+ if(curve.downwind)mark(curve.downwind,'#9fe3c9','Best downwind '+curve.downwind.angle+'°',true)
+ // Where she is now: actual speed on the present wind angle.
+ const [u,v]=at(abs(relative),abs(speed))
+ path(g,[[40,320],at(abs(relative),top/+unit.speed(1,4))],'#ffb15c88',2)
+ g.beginPath();g.arc(u,v,9,0,PI*2);g.fillStyle='#ff8e3a';g.fill();g.strokeStyle='white';g.lineWidth=2.5;g.stroke()
+ $('polarName').textContent=vessel.name+' · '+unit.speed(wind,0)+' '+unit.speedUnit+' wind'
+ const made=unit.speed(abs(speed))+' '+unit.speedUnit
+ $('polarNow').textContent=motor?'Under power: no sailing target. Making '+made+'.':now===null?'No sail set, so no target.':
+  'Wind '+Math.round(abs(relative))+'° off the bow · Target '+unit.speed(now)+' '+unit.speedUnit+' · Making '+made+(now>.3?' ('+Math.round(100*abs(speed)/now)+'%)':'')
+ $('polarBest').textContent=curve.upwind?'Best upwind '+curve.upwind.angle+'° · '+unit.speed(curve.upwind.vmg)+' '+unit.speedUnit+' made good to windward. Best downwind '+curve.downwind.angle+'° · '+unit.speed(-curve.downwind.vmg)+' '+unit.speedUnit+' made good.':'Nothing to sail with: no wind or no sail.'
+}
+$('log').onclick=()=>{if(panel.open)panel.close();show('polarView');drawPolar()}
+$('log').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();$('log').click()}}
+$('polarDone').onclick=()=>panel.close()
 // Guided first sail.
 lessonSeen=!!stored.lesson
 // Offered once, on a first visit, and never over a showcase link.

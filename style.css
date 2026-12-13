@@ -267,3 +267,8 @@ body.lessoning #status{top:auto;bottom:292px}body.lessoning #navLeg{display:none
 @media(max-width:740px){#lesson,#lessonOffer{top:152px}.cockpit #lesson,.cockpit #lessonOffer{top:98px}body.lessoning #status{bottom:calc(168px + min(28vw,140px))}#lessonOffer span{display:none}}
 @media(max-height:540px){#lesson,#lessonOffer{top:58px;width:min(60vw,440px)}#lesson p{font-size:12px}body.lessoning #status{bottom:44%}}
 #lessonGuide{margin:4px 0 6px}
+
+/* Target speed and the polar. */
+#speedTarget{color:#9fe3c9;margin-left:1px;letter-spacing:.6px}#log{cursor:pointer}
+#polar{width:100%;max-width:300px;display:block;margin:4px auto 6px}
+#polarView p{margin:6px 0;font-size:13px;line-height:1.45;color:#d9e8ef}#polarNote{color:#a9c1cf!important;font-size:12px!important}

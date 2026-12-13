@@ -62,6 +62,10 @@ The depth readout flashes and, with sound on, pips when the water is shallower t
 
 A first visit offers **Take the first-sail lesson**. It walks through seven steps, one card at a time: steer, find the no-go zone, bear away to a reach, ease the main, trim for power, tack and gybe. Each step finishes only when you have done it and held it for a moment, shown by the bar on the card. **Skip step** moves on and **Leave lesson** ends it. The card says what is in the way if the sail is down, the motor is running, the boat is moored or there is too little wind. The offer appears once and never over a shore or skyline link. The lesson can be started again from **How to sail** (the ? key).
 
+## Target speed and polar
+
+Under sail the speed label reads **SPEED / 6.7**: the second number is the speed this boat should settle at on the present wind angle with the sails now set. Tap the speed readout for the polar: the curve of target speed against wind angle, your present speed as an orange dot, and the best angles for making ground upwind and downwind. The polar is worked out by running the simulator's own physics to a steady speed on each heading, so it changes with the wind and when a sail is doused. The target is hidden under power and with no sail set.
+
 ## Captain's log
 
 Pause, then **Captain's log**. The top box shows the sail in progress: time under way, distance, average and top speed, weather and wind. A sail is written into the log when you restart, if it lasted at least a minute and covered 50 m, or when you press **Log this sail**. Time paused, at anchor or alongside is left out, and moving the boat adds no distance. Entries are kept in the browser across reloads, for every lake and boat together, and each can be deleted.
