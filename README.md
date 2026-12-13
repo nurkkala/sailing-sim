@@ -42,6 +42,16 @@ On a keyboard, use A and D to steer, C for the camera, M for the chart, B for bi
 
 The simulator starts with simulated weather and vessels. Current weather and AIS require internet access. The public AIS source has limited coverage. Live traffic mode never substitutes simulated vessels.
 
+## Install on an iPhone
+
+1. Open https://nurkkala.github.io/sailing-sim/ in Safari.
+2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+3. Launch **Sailing** from the home screen. It opens full screen without Safari's toolbars.
+
+The installed app keeps its own saved sails and settings, separate from Safari's, so a sail in progress in Safari does not carry over. It still needs a connection to load. On Android, Chrome offers **Install app** from its menu.
+
+To test an installation: add it to the home screen, start a sail, drop a waypoint, close the app from the app switcher and relaunch it. It should reopen inside the app, not Safari, with the sail resumed. Then choose another lake from the title menu and confirm it stays full screen.
+
 ## Shallow-water alarm
 
 The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.

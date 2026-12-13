@@ -17,6 +17,9 @@ for font in assets.glob('*.woff2'):
 images={p.name:data(p) for p in build.glob('*') if p.suffix in ('.jpg','.png','.webp')}
 notices=(build/'THIRD_PARTY_NOTICES.txt').read_text()
 html=re.sub('<link rel="stylesheet".*?>',lambda _:'<style>'+css+'</style>',html)
+# The single file has no neighbours, so it cannot offer a home-screen manifest or icons.
+html=re.sub('<link rel="(?:manifest|apple-touch-icon|icon)".*?>\n?','<link rel="icon" href="data:,">',html,count=1)
+html=re.sub('<link rel="(?:manifest|apple-touch-icon|icon)" href="(?!data:).*?>\n?','',html)
 inline='<script>window.sailingAssets='+json.dumps(images)+'</script><script type="module">'+js.replace('</script','<\\/script')+'</script>'
 html=re.sub('<script type="module".*?</script>',lambda _:inline,html)
 html+='\n<!--'+notices.replace('--','—')+'-->'
