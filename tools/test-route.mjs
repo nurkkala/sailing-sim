@@ -62,4 +62,40 @@ v=track(0,0,0,true);near(v[0],0);near(v[1],0)
  // A route already under way starts at a later number and keeps it.
  assert.deepEqual(removeMark([[0,0,3],[5,5,4],[9,9,5]],1),[[0,0,3],[9,9,4]])
 }
+// Saved routes by lake.
+{
+ const {routeBook,routeName,keepRoute,renameRoute,dropRoute}=await import('../route.js')
+ let book=routeBook(null)
+ assert.deepEqual(book,{})
+ book=keepRoute(book,'dowling','Island loop',[[0,0,1],[100,0,2]])
+ book=keepRoute(book,'dowling','East shore',[[5,5,4]])
+ book=keepRoute(book,'harriet','Bandshell',[[1,2,1],[3,4,2],[5,6,3]])
+ // Newest first, by lake, with the mark numbers left behind.
+ assert.deepEqual(book.dowling.map(r=>r.name),['East shore','Island loop'])
+ assert.deepEqual(book.dowling[1].points,[[0,0],[100,0]])
+ assert.equal(book.harriet.length,1)
+ // Saving under a name already used on that lake replaces it in place. The other lake is untouched.
+ book=keepRoute(book,'dowling','island LOOP',[[9,9,1]])
+ assert.deepEqual(book.dowling.map(r=>r.name),['East shore','island LOOP'])
+ assert.deepEqual(book.dowling[1].points,[[9,9]])
+ assert.equal(book.harriet[0].points.length,3)
+ // Rename one without touching the others, and never onto a name already taken.
+ book=renameRoute(book,'dowling',1,'Round the island')
+ assert.deepEqual(book.dowling.map(r=>r.name),['East shore','Round the island'])
+ assert.equal(renameRoute(book,'dowling',1,'east shore'),book)
+ assert.equal(renameRoute(book,'dowling',7,'x'),book)
+ // Delete one.
+ book=dropRoute(book,'dowling',0)
+ assert.deepEqual(book.dowling.map(r=>r.name),['Round the island'])
+ assert.equal(book.harriet.length,1)
+ assert.equal('harriet' in dropRoute(book,'harriet',0),false)
+ // What comes back from storage is checked route by route.
+ const stored=JSON.parse(JSON.stringify(book))
+ stored.dowling.push({name:'',points:[[1,1]]},{name:'No points',points:[]},{name:'Bad',points:[[1,'x']]},null)
+ stored.apostles='nonsense'
+ assert.deepEqual(routeBook(stored),book)
+ assert.deepEqual(routeBook('x'),{});assert.deepEqual(routeBook([1]),{})
+ assert.equal(routeName('  Evening   loop  '),'Evening loop');assert.equal(routeName('   '),'');assert.equal(routeName(null),'')
+ assert.equal(routeName('x'.repeat(60)).length,40)
+}
 console.log('Cross-track error, waypoint VMG and ground track passed')

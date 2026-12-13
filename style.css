@@ -272,3 +272,12 @@ body.lessoning #status{top:auto;bottom:292px}body.lessoning #navLeg{display:none
 #speedTarget{color:#9fe3c9;margin-left:1px;letter-spacing:.6px}#log{cursor:pointer}
 #polar{width:100%;max-width:300px;display:block;margin:4px auto 6px}
 #polarView p{margin:6px 0;font-size:13px;line-height:1.45;color:#d9e8ef}#polarNote{color:#a9c1cf!important;font-size:12px!important}
+
+/* Saved routes. */
+#routeBook,#routeOffer{padding:7px 11px;border:1px solid #486574;background:#122f43;border-radius:12px;margin-bottom:8px}
+#routeBook .plot-tools,#routeOffer .plot-tools{margin:0;display:flex;gap:4px;flex-shrink:0}#routeBookName,#offerName{font-size:17px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#offerInfo{color:#c3d8e5;font-size:12px;margin:4px 0 0}
+#routeList{list-style:none;margin:6px 0 0;padding:0;max-height:30dvh;overflow:auto}#routeList:empty:before{content:"None saved on this lake yet.";color:#a9c1cf;font-size:12px}
+#routeList li{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #ffffff24;font-size:13px}
+#routeList li>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#routeList small{display:inline;color:#a9c1cf;text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
+#routeList button{width:auto;height:auto;border-radius:8px;font:500 11px 'Inter Variable';padding:6px 7px}#routeList div{display:flex;gap:4px;flex-shrink:0}

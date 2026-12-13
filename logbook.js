@@ -37,6 +37,9 @@ export function loadSettings(){
 // The captain's logbook of finished sails. Its entries are checked by the caller.
 export function loadPassages(){return read(root+'log')}
 export function savePassages(list){write(root+'log',JSON.stringify(list))}
+// Saved routes by lake. Checked by the caller.
+export function loadRoutes(){return read(root+'routes')}
+export function saveRoutes(book){write(root+'routes',JSON.stringify(book))}
 export function saveSettings(settings){
  write(root+'settings',JSON.stringify(settings))
 }

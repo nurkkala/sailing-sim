@@ -9,14 +9,14 @@ import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
 import {bindChartInput} from './chart-input.js'
-import {loadSettings,saveSettings,loadSail,saveSail,clearSail,loadPassages,savePassages} from './logbook.js'
+import {loadSettings,saveSettings,loadSail,saveSail,clearSail,loadPassages,savePassages,loadRoutes,saveRoutes} from './logbook.js'
 import {tally,entry,entries,duration} from './passages.js'
 import {lesson} from './lesson.js'
 import {polars,targetSpeed,lookup} from './polar.js'
 import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import {steer,sail,apparentWind} from './sailing.js'
-import {legProgress,groundTrack,nearestMark,removeMark,moveMark} from './route.js'
+import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeBook,routeName,keepRoute,renameRoute,dropRoute} from './route.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
 import {scene,cam,water,seaMotion,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
@@ -120,6 +120,8 @@ const maxZoom=inland?4:8
 let moving=false,movePoint=null,moveIndex=-1
 // The waypoint selected on the chart, whether it is being moved, and where to: [u,v,allowed].
 let picked=-1,shifting=false,shiftTo=null
+// Routes kept by lake, and one of them being looked at before it replaces the working route.
+let saved=routeBook(loadRoutes()),offered=null
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 // legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
 let legFrom=null,progress=null
@@ -655,7 +657,7 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
   const [lat,lon]=ll(x,z)
   $('boatCoords').textContent=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W · '+unit.speed(abs(speed))+' '+unit.speedUnit+(speed<-.05?' astern':'')+' · HDG '+bearing(a+sky.gridAngle)+' T'
   $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
-  for(const id of ['undo','skip','resetRoute'])$(id).disabled=!waypoints.length
+  for(const id of ['undo','skip','resetRoute','saveRoute'])$(id).disabled=!waypoints.length
   $('clearFix').disabled=!fix
   const b=berth()
   $('berth').hidden=moving
@@ -679,6 +681,14 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
   if(abs(u)>620||abs(w)>510)continue
   g.save();g.translate(u,w);g.rotate((v.course||0)*rad)
   path(g,[[0,-10],[-7,7],[7,7]],'#092939',2,'white');g.restore()
+ }
+ if(big&&offered){
+  // A saved route on offer, dashed and numbered, until it is accepted.
+  const marks=offered.points.map(screen),r=innerWidth<700?20:13
+  g.save();g.setLineDash([10,8]);if(marks.length>1)path(g,marks,'#ffe27a',3);g.setLineDash([])
+  g.font=innerWidth<700?'bold 26px sans-serif':'bold 18px sans-serif'
+  marks.forEach(([u,v],i)=>{g.beginPath();g.arc(u,v,r,0,PI*2);g.fillStyle='#3d3a1ccc';g.fill();g.strokeStyle='#ffe27a';g.lineWidth=3;g.stroke();g.fillStyle='#ffe27a';g.fillText(i+1,u,v)})
+  g.restore()
  }
  if(!waypoints.length)return
  path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
@@ -732,7 +742,7 @@ function lookToward(u,v,height){
  }
 }
 function setMove(on){
- if(on)pick(-1)
+ if(on){pick(-1);if(offered)offerRoute(null);$('routeBook').hidden=true}
  moving=on;movePoint=null;moveIndex=-1
  $('moveControls').hidden=!on
  $('restartTools').hidden=$('underway').parentElement.hidden=on
@@ -793,6 +803,65 @@ function plotWarning(message){
  $('leg').textContent=message
 }
 const openWater=(u,v)=>inBounds(u,v)&&!onLand(u,v)&&gap(u,v)>=(small?4:10)
+// Saved routes for this lake.
+function routeList(){
+ const open=!$('routeBook').hidden
+ $('openRoutes').setAttribute('aria-expanded',open)
+ $('saveRoute').disabled=!waypoints.length
+ if(!open)return
+ $('routeBookName').textContent='Saved routes · '+lake.name
+ $('routeList').replaceChildren(...(saved[lakeId]||[]).map((route,i)=>{
+  const row=document.createElement('li'),name=document.createElement('span'),count=document.createElement('small'),buttons=document.createElement('div')
+  name.textContent=route.name;count.textContent=route.points.length+(route.points.length===1?' mark':' marks');name.append(count)
+  for(const [label,act] of [['Load',()=>offerRoute(route)],['Rename',()=>{
+    const next=routeName(prompt('Rename this route',route.name))
+    if(!next||next===route.name)return
+    const book=renameRoute(saved,lakeId,i,next)
+    if(book===saved){plotWarning('Another route here already has that name.');return}
+    saved=book;saveRoutes(saved);routeList()
+   }],['Delete',()=>{if(confirm('Delete the saved route "'+route.name+'"?')){saved=dropRoute(saved,lakeId,i);saveRoutes(saved);routeList()}}]]){
+   const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label+' '+route.name);b.onclick=act;buttons.append(b)
+  }
+  row.append(name,buttons)
+  return row
+ }))
+}
+function showRoutes(on){
+ $('routeBook').hidden=!on
+ if(on){pick(-1);setAim(false)}
+ routeList()
+}
+$('openRoutes').onclick=()=>showRoutes($('routeBook').hidden)
+$('closeRoutes').onclick=()=>showRoutes(false)
+$('saveRoute').onclick=()=>{
+ if(!waypoints.length)return
+ const name=routeName(prompt('Name this route',lake.name+' route '+((saved[lakeId]||[]).length+1)))
+ if(!name)return
+ if((saved[lakeId]||[]).some(r=>r.name.toLowerCase()===name.toLowerCase())&&!confirm('Replace the saved route "'+name+'"?'))return
+ saved=keepRoute(saved,lakeId,name,waypoints);saveRoutes(saved);routeList()
+}
+// Show a saved route on the chart and wait for a yes before it replaces the working route.
+function offerRoute(route){
+ offered=route
+ $('routeOffer').hidden=!route
+ $('routeBook').hidden=!!route||$('routeBook').hidden
+ $('routeTools').hidden=!!route||moving
+ if(route){
+  const usable=route.points.filter(([u,v])=>openWater(u,v)).length
+  $('offerName').textContent=route.name
+  $('offerUse').disabled=usable!==route.points.length
+  $('offerInfo').textContent=route.points.length+(route.points.length===1?' mark':' marks')+(usable!==route.points.length?' · Some marks are no longer in open water, so this route cannot be used.':
+   waypoints.length?' · This replaces your '+waypoints.length+(waypoints.length===1?' waypoint.':' waypoints.'):' · Shown dashed on the chart.')
+  zoomLevel=0;panX=panZ=0
+ }
+ routeList();chart(true)
+}
+$('offerCancel').onclick=()=>{offerRoute(null);showRoutes(true)}
+$('offerUse').onclick=()=>{
+ waypoints=offered.points.map(([u,v],i)=>[u,v,i+1])
+ legFrom=null;plotWarningUntil=0
+ offerRoute(null);navigation();saveLog(true);chart(true)
+}
 // Select a waypoint for editing, or none with -1.
 function pick(i){
  picked=i>=0&&i<waypoints.length?i:-1;shifting=false;shiftTo=null
@@ -864,6 +933,7 @@ const resetPlotInput=bindChartInput(plotter,{
    $('moveTarget').value='tap'
    previewMove([u,v]);return
   }
+  if(offered)return
   if(shifting){shiftTo=[u,v,openWater(u,v)];markTools();chart(true);return}
   // A tap on a numbered mark selects it. With one selected, a tap elsewhere only closes its actions.
   const hit=nearestMark(waypoints,u,v,(innerWidth<700?36:24)/chartTransform.sc)
@@ -1094,7 +1164,7 @@ function show(id){
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
-panel.onclose=()=>{pick(-1);resetPlotInput();volumeUpdate();document.activeElement.blur()}
+panel.onclose=()=>{pick(-1);if(offered)offerRoute(null);resetPlotInput();volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')

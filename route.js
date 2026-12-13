@@ -48,3 +48,36 @@ export function moveMark(waypoints,i,[u,v]){
  if(!(i>=0&&i<waypoints.length))return waypoints
  return waypoints.map((p,j)=>j===i?[u,v,p[2]]:p)
 }
+
+// Saved routes, kept by lake and apart from the sail in progress. Anything unreadable in storage is dropped.
+// Shape: {lake:[{name,points:[[x,z],...]}]}.
+export function routeBook(saved){
+ const book={}
+ if(!saved||typeof saved!=='object'||Array.isArray(saved))return book
+ const fine=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<1e6
+ for(const lake of Object.keys(saved).slice(0,20)){
+  if(lake.length>24||!Array.isArray(saved[lake]))continue
+  const routes=saved[lake].filter(r=>r&&typeof r.name==='string'&&r.name.trim()&&r.name.length<=40&&Array.isArray(r.points)&&r.points.length>0&&r.points.length<=500&&
+   r.points.every(p=>Array.isArray(p)&&p.length===2&&fine(p[0])&&fine(p[1]))).slice(0,30).map(r=>({name:r.name.trim(),points:r.points.map(p=>[p[0],p[1]])}))
+  if(routes.length)book[lake]=routes
+ }
+ return book
+}
+// A tidy name, or '' if there is nothing left of it.
+export const routeName=text=>String(text??'').replace(/\s+/g,' ').trim().slice(0,40)
+// Keep a route under a name. The same name on the same lake is replaced, anything else is added at the top.
+export function keepRoute(book,lake,name,waypoints){
+ const route={name,points:waypoints.map(p=>[p[0],p[1]])},list=book[lake]||[]
+ const at=list.findIndex(r=>r.name.toLowerCase()===name.toLowerCase())
+ return {...book,[lake]:(at<0?[route,...list]:list.map((r,i)=>i===at?route:r)).slice(0,30)}
+}
+export function renameRoute(book,lake,index,name){
+ const list=book[lake]||[]
+ if(!list[index]||list.some((r,i)=>i!==index&&r.name.toLowerCase()===name.toLowerCase()))return book
+ return {...book,[lake]:list.map((r,i)=>i===index?{...r,name}:r)}
+}
+export function dropRoute(book,lake,index){
+ const list=(book[lake]||[]).filter((r,i)=>i!==index),next={...book,[lake]:list}
+ if(!list.length)delete next[lake]
+ return next
+}

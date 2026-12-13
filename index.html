@@ -155,7 +155,15 @@
 </div>
 <div class="line plot-tools route-tools" id="routeTools">
  <button id="plot" aria-pressed="false" aria-controls="aimTools">Add waypoints</button>
- <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button>
+ <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button><button id="openRoutes" aria-expanded="false" aria-controls="routeBook">Saved routes</button>
+</div>
+<div id="routeBook" hidden>
+ <div class="line"><strong id="routeBookName">Saved routes</strong><span class="plot-tools"><button id="saveRoute">Save this route</button><button id="closeRoutes">Done</button></span></div>
+ <ol id="routeList"></ol>
+</div>
+<div id="routeOffer" hidden>
+ <div class="line"><strong id="offerName"></strong><span class="plot-tools"><button id="offerUse">Use route</button><button id="offerCancel">Cancel</button></span></div>
+ <p id="offerInfo" role="status"></p>
 </div>
 <div id="markTools" hidden>
  <div class="line"><strong id="markName"></strong><span class="plot-tools"><button id="markMove">Move</button><button id="markDelete">Delete</button><button id="markDone">Done</button><button id="markConfirm" hidden disabled>Move here</button><button id="markCancel" hidden>Cancel</button></span></div>
