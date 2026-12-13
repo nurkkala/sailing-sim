@@ -12,9 +12,24 @@ process.chdir(root)
 const only=process.argv.slice(2)
 // A long test that takes its sections as arguments runs as several entries, so workers can share it.
 const parts={'test-persistence.py':[['apostles'],['harriet'],['wind','speed','corrupt','unavailable']]}
-const tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))).sort()
+let tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))).sort()
  .flatMap(f=>(parts[f]||[[]]).map(args=>[f,...args]))
-// JOBS workers run tests side by side. The browser tests draw in software, so allow a core or so for each.
+// SHARD=2/4 runs the second of four roughly equal shares, so several machines can split the suite.
+// Rough seconds on a hosted runner for the slow ones. Anything else counts as half a minute.
+const cost={'test-persistence.py wind speed corrupt unavailable':300,'test-first-sail.py':300,'test-persistence.py apostles':130,'test-persistence.py harriet':120,'test-motor.py':125,
+ 'test-shelter.py':120,'test-close-approach.py':110,'test-track-error.py':90,'test-mooring.py':75,'test-export-track.py':70,'test-sounds.py':70,'test-shoal-alarm.py':60,'test-fleet.py':50,'test-pinch.py':45}
+const [share,shares]=(process.env.SHARD||'1/1').split('/').map(Number)
+if(shares>1){
+ const bins=Array.from({length:shares},()=>({load:0,tests:[]}))
+ const weigh=t=>t[0].endsWith('.mjs')?1:cost[t.join(' ')]||30
+ for(const t of [...tests].sort((a,b)=>weigh(b)-weigh(a))){
+  const bin=bins.reduce((least,b)=>b.load<least.load?b:least)
+  bin.tests.push(t);bin.load+=weigh(t)
+ }
+ tests=bins[share-1].tests.sort()
+}
+// JOBS workers run tests side by side. The browser tests draw in software and wait on the clock, so
+// crowding a machine makes them fail. Use it only with cores to spare. The workflow uses shards instead.
 const jobs=Math.max(1,Number(process.env.JOBS)||1)
 const limit=(Number(process.env.TEST_TIMEOUT)||900)*1000
 const run=([file,...args],env)=>new Promise(done=>{
