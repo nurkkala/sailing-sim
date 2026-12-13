@@ -33,6 +33,9 @@ export function loadSettings(){
  for(const k of ['rate','weather','clock','palette'])if(typeof data[k]==='string'&&data[k].length<24)out[k]=data[k]
  return out
 }
+// The captain's logbook of finished sails. Its entries are checked by the caller.
+export function loadPassages(){return read(root+'log')}
+export function savePassages(list){write(root+'log',JSON.stringify(list))}
 export function saveSettings(settings){
  write(root+'settings',JSON.stringify(settings))
 }
@@ -95,6 +98,7 @@ function valid(d){
   direction:num(d.direction,0,359)?d.direction:undefined,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,
   trackFrom:num(d.trackFrom,0,1e14)?d.trackFrom:undefined,
+  totals:isObject(d.totals)?d.totals:null,
   leg:Array.isArray(d.leg)&&d.leg.length===2&&point(d.leg[0],d.leg[1])?d.leg.slice():null,
   // Sails are up and the motor off in a record saved before these were kept.
   raised:Array.isArray(d.raised)&&d.raised.length===3&&d.raised.every(v=>typeof v==='boolean')?d.raised.slice():[true,true,true],motor:d.motor===true,

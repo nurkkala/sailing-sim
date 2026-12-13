@@ -132,7 +132,12 @@
 <dt>?</dt><dd>This guide</dd>
 </dl>
 <button id="guideDone" class="action">Back to sailing</button></div>
-<div id="break"><small id="pauseName"></small><h2>Sailing paused</h2><button id="resume" class="action">Resume sailing</button><button class="action reset">Restart sail</button></div>
+<div id="break"><small id="pauseName"></small><h2>Sailing paused</h2><button id="resume" class="action">Resume sailing</button><button id="openLog" class="action">Captain's log</button><button class="action reset">Restart sail</button></div>
+<div id="journal"><small id="journalName"></small><h2>Captain's log</h2>
+<div id="journalNow"><strong>This sail</strong><p id="journalSail"></p><button id="journalClose" disabled title="Record this sail as an entry and start counting afresh">Log this sail</button></div>
+<p id="journalNote">Finished sails are logged when you restart. Time paused, at anchor or alongside, and distance skipped by moving the boat, are left out.</p>
+<ol id="journalList"></ol>
+<button id="journalDone" class="action">Back to sailing</button></div>
 <div id="atlas">
 <small id="position">LAKE SUPERIOR</small><h2>Chart plotter</h2>
 <div id="moveControls" hidden>

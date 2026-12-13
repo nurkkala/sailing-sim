@@ -58,6 +58,10 @@ To test an installation: add it to the home screen, start a sail, drop a waypoin
 
 The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.
 
+## Captain's log
+
+Pause, then **Captain's log**. The top box shows the sail in progress: time under way, distance, average and top speed, weather and wind. A sail is written into the log when you restart, if it lasted at least a minute and covered 50 m, or when you press **Log this sail**. Time paused, at anchor or alongside is left out, and moving the boat adds no distance. Entries are kept in the browser across reloads, for every lake and boat together, and each can be deleted.
+
 ## Units
 
 Settings has a **Units** section: depth in feet or metres, speed and distance in knots and nautical miles, km/h and kilometres, or mph and miles, temperature in Fahrenheit or Celsius, and pressure in inches of mercury or hectopascals. The choice applies to the instruments, chart soundings, the shallow alarm and its depth list, waypoint and close-approach readouts and the guide, and is remembered. Radar range rings, the chart scale bar, anchor rode and the wind setting stay in nautical miles, metres and knots.

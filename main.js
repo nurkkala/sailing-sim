@@ -10,7 +10,8 @@ import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
 import {bindChartInput} from './chart-input.js'
-import {loadSettings,saveSettings,loadSail,saveSail,clearSail} from './logbook.js'
+import {loadSettings,saveSettings,loadSail,saveSail,clearSail,loadPassages,savePassages} from './logbook.js'
+import {tally,entry,entries,duration} from './passages.js'
 import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import {steer,sail,apparentWind} from './sailing.js'
@@ -39,6 +40,8 @@ const ideal=[38,27,22]
 const raised=[true,true,true],hoist=[1,1,1]
 const storm=thunderQueue(),rigging=halyards()
 const shoal=depthAlarm()
+// Totals for the sail in progress and the kept entries for finished ones.
+let voyageLog=tally(),passages=entries(loadPassages())
 // Everything sailed this session, for export. Unlike the chart's track it survives relocations and restarts as separate segments.
 const passage=recorder(inland?5:15)
 // Close approaches: inside 25 m within a minute and a half on the small lakes, a cable within five minutes on Superior.
@@ -241,7 +244,16 @@ function initialYaw(){
  if(!shore||locationId!==0)return .535
  return city?2.06:1.74
 }
+function logSail(){
+ if(voyageLog.worth){
+  passages.unshift(entry(voyageLog.totals,{lake:lake.name,boat:vessel.name,weather:$('scenario').selectedOptions[0]?.textContent||'Weather',logged:Date.now()}))
+  passages=passages.slice(0,200);savePassages(passages)
+ }
+ voyageLog.reset()
+}
 function restart(){
+ // A restart ends the sail in progress. It goes in the log if she went anywhere.
+ logSail()
  mooring=null;hardContact=0;resetWake=resetSea=true
  windEdited=false
  storm.clear();hush()
@@ -358,7 +370,7 @@ function saveLog(force=false){
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
- saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,trackFrom,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,trackFrom,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
 }
 function resume(log){
  if(!log)return
@@ -368,6 +380,7 @@ function resume(log){
  $('strength').value=log.strength??lake.wind
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
  trackFrom=log.trackFrom??epoch+simTime*1000
+ voyageLog=tally(log.totals)
  passage.seed(track,trackFrom,epoch+simTime*1000)
  waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
  // The saved leg start only fits if the route survived whole.
@@ -462,7 +475,7 @@ function simulate(dt){
  const approachSpeed=abs(speed)
  s=sail(s,controls,env,dt)
  if(controls.auto&&!s.auto)$('auto').checked=false
- if(mooring)applyMooring(dt*s.rate)
+ if(mooring){applyMooring(dt*s.rate);voyageLog.jump()}
  else{
   if(s.notice.startsWith('Dock')&&approachSpeed>1)hardContact=t+4
   x=s.x;z=s.z;a=s.a;speed=s.speed;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice
@@ -471,6 +484,7 @@ function simulate(dt){
    notice=alarmFeet?'Shoal water · '+unit.depth(depth-vessel.draft)+' '+unit.depthUnit+' under keel'+(shoal.state==='alarm'?' · Tap depth to silence':''):''
   }
   if(t<hardContact)notice='Hard contact · Dock'
+  voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
  }
  heel=s.heel;relative=s.relative
  // Save code and the HUD hold these arrays, so they are filled in place.
@@ -844,7 +858,7 @@ $('jump').onclick=()=>{
  x=movePoint[0];z=movePoint[1]
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
  legFrom=null;overGround(x,z,simTime,true)
- passage.cut();trackFrom=epoch+simTime*1000
+ passage.cut();trackFrom=epoch+simTime*1000;voyageLog.jump()
  track=[[x,z]];depth=sound(x,z);notice='';turn=rudder=speed=0
  resetInput();setMove(false);saveLog(true);panX=panZ=zoomLevel=0;panel.close()
 }
@@ -1151,7 +1165,7 @@ $('sound').onclick=()=>{
 function show(id){
  if(panel.open){panel.close();return}
  resetInput();toggleRadar(false)
- for(let k of ['break','prefs','atlas','guide'])$(k).hidden=k!==id
+ for(let k of ['break','prefs','atlas','guide','journal'])$(k).hidden=k!==id
  if(id==='prefs'){
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
@@ -1169,6 +1183,30 @@ $('camera').onclick=changeCamera
 $('settings').onclick=()=>show('prefs')
 $('howTo').onclick=()=>{panel.close();show('guide')}
 $('guideDone').onclick=()=>panel.close()
+// Captain's log.
+function sailLine(e){
+ return duration(e.seconds)+' · '+unit.distance(e.metres)+' · avg '+unit.speed(e.knots)+' '+unit.speedUnit+' · top '+unit.speed(e.topSpeed)+' '+unit.speedUnit+
+  ' · '+e.weather+', wind '+unit.speed(e.wind,0)+' '+unit.speedUnit+', peak '+unit.speed(e.topWind,0)
+}
+function journal(){
+ $('journalName').textContent=lake.name+' · '+vessel.name
+ const now=voyageLog.totals
+ $('journalSail').textContent=now.seconds?sailLine(entry(now,{weather:$('scenario').selectedOptions[0]?.textContent||''})):'Not under way yet.'
+ $('journalClose').disabled=!voyageLog.worth
+ $('journalList').replaceChildren(...passages.map((e,i)=>{
+  const row=document.createElement('li'),text=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('span'),remove=document.createElement('button')
+  // The date is the simulated one the sail began on.
+  title.textContent=e.lake+' · '+e.boat+(e.started?' · '+new Date(e.started).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'')
+  detail.textContent=sailLine(e)
+  remove.textContent='Delete';remove.setAttribute('aria-label','Delete the entry for '+title.textContent)
+  remove.onclick=()=>{if(confirm('Delete this log entry?')){passages.splice(i,1);savePassages(passages);journal()}}
+  text.append(title,detail);row.append(text,remove)
+  return row
+ }))
+}
+$('openLog').onclick=()=>{panel.close();show('journal');journal()}
+$('journalClose').onclick=()=>{logSail();saveLog(true);journal()}
+$('journalDone').onclick=()=>panel.close()
 const brand=document.querySelector('header')
 brand.onclick=$('settings').onclick
 brand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();brand.click()}}

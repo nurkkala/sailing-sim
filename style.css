@@ -245,3 +245,12 @@ body.night #sounder.alarm{animation:none}
 @media(max-width:740px){.readouts.long :is(#speed,#wind){letter-spacing:-1.6px}}
 
 #gpxTools{margin-top:8px}
+
+/* Captain's log. */
+#journalNow{padding:9px 12px;border:1px solid #486574;background:#122f43;border-radius:12px}#journalNow strong{font-size:15px;letter-spacing:0}
+#journalNow p,#journalNote{margin:5px 0 8px;color:#d9e8ef;line-height:1.45;font-size:13px}#journalNote{color:#a9c1cf;font-size:12px;margin:10px 0}
+#journalClose,#journalList button{width:auto;height:auto;border-radius:8px;font:500 12px 'Inter Variable';padding:7px 10px}
+#journalList{list-style:none;margin:0 0 12px;padding:0;max-height:42dvh;overflow:auto}
+#journalList li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:9px 0;border-top:1px solid #ffffff24;font-size:13px;line-height:1.45}
+#journalList b{display:block;font-weight:600}#journalList span{color:#c9dbe5}#journalList button{flex-shrink:0}
+#journalList:empty:before{content:"No sails logged yet.";color:#a9c1cf;font-size:13px}
