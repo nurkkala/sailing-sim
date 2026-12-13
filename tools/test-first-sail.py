@@ -54,6 +54,12 @@ with sync_playwright() as p:
  page.goto(url+'?lake=dowling&boat=sunfish&weather=clear')
  page.wait_for_function(ready)
  assert page.locator('#lessonOffer').is_visible() and page.locator('#lesson').is_hidden()
+ # With a notice showing, the offer and the status pill do not cover each other.
+ page.keyboard.press('1')
+ page.wait_for_function("document.querySelector('#status').textContent.startsWith('Sails down')")
+ offer=page.locator('#lessonOffer').bounding_box();pill=page.locator('#status').bounding_box()
+ assert pill['y']>=offer['y']+offer['height'] or pill['y']+pill['height']<=offer['y'],(offer,pill)
+ page.keyboard.press('1')
  page.locator('#lessonLater').tap()
  assert page.locator('#lessonOffer').is_hidden()
  page.reload();page.wait_for_function(ready)

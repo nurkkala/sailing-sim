@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div id="loading">Preparing your sail…</div><canvas id="scene"></canvas>
+<div id="loading">Preparing your sail…</div><canvas id="scene"></canvas><canvas id="lens" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <button id="nextMark" title="Look at next waypoint" hidden><b></b><i></i></button>
 <header role="button" tabindex="0" title="Choose a lake and boat" aria-label="Choose a lake and boat"><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div><span id="lakeTitle">Apostle Islands</span> <span class="down">⌄</span><small id="vesselTitle"></small></div></header>
@@ -84,6 +84,7 @@
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
 <label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
+<label class="auto">Raindrops on the lens<input type="checkbox" id="lensDrops" checked></label>
 <label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
 <p id="alarmNote"></p>
 <label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>

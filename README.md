@@ -78,6 +78,10 @@ Settings has a **Units** section: depth in feet or metres, speed and distance in
 
 When another vessel is converging and will pass close, the status line shows **Close approach** with her name, the closest point of approach (CPA) and the time until it. The radar rings her in orange. Close means inside 25 m within a minute and a half on the small lakes, and inside a cable (0.1 NM) within five minutes on Lake Superior. The warning clears once she has passed, opened out or dropped off the feed. Vessels running parallel or drawing away are not flagged. Simulated and live AIS vessels are judged separately, and a live report without course or speed cannot be judged.
 
+## Raindrops
+
+In rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Raindrops on the lens** in Settings turns them off. **Reduce wake and spray** halves them.
+
 ## Night instruments
 
 After dark the instruments, chart and radar switch to dim red so they do not drown out the stars. In Settings, **Instruments** forces day or night colours and **Night brightness** dims them further. Alarms that rely on colour by day, such as the shallow-water sounder, show as a solid block at night. Both choices are remembered.

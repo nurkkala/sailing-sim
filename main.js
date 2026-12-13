@@ -13,6 +13,7 @@ import {loadSettings,saveSettings,loadSail,saveSail,clearSail,loadPassages,saveP
 import {tally,entry,entries,duration} from './passages.js'
 import {lesson} from './lesson.js'
 import {polars,targetSpeed,lookup} from './polar.js'
+import {droplets,strength} from './lens.js'
 import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import {steer,sail,apparentWind} from './sailing.js'
@@ -45,6 +46,8 @@ const shoal=depthAlarm()
 let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
 const tutor=lesson()
+// Raindrops on the camera lens.
+const rain=droplets()
 let lessonSeen=false,lessonAt=0
 // Close approaches: inside 25 m within a minute and a half on the small lakes, a cable within five minutes on Superior.
 // A longer look ahead would hold the status line, and the trim advice it carries, for most of a crossing.
@@ -254,6 +257,7 @@ function logSail(){
 function restart(){
  // A restart ends the sail in progress. It goes in the log if she went anywhere.
  logSail()
+ rain.clear()
  if(tutor.active||tutor.finished)endLesson()
  mooring=null;hardContact=0;resetWake=resetSea=true
  windEdited=false
@@ -304,6 +308,8 @@ if('auto' in stored)$('auto').checked=stored.auto
 if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
 if(stored.weather)$('scenario').value=stored.weather
 if(stored.palette)$('palette').value=stored.palette
+if(stored.lens===false)$('lensDrops').checked=false
+$('lensDrops').onchange=()=>saveLog()
 // Shallow alarm depth, kept per lake. The default suits the lake and boat.
 if(stored.alarm&&lakeId in stored.alarm)alarmFeet=stored.alarm[lakeId]
 // Units for the readouts. The alarm list and the fixed text that names a unit follow the choice.
@@ -368,6 +374,7 @@ function saveLog(force=false){
  }
  if(Object.keys(alarms).length)settings.alarm=alarms
  if(lessonSeen)settings.lesson=true
+ if(!$('lensDrops').checked)settings.lens=false
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
@@ -1097,7 +1104,7 @@ function updateUI(){
  if($('status').textContent!==text)$('status').textContent=text
  $('status').classList.toggle('danger',text!==notice)
  $('status').classList.toggle('alert',urgent||text!==notice)
- compass();chart();instruments();navigation();teach();showTarget()
+ compass();chart();instruments();navigation();teach();showTarget();drawLens()
 }
 function shoreView(){
  view=3;document.body.classList.remove('cockpit')
@@ -1225,6 +1232,27 @@ function drawPolar(){
 $('log').onclick=()=>{if(panel.open)panel.close();show('polarView');drawPolar()}
 $('log').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();$('log').click()}}
 $('polarDone').onclick=()=>panel.close()
+// Raindrops on the lens, drawn at half size on their own canvas between the scene and the controls.
+let rainAt=0,rainShown=false
+function drawLens(){
+ const now=performance.now(),dt=Math.min(.1,(now-rainAt)/1000),canvas=$('lens')
+ rainAt=now
+ const drops=rain.step(dt,$('lensDrops').checked&&view!==3?wx.wet:0,$('reduced').checked)
+ if(!drops.length&&!rainShown)return
+ const w=Math.ceil(innerWidth/2),h=Math.ceil(innerHeight/2)
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ const g=canvas.getContext('2d'),size=Math.max(w,h)
+ g.clearRect(0,0,w,h)
+ for(const d of drops){
+  const u=d.x*w,v=d.y*h,r=d.r*size,a=strength(d)
+  // A bead of water: dark rim below, bright glint above, as it bends the light.
+  const body=g.createRadialGradient(u,v-r*.25,r*.1,u,v,r)
+  body.addColorStop(0,'rgba(255,255,255,'+.22*a+')');body.addColorStop(.75,'rgba(200,225,240,'+.1*a+')');body.addColorStop(1,'rgba(10,30,45,'+.42*a+')')
+  g.fillStyle=body;g.beginPath();g.ellipse(u,v,r*.9,r*1.1,0,0,PI*2);g.fill()
+  g.fillStyle='rgba(255,255,255,'+.5*a+')';g.beginPath();g.arc(u-r*.3,v-r*.42,r*.16,0,PI*2);g.fill()
+ }
+ rainShown=drops.length>0
+}
 // Guided first sail.
 lessonSeen=!!stored.lesson
 // Offered once, on a first visit, and never over a showcase link.

@@ -262,10 +262,10 @@ body.night #sounder.alarm{animation:none}
 #lesson button,#lessonOffer button{width:auto;height:auto;border-radius:8px;font:500 12px 'Inter Variable';padding:7px 10px}
 #lessonOffer{display:flex;align-items:center;gap:8px;justify-content:space-between;width:auto;max-width:94vw;white-space:nowrap;font-size:13px}#lessonOffer[hidden],#lesson[hidden]{display:none}
 #lessonStart{background:#1c5a6b!important;border-color:#8be3ee!important}
-body.lessoning #status{top:auto;bottom:292px}body.lessoning #navLeg{display:none}
+body.lessoning #status,body:has(#lessonOffer:not([hidden])) #status{top:auto;bottom:292px}body.lessoning #navLeg,body:has(#lessonOffer:not([hidden])) #navLeg{display:none}
 .clean #lesson,.clean #lessonOffer,.sighting #lesson,.sighting #lessonOffer{display:none}
-@media(max-width:740px){#lesson,#lessonOffer{top:152px}.cockpit #lesson,.cockpit #lessonOffer{top:98px}body.lessoning #status{bottom:calc(168px + min(28vw,140px))}#lessonOffer span{display:none}}
-@media(max-height:540px){#lesson,#lessonOffer{top:58px;width:min(60vw,440px)}#lesson p{font-size:12px}body.lessoning #status{bottom:44%}}
+@media(max-width:740px){#lesson,#lessonOffer{top:152px}.cockpit #lesson,.cockpit #lessonOffer{top:98px}body.lessoning #status,body:has(#lessonOffer:not([hidden])) #status{bottom:calc(168px + min(28vw,140px))}#lessonOffer span{display:none}}
+@media(max-height:540px){#lesson,#lessonOffer{top:58px;width:min(60vw,440px)}#lesson p{font-size:12px}body.lessoning #status,body:has(#lessonOffer:not([hidden])) #status{bottom:44%}}
 #lessonGuide{margin:4px 0 6px}
 
 /* Target speed and the polar. */
@@ -281,3 +281,6 @@ body.lessoning #status{top:auto;bottom:292px}body.lessoning #navLeg{display:none
 #routeList li{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #ffffff24;font-size:13px}
 #routeList li>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#routeList small{display:inline;color:#a9c1cf;text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
 #routeList button{width:auto;height:auto;border-radius:8px;font:500 11px 'Inter Variable';padding:6px 7px}#routeList div{display:flex;gap:4px;flex-shrink:0}
+
+/* Raindrops sit on the scene and under every control, and never take a touch. */
+#lens{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
