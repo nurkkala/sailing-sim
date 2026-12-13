@@ -27,7 +27,13 @@ with sync_playwright() as p:
  click('wxToggle')
  page.locator('#traffic').select_option('public')
  page.locator('#scenario').select_option('live')
- wait("!document.getElementById('condition').textContent.includes('Loading') && !document.getElementById('shipSource').textContent.includes('Checking')")
+ # Before the next frame the old storm and simulated traffic also lack
+ # "Loading" and "Checking". Wait for both new sources to render first.
+ wait("""() => {
+  const condition=document.getElementById('condition').textContent
+  const source=document.getElementById('shipSource').textContent
+  return /^(Current|Offline)/.test(condition) && source.includes('SubTel Forum') && !source.includes('Checking')
+ }""")
  print(state())
  assert '0 in range' in state()[4] or 'No simulated vessels' in page.locator('#shipSource').inner_text()
  assert 'No simulated vessels' in page.locator('#shipSource').inner_text()
