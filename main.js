@@ -46,6 +46,7 @@ const shoal=depthAlarm()
 let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
 const tutor=lesson()
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
 // Raindrops on the camera lens.
 const rain=droplets()
 let lessonSeen=false,lessonAt=0
@@ -309,6 +310,11 @@ if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
 if(stored.weather)$('scenario').value=stored.weather
 if(stored.palette)$('palette').value=stored.palette
 if(stored.lens===false)$('lensDrops').checked=false
+// Text size for panels and notices.
+if(stored.text)$('textSize').value=stored.text
+const textSize=()=>document.body.style.setProperty('--text',$('textSize').value)
+textSize()
+$('textSize').onchange=()=>{textSize();saveLog();chart(true)}
 $('lensDrops').onchange=()=>saveLog()
 // Shallow alarm depth, kept per lake. The default suits the lake and boat.
 if(stored.alarm&&lakeId in stored.alarm)alarmFeet=stored.alarm[lakeId]
@@ -375,6 +381,7 @@ function saveLog(force=false){
  if(Object.keys(alarms).length)settings.alarm=alarms
  if(lessonSeen)settings.lesson=true
  if(!$('lensDrops').checked)settings.lens=false
+ if($('textSize').value!=='1')settings.text=+$('textSize').value
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
@@ -516,6 +523,9 @@ function draw(){
   volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
   engine.gain.setTargetAtTime(enabled&&motor?.035+.05*abs(orders[order][0]):0,audio.currentTime,.3)
  }
+ // With reduced motion asked for, the sea still moves the boat a little but no longer rocks the view.
+ const sway=calm.matches?.2:1
+ wave.roll*=sway;wave.pitch*=sway
  let h=a*rad,b=view===3?-yaw:h-yaw,roll=heel*rad+wave.roll
  boat.position.set(x,wave.y,z)
  boat.rotation.set(wave.pitch,-h,roll,'YXZ')
@@ -527,7 +537,7 @@ function draw(){
  cam.position.copy(boat.localToWorld(new T.Vector3(...vessel.eye)))
  cam.quaternion.copy(boat.quaternion);cam.rotateY(yaw);cam.rotateX(elev)
  }else{
- cam.position.set(x-sin(b)*zoom*cos(elev),zoom*sin(elev)+.13*vessel.size*sin(t*.8),z+cos(b)*zoom*cos(elev))
+ cam.position.set(x-sin(b)*zoom*cos(elev),zoom*sin(elev)+.13*vessel.size*sin(t*.8)*sway,z+cos(b)*zoom*cos(elev))
  let offset=view>=2||vesselId==='sunfish'?0:1.35*vessel.size
  cam.lookAt(x-offset*cos(b),view>=2?vessel.size:vessel.focus,z-offset*sin(b))
  if(view===3)cam.rotateX(Math.min(.138,elev*.55))
@@ -592,7 +602,8 @@ function compass(){
  }
  g.restore()
  for(let i=0;i<2;i++){
- g.beginPath();g.arc(0,0,117,i*PI+.05,(i+1)*PI-.05);g.lineWidth=5;g.strokeStyle=i?'#f3816a':'#61d7bd';g.stroke()
+ // The green half is broken into dashes, so the two sides differ by more than colour.
+ g.beginPath();g.arc(0,0,117,i*PI+.05,(i+1)*PI-.05);g.lineWidth=5;g.strokeStyle=i?'#f3816a':'#61d7bd';g.setLineDash(i?[]:[16,8]);g.stroke();g.setLineDash([])
  }
  g.save();g.rotate(relative*rad)
  if(!wind)g.globalAlpha=0

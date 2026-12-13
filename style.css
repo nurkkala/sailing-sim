@@ -300,3 +300,14 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 }
 /* A large phone on its side is wider than the tablet breakpoint but no taller than a small one, so it takes the compact header and buttons too. */
 @media(max-height:540px) and (min-width:921px){header{font-size:24px;gap:6px}header svg{width:36px}header small{font-size:8px;letter-spacing:2px}nav{gap:5px}nav button{width:36px;height:36px}}
+
+/* Larger text. Panels and notices scale as a whole, and panels shrink their limits to match so they still fit the screen. */
+dialog{zoom:var(--text,1);width:min(430px,calc(95vw/var(--text,1)));max-height:calc(94dvh/var(--text,1))}
+#status,#navLeg,#lesson,#lessonOffer,#quickSecure{zoom:var(--text,1)}
+#lesson,#lessonOffer{max-width:calc(94vw/var(--text,1))}#status{max-width:calc(96vw/var(--text,1));white-space:normal}
+/* Cues that do not rely on colour: the sheet to haul is underlined and marked, low power is striped, and the starboard helm key has a broken underline. */
+.sail button.want{text-decoration:underline;text-underline-offset:3px;font-weight:700}.sail button.want::after{content:" ◆";font-size:.7em}
+.power.weak{background:repeating-linear-gradient(90deg,#ffb358 0 7px,#ffb35855 7px 11px)}
+.helm button+button{border-bottom-style:dashed}
+/* Less movement for those who ask the system for it. The camera's sway is damped in the same case. */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}#sounder.alarm{background:#ff9a3d40}}
