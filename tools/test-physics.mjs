@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {step,steer,sail} from '../sailing.js'
+import {step,steer,sail,apparentWind} from '../sailing.js'
 const cutter={drive:[.51,.32,.17],draft:1.37,limit:8.3,small:false,maxTrim:[87,76,67]}
 const sloop={drive:[.69,.31],draft:.86,limit:5.6,small:true,maxTrim:[87,76,67]}
 const sunfish={drive:[1],draft:.83,limit:6.4,small:true,maxTrim:[87,76,67]}
@@ -26,14 +26,16 @@ for(const boat of [cutter,sloop,sunfish]){
  assert.equal(s.notice,'')
  assert.equal(s.power.length,3)
  for(let i=0;i<3;i++)assert.ok(i<boat.drive.length?s.power[i]>.99:s.power[i]===0)
- // North at the origin means z falls and x holds.
- assert.ok(s.z<-50);near(s.x,0)
+ // North on a beam reach, a west wind sets us slightly east.
+ assert.ok(s.z<-50&&s.x>0&&s.x<-.12*s.z)
+ const mirror=run(start(),hands,sea(boat,{direction:90}),120)
+ near(mirror.x,-s.x);near(mirror.z,s.z)
  // A gale cannot push the boat past its limit.
  assert.ok(run(start(),hands,sea(boat,{wind:60}),120).speed<=boat.limit)
 }
 // Head to wind the sails stall, the boat slows and the helmsman is told.
 {
- const s=run(start({a:250,speed:6}),hands,sea(cutter),30)
+ const s=run(start({a:250,speed:6}),hands,sea(cutter),60)
  assert.equal(s.notice,'In irons · Turn away from the wind')
  assert.ok(s.speed<.01)
  assert.deepEqual(s.power,[0,0,0])
@@ -67,11 +69,35 @@ for(const boat of [cutter,sloop,sunfish]){
 // Auto trim finds the best angle for each sail from a bad start.
 {
  const s=run(start({trims:[87,4,67]}),hands,sea(cutter),20)
- near(s.trims[0],34.465,1e-3);near(s.trims[1],24.8148,1e-3);near(s.trims[2],19.9897,1e-3)
+ const trim=(Math.atan2(13,s.speed)*180/Math.PI-29)*.565
+ near(s.trims[0],trim,.05);near(s.trims[1],trim*.72,.05);near(s.trims[2],trim*.58,.05)
  for(const p of s.power)assert.ok(p>.999999)
  // Booms swing to leeward: wind from port puts them to starboard and back.
- assert.ok(s.angles[0]>30)
- assert.ok(run(start({a:180}),hands,sea(cutter),20).angles[0]<-30)
+ assert.ok(s.angles[0]>15)
+ assert.ok(run(start({a:180}),hands,sea(cutter),20).angles[0]<-15)
+}
+near(apparentWind(90,4,3).speed,5)
+near(apparentWind(90,4,3).angle,53.13010235)
+near(apparentWind(180,9,3).speed,6)
+for(const boat of [cutter,sloop,sunfish]){
+ const calm=sea(boat,{wind:0})
+ const held={...hands,rudder:1}
+ const stopped=run(start(),held,calm,10)
+ near(stopped.a,0);near(stopped.speed,0);near(stopped.x,0);near(stopped.z,0)
+ assert.deepEqual(stopped.power,[0,0,0])
+ const bare=run(start({hoist:[0,0,0]}),{...held,raised:[false,false,false]},sea(boat),10)
+ near(bare.a,0);near(bare.speed,0)
+ const reverse=run(start({speed:-.1}),held,calm,.5)
+ assert.ok(reverse.turn<0)
+ // Sail close-hauled into a tack, coast across the no-go zone, then
+ // release the helm and regain speed on the opposite tack.
+ const breeze=sea(boat,{wind:8})
+ const approach=run(start({a:315}),hands,breeze,60)
+ let tack=approach
+ for(let i=0;i<1500&&tack.a>230;i++)tack=step(tack,{...hands,rudder:-1},breeze,.02)
+ assert.ok(tack.a<=230&&tack.speed>0&&tack.speed<approach.speed)
+ const exit=run(tack,hands,breeze,15)
+ assert.ok(exit.relative>0&&exit.speed>tack.speed)
 }
 // Rudder turns the bow toward the helm and bites harder with way on.
 for(const boat of [cutter,sunfish]){
@@ -218,10 +244,10 @@ for(const [boat,knots] of [[cutter,6.4],[sloop,4.4],[sunfish,4]]){
  // In neutral, or without an engine fitted, nothing changes.
  near(run(start(),{...hands,engine:true,throttle:0},sea(powered),120).speed,run(start(),hands,sea(boat),120).speed)
  near(run(start(),{...hands,engine:true,throttle:1},sea(boat),120).speed,reach.speed)
- const idle=run(start({speed:0}),{...down,throttle:0},sea(powered),20)
+ const idle=run(start({speed:0,hoist:[0,0,0]}),{...down,throttle:0},sea(powered),20)
  assert.ok(idle.speed<.01);assert.equal(idle.notice,'Motor in neutral · Choose Ahead or Astern')
  // Astern: half the push, the boat backs along its heading and the helm works in reverse.
- const back=run(start({a:0,speed:0}),{...down,throttle:-1},sea(powered),90)
+ const back=run(start({a:0,speed:0,hoist:[0,0,0]}),{...down,throttle:-1},sea(powered),90)
  near(back.speed,-knots/2,.01);assert.ok(back.z>50&&Math.abs(back.x)<1e-6,'backed to '+back.x+','+back.z)
  near(run(start({a:0,speed:0}),{...down,throttle:-.5},sea(powered),90).speed,-knots/4,.01)
  const swing=run(back,{...down,throttle:-1,rudder:1},sea(powered),4)

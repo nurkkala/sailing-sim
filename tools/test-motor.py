@@ -19,15 +19,22 @@ with sync_playwright() as p:
  def sails(page):
   return page.evaluate("[...document.querySelectorAll('.sail')].filter(e=>!e.hidden).map(e=>e.querySelector('b').textContent)")
 
+ def wait_sails(page,down):
+  # Hoist controls change immediately, but their labels update on the next frame.
+  page.wait_for_function('''expected=>{
+   const labels=[...document.querySelectorAll('.sail:not([hidden]) b')]
+   return labels.length===expected.length && labels.every((b,i)=>(b.textContent==='Down')===expected[i])
+  }''',arg=down)
+
  # The cutter's three sails come down one at a time and the boat coasts to a stop.
  page,errors=launch('')
  page.wait_for_function(speed+'>3')
  assert len(sails(page))==3 and 'Down' not in sails(page)
  page.keyboard.press('2')
- assert [s=='Down' for s in sails(page)]==[False,True,False],sails(page)
+ wait_sails(page,[False,True,False])
  page.wait_for_function("getComputedStyle(document.querySelectorAll('.sail .power')[1]).getPropertyValue('--power')==='0'")
  page.keyboard.press('1');page.keyboard.press('3')
- assert sails(page)==['Down','Down','Down']
+ wait_sails(page,[True,True,True])
  page.wait_for_function(speed+'<1')
  page.wait_for_function("document.querySelector('#status').textContent.startsWith('Sails down')")
  print('Sails down:',page.locator('#speed').inner_text(),'kn ·',page.locator('#status').inner_text())
@@ -51,6 +58,7 @@ with sync_playwright() as p:
  # Astern backs the boat along her heading.
  for step in range(5):astern.click()
  assert order()=='Full astern' and astern.is_disabled()
+ page.wait_for_function("document.querySelector('#speedLabel').textContent==='Astern'")
  page.keyboard.press('m')
  page.wait_for_function("document.querySelector('#boatCoords').textContent.includes('astern')")
  page.keyboard.press('m')
@@ -69,11 +77,11 @@ with sync_playwright() as p:
 
  # One sail back up by tapping its name, the others still down.
  page.locator('.hoist[data-hoist="1"]').click()
- assert [s=='Down' for s in sails(page)]==[True,False,True],sails(page)
+ wait_sails(page,[True,False,True])
  page.wait_for_function(speed+'>1.2')
  print('Jib alone:',page.locator('#speed').inner_text(),'kn')
  page.locator('.hoist[data-hoist="0"]').click();page.locator('.hoist[data-hoist="2"]').click()
- assert 'Down' not in sails(page)
+ wait_sails(page,[False,False,False])
 
  # Beaufort force and the knots slider follow each other, and the wind follows both.
  page.locator('#settings').click()
@@ -94,7 +102,7 @@ with sync_playwright() as p:
  page.keyboard.press('2');page.keyboard.press('3')
  assert sails(page)!=['Down']
  page.keyboard.press('1')
- assert sails(page)==['Down']
+ wait_sails(page,[True])
  for step in range(3):page.keyboard.press('e')
  assert page.locator('#throttle').inner_text()=='Full ahead'
  page.wait_for_function(speed+'>=3.8')

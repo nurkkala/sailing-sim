@@ -78,6 +78,8 @@ function valid(d){
   fix={x:d.fix.x,z:d.fix.z,az:d.fix.az,brg:d.fix.brg}
  }
  return {x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
+  strength:num(d.strength,0,40)?d.strength:undefined,
+  direction:num(d.direction,0,359)?d.direction:undefined,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,
   // Sails are up and the motor off in a record saved before these were kept.
   raised:Array.isArray(d.raised)&&d.raised.length===3&&d.raised.every(v=>typeof v==='boolean')?d.raised.slice():[true,true,true],motor:d.motor===true,

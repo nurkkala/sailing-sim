@@ -56,7 +56,7 @@ if(inland){
  }
 }
 if(small){
- $('steerHelp').textContent='Drag the tiller on the boat or on the round dial. Push left to turn the bow right. Release to center. Port and Stbd turn the bow in the named direction.'
+ $('steerHelp').textContent='Drag the tiller on the boat or on the round dial. Push left to turn the bow right. Release to center. Port and Stbd turn the bow when moving forward. Steering reverses when backing up.'
  $('dial').title='Drag tiller opposite the desired turn'
  $('dial').setAttribute('aria-label',$('dial').title)
  $('stay').closest('.control').hidden=true
@@ -111,7 +111,7 @@ function dateNow(){
 const forces=[['Calm',0,0],['Light air',1,2],['Light breeze',4,5],['Gentle breeze',7,9],['Moderate breeze',11,13],['Fresh breeze',17,19],['Strong breeze',22,25],['Near gale',28,31],['Gale',34,37]]
 const beaufort=knots=>forces.findLastIndex(([,low])=>knots>=low)
 forces.forEach(([name],i)=>$('beaufort').add(new Option('Force '+i+' · '+name,i)))
-$('beaufort').onchange=()=>{$('strength').value=forces[$('beaufort').value][2];$('strength').oninput();$('beaufort').blur()}
+$('beaufort').onchange=()=>{$('strength').value=forces[$('beaufort').value][2];$('strength').dispatchEvent(new Event('input'));$('beaufort').blur()}
 for(const el of [$('scenario'),$('wxSetting')]){
  for(const [key,title] of Object.entries({...scenarios,live:'Current weather'}))el.add(new Option(title,key))
  el.onchange=()=>{setWeather(el.value);el.blur()}
@@ -213,6 +213,7 @@ function initialYaw(){
  return city?2.06:1.74
 }
 function restart(){
+ windEdited=false
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
  panX=panZ=zoomLevel=0
@@ -258,7 +259,7 @@ if(stored.weather)$('scenario').value=stored.weather
 if(stored.clock){$('clockMode').value=stored.clock;$('dateTime').disabled=stored.clock==='now'}
 if(Array.from($('scenario').options).some(o=>o.value===params.get('weather')))$('scenario').value=params.get('weather')
 const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value}
-let hail='',hailUntil=0,lastSave=0,leaving=false
+let hail='',hailUntil=0,lastSave=0,leaving=false,windEdited=false
 function saveLog(){
  // Controls are read here because manual trim unticks the checkbox without a change event.
  // A value left as loaded keeps what was stored: a link's weather or an inland
@@ -269,22 +270,23 @@ function saveLog(){
   if(value!==undefined)settings[k]=value
  }
  saveSettings(settings)
- // Showcase views and a sail that has barely begun are not worth resuming.
- if(showcase||leaving||(simTime<5&&!waypoints.length&&!fix))return
- saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix,raised,motor,throttle:orders[order][0]})
+ // Preserve deliberate wind changes even before the first five seconds.
+ if(showcase||leaving||(simTime<5&&!waypoints.length&&!fix&&!windEdited))return
+ saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix,raised,motor,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
 }
 function resume(log){
  if(!log)return
  if(!starts[log.locationId]||!inBounds(log.x,log.z)||onLand(log.x,log.z)||sound(log.x,log.z)===null){clearSail(lakeId,vesselId);return}
  locationId=log.locationId
- $('direction').value=starts[locationId][4]
+ $('direction').value=log.direction??starts[locationId][4]
+ $('strength').value=log.strength??lake.wind
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
  waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
  for(let i=0;i<3;i++){trims[i]=clamp(log.trims[i],4,maxTrim[i]);raised[i]=log.raised[i];hoist[i]=+raised[i]}
  // The saved throttle is matched to the nearest order.
  setMotor(log.motor,orders.reduce((best,[value],i)=>abs(value-log.throttle)<abs(orders[best][0]-log.throttle)?i:best,neutral))
  relative=wrap(+$('direction').value-a+180)-180
- for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
+ for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]*hoist[i]
  depth=sound(x,z);yaw=initialYaw()
  if(fix)$('marked').textContent='Marked '+bearing(fix.brg)+' T on chart'
  // Weather is rebuilt around the boat's restored position.
@@ -425,6 +427,7 @@ function compass(){
  g.beginPath();g.arc(0,0,117,i*PI+.05,(i+1)*PI-.05);g.lineWidth=5;g.strokeStyle=i?'#f3816a':'#61d7bd';g.stroke()
  }
  g.save();g.rotate(relative*rad)
+ if(!wind)g.globalAlpha=0
  // Shade the no-go zone. Inside it the sails stall and the boat is in irons.
  g.beginPath();g.moveTo(0,0);g.arc(0,0,114,-124*rad,-56*rad);g.closePath();g.fillStyle='#f3816a38';g.fill()
  path(g,[[0,-112],[0,-69]],'#ffb052',5)
@@ -748,13 +751,14 @@ $('minus').onclick=()=>zoomChart(-1)
 const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[data-key='+tighten+']'),ease:document.querySelector('[data-key='+ease+']'),bar:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.power'),hoist:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.hoist')}))
 function updateUI(){
  $('speed').textContent=abs(speed).toFixed(1)
+ $('speedLabel').textContent=speed<=-.05?'Astern':'Speed'
  $('wind').textContent=wind.toFixed(1)
  for(let i=0;i<sailsCount;i++){
   const down=!raised[i]
   $(['trim','jib','stay'][i]).textContent=down?'Down':Math.round(trims[i])+'°'
   const gauge=gauges[i],level=Math.round(power[i]*25)/25
   // Too far out wants In. Sheeted too hard wants Out. Neither helps in irons.
-  const want=down||$('auto').checked||abs(relative)<34||abs(trims[i]-ideal[i])<4?0:Math.sign(trims[i]-ideal[i])
+  const want=down||wind===0||$('auto').checked||abs(relative)<34||abs(trims[i]-ideal[i])<4?0:Math.sign(trims[i]-ideal[i])
   if(gauge.level!==level){gauge.level=level;gauge.bar.style.setProperty('--power',level);gauge.bar.classList.toggle('weak',level<.6)}
   if(gauge.down!==down){gauge.down=down;gauge.bar.parentElement.classList.toggle('doused',down);gauge.hoist.setAttribute('aria-pressed',!down)}
   if(gauge.want!==want){gauge.want=want;gauge.tighten.classList.toggle('want',want>0);gauge.ease.classList.toggle('want',want<0)}
@@ -842,7 +846,8 @@ $('close').onclick=$('resume').onclick=()=>panel.close()
 panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
 for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
 for(let el of document.querySelectorAll('input[type=range]')){
- el.oninput=()=>{
+ el.oninput=e=>{
+  if(e)windEdited=true
   el.previousElementSibling.textContent=el.value+(el.id==='strength'?' kn':'°')
   if(el.id==='strength')$('beaufort').value=beaufort(+el.value)
  }

@@ -8,14 +8,24 @@
 // Sails are raised and the motor is off unless the controls say otherwise.
 const {sin,cos,abs}=Math,rad=Math.PI/180
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
+// Wind coming from starboard is positive. Add forward boat velocity
+// to the bow component of the incoming wind, in knots.
+export function apparentWind(relative,wind,speed){
+ const across=wind*sin(relative*rad),ahead=wind*cos(relative*rad)+speed
+ return {angle:Math.atan2(across,ahead)/rad,speed:Math.hypot(across,ahead)}
+}
+const throttleFor=(boat,c)=>boat.motor&&c.engine?clamp(c.throttle||0,-1,1):0
 const copy=s=>({...s,trims:[...s.trims],angles:[...s.angles],loose:[...s.loose],power:[...(s.power||[0,0,0])],ideal:[...(s.ideal||[0,0,0])],hoist:[...(s.hoist||[1,1,1])]})
 // Rudder, turn and heading, then the passage rate, which the weather needs
 // before the sails are worked out.
 export function steer(state,controls,env,dt){
  const s=copy(state),{small}=env.boat
  s.rudder+=(controls.rudder-s.rudder)*dt*8
- // Going astern the rudder swings the stern, so the bow turns the other way.
- const way=abs(s.speed),bite=(small?10+way*4.3:6+way*1.4)*(s.speed<-.3?-1:1)
+ // Signed water flow gives zero helm authority at rest and continuous
+ // reversal through neutral. Ahead prop wash helps the cutter at low speed.
+ const wash=small?0:Math.max(0,throttleFor(env.boat,controls))*1.4
+ const flow=s.speed+wash
+ const bite=(small?36:21)*Math.tanh(flow/(small?3.6:4))
  s.turn+=(s.rudder*bite-s.turn)*dt*(small?5:3)
  s.a=wrap(s.a+s.turn*dt)
  s.rate=abs(s.rudder)>.02||env.gap(s.x,s.z)<55||(s.depth!==null&&s.depth<env.feetWarning*.3048)?1:Math.min(env.inland?5:60,controls.rate)
@@ -28,8 +38,11 @@ export function sail(state,controls,env,dt){
  s.relative=wrap(env.direction-s.a+180)-180
  const relative=s.relative
  const angle=abs(relative)
- const reach=clamp((angle-29)*.565,6,85)
- const flow=clamp((angle-31)/21,0,1)
+ // True wind sets the performance envelope. Trim and heel respond
+ // to the apparent wind experienced on deck.
+ const apparent=apparentWind(relative,wind,s.speed)
+ const reach=clamp((abs(apparent.angle)-29)*.565,6,85)
+ const flow=clamp((angle-31)/21,0,1)*Math.min(1,wind,apparent.speed)
  let drive=0,err=0,canvas=0
  s.notice=''
  for(let i=0;i<boat.drive.length;i++){
@@ -48,26 +61,38 @@ export function sail(state,controls,env,dt){
   drive+=power*boat.drive[i]
   // A doused sail is sheeted amidships and cannot flog, so its boom stays put
   // when the wind shifts from one bow to the other.
-  s.loose[i]=(1-flow*clamp(1.35-error,0,1))*s.hoist[i]
-  s.angles[i]+=(-Math.sign(relative)*Math.min(s.trims[i],angle)*s.hoist[i]-s.angles[i])*dt*2.8
+  s.loose[i]=(1-flow*clamp(1.35-error,0,1))*s.hoist[i]*Math.min(1,apparent.speed)
+  s.angles[i]+=(-Math.sign(relative)*Math.min(s.trims[i],abs(apparent.angle))*s.hoist[i]-s.angles[i])*dt*2.8
   if(s.hoist[i]>.5&&abs(error)>Math.max(.8,err)){
    err=abs(error)
    s.notice=['Main','Jib','Staysail'][i]+(error>0?' · Trim in':' · Ease out')
   }
  }
  s.auto=auto
- const throttle=boat.motor?clamp(controls.throttle||0,-1,1):0,motoring=throttle!==0
+ const throttle=throttleFor(boat,controls),motoring=throttle!==0
  if(angle<34&&canvas>.5&&!motoring)s.notice='In irons · Turn away from the wind'
+ if(angle<31&&canvas>.5&&!motoring&&abs(s.speed)<.15&&boat.motor)s.notice='In irons · Use the motor to regain steerage'
+ if(!wind)s.notice=canvas>.5&&!motoring?'Calm · Start the motor or increase wind':''
  if(canvas<.5&&!motoring&&abs(s.speed)<1)s.notice=controls.engine&&boat.motor?'Motor in neutral · Choose Ahead or Astern':'Sails down · Raise a sail or start the motor'
  const sailing=Math.min(boat.limit,wind*(small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive
  // Ahead, the motor holds the speed its throttle asks for and sails add to it only once they
  // would go faster. Astern it has half the push and works against whatever the sails give.
  const target=throttle>0?Math.max(sailing,boat.motor*throttle):throttle<0?sailing+boat.motor*.5*throttle:sailing
- s.speed+=(target-s.speed)*dt*(small?.59:.27)
- s.heel+=(Math.sign(relative)*Math.min(small?25:29,wind*(small?1.31:.95))*sin(angle*rad)*drive-s.heel)*dt
- let distance=s.speed*.51444*dt*rate
- const x=s.x,z=s.z
- const X=x+sin(s.a*rad)*distance,Z=z-cos(s.a*rad)*distance
+ // The hull coasts longer than it accelerates. A hard turn dissipates
+ // momentum, but a boat entering a tack with way on can carry through.
+ const coasting=abs(target)<abs(s.speed)&&target*s.speed>=0
+ const response=coasting?(small?.20:.13):(small?.59:.27)
+ s.speed+=(target-s.speed)*(1-Math.exp(-response*dt))
+ s.speed*=Math.exp(-abs(s.turn)*rad*abs(s.rudder)*.16*dt)
+ if(!target&&abs(s.speed)<.001)s.speed=0
+ const heel=Math.sign(relative)*Math.min(small?25:29,apparent.speed*(small?1.31:.95))*sin(abs(apparent.angle)*rad)*drive
+ s.heel+=(heel-s.heel)*dt
+ // Approximate downwind slip as a fraction of forward way. Include it
+ // in the candidate position so dock, shore and depth checks see it too.
+ const distance=s.speed*.51444*dt*rate
+ const drift=-abs(distance)*(small?.105:.07)*sin(relative*rad)*drive
+ const x=s.x,z=s.z,h=s.a*rad
+ const X=x+sin(h)*distance+cos(h)*drift,Z=z-cos(h)*distance+sin(h)*drift
  const next=gap(X,Z),current=gap(x,z)
  if(env.docks&&next<40){
   for(const [u,v,U,V] of env.docks){

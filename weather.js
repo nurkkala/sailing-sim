@@ -62,7 +62,7 @@ export class Weather {
   const variation=sin(.24*t)*.38+sin(.77*t)*.17+valueNoise(.085*t,3)*.7
   const squall=this.mode==='storm'
   this.direction=(360+direction+3.4*variation+5*sin(t*.018)+gust*(squall?26:13)+sin(t*.06)*gust*8)%360
-  this.wind=max(1,base*(1+.1*variation)+gust*(squall?15:6)+this.wet*(squall?7:3))
+  this.wind=base===0?0:max(0,base*(1+.1*variation)+gust*(squall?15:6)+this.wet*(squall?7:3))
   this.gusts.push([t,this.wind])
   while(this.gusts[0][0]<t-60)this.gusts.shift()
   this.gust=this.gusts.reduce((peak,item)=>max(peak,item[1]),0)

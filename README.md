@@ -14,9 +14,15 @@ Choose any boat on any of three lakes. Tap the lake name or settings gear, selec
 
 [Explore Dowling Lake from above](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sloop&view=shore). Tap the round chart and choose **Shore view** to see the roads, cabins and docks. Drag with one finger to look around. Spread two fingers to zoom in or pinch them together to zoom out. Tap the camera to return to the boat. [Map sources and limitations](CHARTS.md#dowling-lake-shore) explain which details are approximate.
 
-Drag a tiller to the left to turn the bow right. Drag right to turn left. You can use the tiller in cockpit view or the one on the round dial. The Port and Stbd buttons always indicate where the bow will turn. Release to center. Use the In and Out buttons to trim and ease each sail independently. The bar under each sail shows its power, and the shaded wedge on the round dial marks the no-go zone. Tap a sail's name to douse it or raise it again. The fan button starts a motor, which every boat here has, and shows its control. Ahead and Astern step the throttle from neutral to full either way. Settings sets the wind by Beaufort force or in knots.
+Drag a tiller to the left to turn the bow right. Drag right to turn left. You can use the tiller in cockpit view or the one on the round dial. Port and Stbd indicate where the bow turns when moving forward. Steering reverses when backing up and fades as the boat stops. Release to center. Use the In and Out buttons to trim and ease each sail independently. The bar under each sail shows its power, and the shaded wedge on the round dial marks the no-go zone. Tap a sail's name to douse it or raise it again. The fan button starts a motor, which every boat here has, and shows its control. Ahead and Astern step the throttle from neutral to full either way. Choose wind speed in knots or by Beaufort force. Force 0 gives calm conditions. Each saved sail remembers its simulated wind speed and direction across reloads.
 
 **For simulation only.** Do not use this app for navigation. [Read about the controls, datasets and limitations](CHARTS.md).
+
+## Sailing physics
+
+The wind instrument and orange arrow show true wind. Trim hints, automatic trim and heel respond to apparent wind, which changes as the boat moves. Expect a little sideways drift to leeward. A hard turn costs speed, so build up speed before tacking. If you stall head to wind, use the motor to regain steerage.
+
+The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All three boats use approximate performance curves for simulation.
 
 ## Sail
 

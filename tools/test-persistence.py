@@ -194,6 +194,22 @@ def voyage(browser,lake,boat,otherBoat,otherLake,fast):
     print(' Start new sail with an unchanged address: fresh start')
     s.close()
 
+def wind_settings(browser):
+    s=Sail(browser)
+    s.open('?lake=dowling&boat=sloop&weather=clear')
+    for force,knots,direction in [('0','0','180'),('5','19','0')]:
+        s.el('settings').click()
+        s.el('beaufort').select_option(force)
+        s.el('direction').fill(direction)
+        s.el('close').click()
+        s.reload()
+        assert s.el('direction').input_value()==direction
+        assert s.el('strength').input_value()==knots
+        assert s.el('beaufort').input_value()==force
+        if force=='0':assert s.el('wind').text_content()=='0.0'
+    s.close()
+    print('Calm, Beaufort force and wind direction survived reloads')
+
 def passage_speed(browser):
     s=Sail(browser)
     s.open('?lake=apostles')
@@ -264,9 +280,10 @@ def unavailable(browser):
 
 with sync_playwright() as p:
     browser=chromium(p)
-    wanted=sys.argv[1:] or ['apostles','harriet','speed','corrupt','unavailable']
+    wanted=sys.argv[1:] or ['apostles','harriet','wind','speed','corrupt','unavailable']
     if 'apostles' in wanted:voyage(browser,'apostles','cutter','sloop','dowling','20')
     if 'harriet' in wanted:voyage(browser,'harriet','sloop','sunfish','apostles','5')
+    if 'wind' in wanted:wind_settings(browser)
     if 'speed' in wanted:passage_speed(browser)
     if 'corrupt' in wanted:corrupt(browser)
     if 'unavailable' in wanted:unavailable(browser)
