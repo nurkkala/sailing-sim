@@ -65,7 +65,7 @@ export function clearSail(lake,boat){
 function valid(d){
  if(!isObject(d))return null
  const point=(u,v)=>num(u,-far,far)&&num(v,-far,far)
- if(!point(d.x,d.z)||!num(d.a,0,360)||!num(d.speed,0,40)||!num(d.simTime,0,1e9)||!num(d.epoch,0,1e14))return null
+ if(!point(d.x,d.z)||!num(d.a,0,360)||!num(d.speed,-10,40)||!num(d.simTime,0,1e9)||!num(d.epoch,0,1e14))return null
  if(!Number.isInteger(d.locationId)||d.locationId<0||d.locationId>99)return null
  if(!Array.isArray(d.trims)||d.trims.length!==3||!d.trims.every(v=>num(v,0,90)))return null
  if(!Array.isArray(d.waypoints)||d.waypoints.length>500)return null
@@ -80,7 +80,9 @@ function valid(d){
  return {x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,
   // Sails are up and the motor off in a record saved before these were kept.
-  raised:Array.isArray(d.raised)&&d.raised.length===3&&d.raised.every(v=>typeof v==='boolean')?d.raised.slice():[true,true,true],motor:d.motor===true}
+  raised:Array.isArray(d.raised)&&d.raised.length===3&&d.raised.every(v=>typeof v==='boolean')?d.raised.slice():[true,true,true],motor:d.motor===true,
+  // A record from when the motor was only on or off ran it flat out.
+  throttle:num(d.throttle,-1,1)?d.throttle:d.motor===true?1:0}
 }
 export function loadSail(lake,boat){
  const data=read(sailKey(lake,boat))

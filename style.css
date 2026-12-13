@@ -60,11 +60,12 @@ select,#go{border:var(--line);border-radius:10px;background:#17384d;color:white;
 @media(max-width:740px){footer{width:97vw;bottom:8px}.keys{gap:4px;margin-top:6px}.control{height:48px;border-radius:10px}.control span{font-size:9px;min-width:33px}.control b{font-size:14px}.control button{padding:0;min-width:0}.helm button{font-size:11px}.readouts{padding:7px 0}.round{bottom:142px}.cockpit footer{top:auto;bottom:8px}.cockpit .round{bottom:auto;top:115px;width:23vw}.cockpit #status{top:30%}#panel:has(#atlas:not([hidden])){padding:16px 10px}.chart-tools{gap:4px}.chart-tools button{width:33px;height:35px}#go,#start{padding:5px;font-size:11px;height:36px}#position{letter-spacing:.7px}}
 @media(max-height:540px){footer{width:59vw;bottom:6px}.round,.cockpit .round{top:auto;bottom:8px;width:16vw}.control{height:39px}.helm button{font-size:10px}.control b{font-size:12px}.readouts{padding:4px 0}#compass{top:10px}.cockpit footer{top:auto;bottom:6px}.keys{margin-top:4px}#status{top:23%}}
 #chart{touch-action:none;cursor:grab}#chart:active{cursor:grabbing}.chart-tools button:disabled{opacity:.42}
-[hidden],.clean #weatherUI,.clean #navLeg{display:none!important}
+[hidden],.clean #weatherUI,.clean #engine,.clean #navLeg{display:none!important}
 .readouts{padding:8px 0 5px;border-radius:18px 18px 0 0;border-bottom:0}section small{margin-bottom:2px}strong{font-size:28px}
 #sensors{border:var(--line);border-top:1px solid #ffffff24;border-radius:0 0 16px 16px;display:flex;background:var(--glass);align-items:center;justify-content:space-evenly;padding:7px 0;backdrop-filter:blur(12px)}
 #sensors span{display:flex;gap:4px;align-items:center;font-size:12px}#sensors b{font-weight:500}#sensors svg{width:15px;height:15px;color:#9ee6ed}
 #weatherUI{position:absolute;left:3%;top:100px;z-index:4}
+#engine{top:100px;height:37px}
 #wxToggle{display:flex;width:max-content;height:37px;padding:0 12px;border-radius:26px;gap:8px;font:600 13px 'Inter Variable';background:var(--glass)}
 #wxToggle svg{color:#8de1ef}#wxToggle svg:last-child{width:15px}
 #condition{border-left:var(--line);padding-left:10px;font-weight:400;font-size:12px}
@@ -87,22 +88,22 @@ input[type=datetime-local],input[type=url]{background:#183148;color:white;border
 .plot-tools{justify-content:flex-start;flex-wrap:wrap;margin-bottom:8px}
 #clearTrack,#clearFix{display:inline-block}
 #chart{max-height:48dvh}
-body.sighting>:is(footer,header,#dial,#map,#weatherUI,nav,#compass,#navLeg,#status){display:none!important}
+body.sighting>:is(footer,header,#dial,#map,#weatherUI,#engine,nav,#compass,#navLeg,#status){display:none!important}
 #optics{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 48% 63% at 50% 50%,transparent 68%,#0005 88%,#010709 100%)}
 #sight{position:absolute;top:50%;left:50%;width:148px;height:90px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #fff8);background:linear-gradient(#10212f,#10212f) center/1px 100% no-repeat,linear-gradient(#10212f,#10212f) center/100% 1px no-repeat,repeating-linear-gradient(90deg,#10212f 0 1px,transparent 1px 15px) center/121px 9px no-repeat}
 #sightControls{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);pointer-events:auto;background:#071925ed;border:var(--line);padding:12px;border-radius:18px;width:min(94vw,360px);text-align:center}
 #bearing{font-size:22px}#marked,#skyTime{display:block;font-size:12px;color:#a6deec;margin-top:6px}
 #sightControls :is(#sunSight,#moonSight,#skylineSight){display:inline-block;margin-top:9px;padding:7px 5px}
 #scope #traffic{max-width:72%}
-@media(max-width:920px){#weatherUI{top:83px}#scope{max-height:calc(100dvh - 141px)}#sensors span{font-size:11px}#navLeg{top:132px}}
+@media(max-width:920px){#weatherUI,#engine{top:83px}#scope{max-height:calc(100dvh - 141px)}#sensors span{font-size:11px}#navLeg{top:132px}}
 @media(max-width:740px){header{font-size:19px;gap:4px}header svg{width:28px}nav{gap:4px}nav button{width:32px;height:32px}nav svg.lucide{width:17px}
-#weatherUI{top:114px}#scope{max-height:calc(100dvh - 166px)}#wxToggle{height:34px;font-size:12px}#condition{font-size:11px}
+#weatherUI,#engine{top:114px}#engine{height:34px}#scope{max-height:calc(100dvh - 166px)}#wxToggle{height:34px;font-size:12px}#condition{font-size:11px}
 .round{bottom:155px}strong{font-size:23px}#sensors{padding:5px 0}#sensors span{font-size:10px;gap:2px}#sensors svg{width:13px}
-.cockpit #weatherUI{top:60px}.cockpit #compass{display:none}.cockpit #scope{max-height:calc(100dvh - 109px)}
+.cockpit #weatherUI,.cockpit #engine{top:60px}.cockpit #compass{display:none}.cockpit #scope{max-height:calc(100dvh - 109px)}
 #navLeg{top:151px;white-space:nowrap;font-size:11px}.cockpit #navLeg{top:95px}.plot-tools{gap:4px}.plot-tools button{font-size:11px;padding:6px}#status{top:28%}
 }
 @media(max-width:355px){header svg{display:none}header{font-size:17px}nav{gap:2px}nav button{width:29px}}
-@media(max-height:540px){.round{bottom:8px}#weatherUI,.cockpit #weatherUI{top:56px}#wxToggle{height:29px}#scope,.cockpit #scope{max-height:calc(100dvh - 100px)}#navLeg{top:77px}
+@media(max-height:540px){.round{bottom:8px}#weatherUI,.cockpit #weatherUI,#engine,.cockpit #engine{top:56px}#wxToggle,#engine{height:29px}#scope,.cockpit #scope{max-height:calc(100dvh - 100px)}#navLeg{top:77px}
 #sensors{padding:3px}strong{font-size:18px}.readouts{padding:3px 0}}
 #underway[aria-pressed=true]{background:#1c5164;border-color:#83d9e1}
 #scopeMap{margin-inline:auto;width:min(100%,max(210px,calc(109dvh - 621px)))}
@@ -196,3 +197,12 @@ nav,footer,.round{z-index:2}
 .sail.doused button{opacity:.4}
 #motor[aria-pressed=true]{background:#1c5164;border-color:#83d9e1;color:#a4eff4}
 @media(max-width:400px){nav{gap:2px}nav button{width:30px;height:30px}}
+/* Motor control: sits level with the radar button, on the other side */
+#engine{position:absolute;right:3%;z-index:3;width:max-content;min-width:0;flex:none;border-radius:26px}
+#engine button{width:auto;padding:0 13px;font:600 12px 'Inter Variable',sans-serif;color:#d3ebf0}
+#engine button:disabled{opacity:.35}
+#engine span{min-width:84px;font-size:9px;line-height:1.15}
+#engine b{font-size:12px;color:#a4eff4}
+#engine.astern b{color:#ffb358}
+/* On a phone the radar button drops its weather word to make room beside it */
+@media(max-width:740px){.motoring #condition{display:none}#engine button{padding:0 11px}}

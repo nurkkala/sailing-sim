@@ -192,25 +192,49 @@ assert.ok(run(start({speed:4}),{...hands,rudder:1},sea(sunfish),1).a>run(start({
  assert.deepEqual(bare.hoist,[0,0,0]);assert.deepEqual(bare.power,[0,0,0])
  assert.ok(bare.speed<.01&&Math.abs(bare.heel)<.01)
  assert.equal(bare.notice,'Sails down · Raise a sail or start the motor')
+ // With the sails down the boom sits amidships and stays there as the wind crosses the bow.
+ assert.ok(bare.angles.every(v=>Math.abs(v)<1e-6)&&bare.loose.every(v=>v===0))
+ for(const direction of [250,290,265,275]){
+  const shifted=run({...bare,a:270},{...hands,raised:[false,false,false]},sea(cutter,{direction}),5)
+  assert.ok(shifted.angles.every(v=>Math.abs(v)<1e-6)&&shifted.loose.every(v=>v===0),'boom moved to '+shifted.angles)
+ }
  const again=run(bare,hands,env,120)
  near(again.speed,all.speed,1e-3);assert.deepEqual(again.hoist,[1,1,1])
 }
 // Motor: every boat makes its motoring speed with the sails down, even dead upwind.
 for(const [boat,knots] of [[cutter,6.4],[sloop,4.4],[sunfish,4]]){
- const powered={...boat,motor:knots},down={...hands,raised:[false,false,false],motor:true}
- const upwind=run(start({a:270}),down,sea(powered),90)
+ const powered={...boat,motor:knots},down={...hands,raised:[false,false,false],engine:true},full={...down,throttle:1}
+ const upwind=run(start({a:270}),full,sea(powered),90)
  near(upwind.speed,knots,.01);assert.equal(upwind.notice,'');assert.ok(upwind.x<-100)
+ // Speed follows the throttle.
+ near(run(start({a:270}),{...down,throttle:2/3},sea(powered),90).speed,knots*2/3,.01)
+ near(run(start({a:270}),{...down,throttle:1/3},sea(powered),90).speed,knots/3,.01)
  // Sails up head to wind flog without stopping the boat or raising the irons notice.
- const flogging=run(start({a:270}),{...hands,motor:true},sea(powered),90)
+ const flogging=run(start({a:270}),{...hands,engine:true,throttle:1},sea(powered),90)
  near(flogging.speed,knots,.01);assert.equal(flogging.notice,'')
  // Motorsailing never goes slower than either alone.
- const reach=run(start(),hands,sea(powered),120),both=run(start(),{...hands,motor:true},sea(powered),120)
+ const reach=run(start(),hands,sea(powered),120),both=run(start(),{...hands,engine:true,throttle:1},sea(powered),120)
  assert.ok(both.speed>=Math.max(reach.speed,knots)-.01)
- // Without the switch on, or without an engine fitted, nothing changes.
- near(run(start(),hands,sea(powered),120).speed,run(start(),hands,sea(boat),120).speed)
- near(run(start(),{...hands,motor:true},sea(boat),120).speed,reach.speed)
- // Aground is aground under power too.
- const stuck=run(start({a:270}),down,sea(powered,{sound:()=>.3}),10)
+ // In neutral, or without an engine fitted, nothing changes.
+ near(run(start(),{...hands,engine:true,throttle:0},sea(powered),120).speed,run(start(),hands,sea(boat),120).speed)
+ near(run(start(),{...hands,engine:true,throttle:1},sea(boat),120).speed,reach.speed)
+ const idle=run(start({speed:0}),{...down,throttle:0},sea(powered),20)
+ assert.ok(idle.speed<.01);assert.equal(idle.notice,'Motor in neutral · Choose Ahead or Astern')
+ // Astern: half the push, the boat backs along its heading and the helm works in reverse.
+ const back=run(start({a:0,speed:0}),{...down,throttle:-1},sea(powered),90)
+ near(back.speed,-knots/2,.01);assert.ok(back.z>50&&Math.abs(back.x)<1e-6,'backed to '+back.x+','+back.z)
+ near(run(start({a:0,speed:0}),{...down,throttle:-.5},sea(powered),90).speed,-knots/4,.01)
+ const swing=run(back,{...down,throttle:-1,rudder:1},sea(powered),4)
+ assert.ok(swing.turn<0&&swing.a>180,'astern with starboard helm turned to '+swing.a)
+ assert.ok(run(upwind,{...full,rudder:1},sea(powered),4).turn>0)
+ // Back to neutral, she loses sternway instead of stopping dead.
+ const easing=run(back,{...down,throttle:0},sea(powered),1)
+ assert.ok(easing.speed<0&&easing.speed>back.speed)
+ assert.ok(Math.abs(run(back,{...down,throttle:0},sea(powered),60).speed)<.01)
+ // Aground is aground under power too, ahead or astern.
+ const stuck=run(start({a:270}),full,sea(powered,{sound:()=>.3}),10)
  assert.equal(stuck.speed,0);assert.equal(stuck.notice,'Aground · Steer toward deeper water')
+ const beached=run(start({a:0,speed:0}),{...down,throttle:-1},sea(powered,{gap:(x,z)=>60-z}),90)
+ assert.equal(beached.speed,0);assert.equal(beached.notice,'Aground · Steer toward deeper water');assert.ok(beached.z<60)
 }
 console.log('Sailing physics: speed, irons, trim, helm, heel, grounding, docks, chart limit, passage rate, dousing and motor passed')

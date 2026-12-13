@@ -32,14 +32,39 @@ with sync_playwright() as p:
  page.wait_for_function("document.querySelector('#status').textContent.startsWith('Sails down')")
  print('Sails down:',page.locator('#speed').inner_text(),'kn ·',page.locator('#status').inner_text())
 
- # Under power with no sail set, then stopped again.
- page.keyboard.press('e')
- assert page.locator('#motor').get_attribute('aria-pressed')=='true'
+ # The fan button starts the motor in neutral and shows its control.
+ order=lambda:page.locator('#throttle').inner_text()
+ assert page.locator('#engine').is_hidden()
+ page.locator('#motor').click()
+ assert page.locator('#motor').get_attribute('aria-pressed')=='true' and page.locator('#engine').is_visible()
+ assert order()=='Neutral'
+ page.wait_for_function("document.querySelector('#status').textContent.startsWith('Motor in neutral')")
+ # Ahead steps up to full and stops there.
+ ahead=page.locator('[data-throttle="1"]');astern=page.locator('[data-throttle="-1"]')
+ ahead.click();assert order()=='Slow ahead'
+ page.wait_for_function(speed+'>=2')
+ slow=float(page.locator('#speed').inner_text());assert slow<2.4,slow
+ ahead.click();ahead.click();assert order()=='Full ahead' and ahead.is_disabled()
  page.wait_for_function(speed+'>=6.2')
  assert page.locator('#status').inner_text()==''
- print('Motoring:',page.locator('#speed').inner_text(),'kn')
+ print('Full ahead:',page.locator('#speed').inner_text(),'kn')
+ # Astern backs the boat along her heading.
+ for step in range(5):astern.click()
+ assert order()=='Full astern' and astern.is_disabled()
+ page.keyboard.press('m')
+ page.wait_for_function("document.querySelector('#boatCoords').textContent.includes('astern')")
+ page.keyboard.press('m')
+ page.wait_for_function(speed+'>=3')
+ print('Full astern:',page.locator('#speed').inner_text(),'kn')
+ # Keys: E and Q step the throttle, X stops the motor and hides the control.
+ page.keyboard.press('e');assert order()=='Slow astern'
+ page.keyboard.press('q');assert order()=='Full astern'
+ page.keyboard.press('x')
+ assert page.locator('#motor').get_attribute('aria-pressed')=='false' and page.locator('#engine').is_hidden()
+ page.wait_for_function(speed+'<1')
+ page.keyboard.press('e');assert order()=='Slow ahead' and page.locator('#engine').is_visible()
  page.locator('#motor').click()
- assert page.locator('#motor').get_attribute('aria-pressed')=='false'
+ assert page.locator('#engine').is_hidden()
  page.wait_for_function(speed+'<1')
 
  # One sail back up by tapping its name, the others still down.
@@ -70,7 +95,8 @@ with sync_playwright() as p:
  assert sails(page)!=['Down']
  page.keyboard.press('1')
  assert sails(page)==['Down']
- page.keyboard.press('e')
+ for step in range(3):page.keyboard.press('e')
+ assert page.locator('#throttle').inner_text()=='Full ahead'
  page.wait_for_function(speed+'>=3.8')
  print('Sunfish motoring:',page.locator('#speed').inner_text(),'kn')
  assert not errors,errors

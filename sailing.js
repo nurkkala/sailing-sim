@@ -2,7 +2,8 @@
 // state: {x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative,rate,auto}
 // power is each sail's share of full drive, 0 to 1. ideal is the trim that gives 1.
 // hoist runs from 0 for a doused sail to 1 for one fully raised.
-// controls: {rudder,manual:[-1|0|1 per sail],auto,rate,raised:[true|false per sail],motor}
+// controls: {rudder,manual:[-1|0|1 per sail],auto,rate,raised:[true|false per sail],engine,throttle}
+// throttle runs from -1 for full astern through 0 for neutral to 1 for full ahead.
 // env: {boat:{drive,draft,limit,small,maxTrim,motor},wind,direction,inland,feetWarning,gap,sound,inBounds,docks}
 // Sails are raised and the motor is off unless the controls say otherwise.
 const {sin,cos,abs}=Math,rad=Math.PI/180
@@ -13,7 +14,9 @@ const copy=s=>({...s,trims:[...s.trims],angles:[...s.angles],loose:[...s.loose],
 export function steer(state,controls,env,dt){
  const s=copy(state),{small}=env.boat
  s.rudder+=(controls.rudder-s.rudder)*dt*8
- s.turn+=(s.rudder*(small?10+s.speed*4.3:6+s.speed*1.4)-s.turn)*dt*(small?5:3)
+ // Going astern the rudder swings the stern, so the bow turns the other way.
+ const way=abs(s.speed),bite=(small?10+way*4.3:6+way*1.4)*(s.speed<-.3?-1:1)
+ s.turn+=(s.rudder*bite-s.turn)*dt*(small?5:3)
  s.a=wrap(s.a+s.turn*dt)
  s.rate=abs(s.rudder)>.02||env.gap(s.x,s.z)<55||(s.depth!==null&&s.depth<env.feetWarning*.3048)?1:Math.min(env.inland?5:60,controls.rate)
  return s
@@ -43,20 +46,23 @@ export function sail(state,controls,env,dt){
   const power=flow*Math.exp(-error*error)*s.hoist[i]
   s.power[i]=power;s.ideal[i]=opt
   drive+=power*boat.drive[i]
-  s.loose[i]=1-flow*clamp(1.35-error,0,1)
-  s.angles[i]+=(-Math.sign(relative)*Math.min(s.trims[i],angle)-s.angles[i])*dt*2.8
+  // A doused sail is sheeted amidships and cannot flog, so its boom stays put
+  // when the wind shifts from one bow to the other.
+  s.loose[i]=(1-flow*clamp(1.35-error,0,1))*s.hoist[i]
+  s.angles[i]+=(-Math.sign(relative)*Math.min(s.trims[i],angle)*s.hoist[i]-s.angles[i])*dt*2.8
   if(s.hoist[i]>.5&&abs(error)>Math.max(.8,err)){
    err=abs(error)
    s.notice=['Main','Jib','Staysail'][i]+(error>0?' · Trim in':' · Ease out')
   }
  }
  s.auto=auto
- const motoring=!!(controls.motor&&boat.motor)
+ const throttle=boat.motor?clamp(controls.throttle||0,-1,1):0,motoring=throttle!==0
  if(angle<34&&canvas>.5&&!motoring)s.notice='In irons · Turn away from the wind'
- if(canvas<.5&&!motoring&&s.speed<1)s.notice='Sails down · Raise a sail or start the motor'
+ if(canvas<.5&&!motoring&&abs(s.speed)<1)s.notice=controls.engine&&boat.motor?'Motor in neutral · Choose Ahead or Astern':'Sails down · Raise a sail or start the motor'
  const sailing=Math.min(boat.limit,wind*(small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive
- // The motor holds its cruising speed. Sails add to it only once they would go faster.
- const target=motoring?Math.max(sailing,boat.motor):sailing
+ // Ahead, the motor holds the speed its throttle asks for and sails add to it only once they
+ // would go faster. Astern it has half the push and works against whatever the sails give.
+ const target=throttle>0?Math.max(sailing,boat.motor*throttle):throttle<0?sailing+boat.motor*.5*throttle:sailing
  s.speed+=(target-s.speed)*dt*(small?.59:.27)
  s.heel+=(Math.sign(relative)*Math.min(small?25:29,wind*(small?1.31:.95))*sin(angle*rad)*drive-s.heel)*dt
  let distance=s.speed*.51444*dt*rate
