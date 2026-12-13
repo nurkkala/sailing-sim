@@ -2,6 +2,7 @@ import {lakeConditions,windField,dropAnchor,dockNear,swing} from './lake-effects
 import {soundscape} from './soundscape.js'
 import {thunderQueue,halyards} from './acoustics.js'
 import {depthAlarm,clearance} from './depth-alarm.js'
+import {recorder,gpx} from './gpx.js'
 import {showWaypoint} from './waypoint.js'
 import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
@@ -36,6 +37,8 @@ const ideal=[38,27,22]
 const raised=[true,true,true],hoist=[1,1,1]
 const storm=thunderQueue(),rigging=halyards()
 const shoal=depthAlarm()
+// Everything sailed this session, for export. Unlike the chart's track it survives relocations and restarts as separate segments.
+const passage=recorder(inland?5:15)
 let alarmFeet=feetWarning,pipped=0
 let hush=()=>{}   // set once sound is switched on
 // The motor is off, or running at one of these orders. It starts in neutral.
@@ -107,6 +110,8 @@ const maxZoom=inland?4:8
 let moving=false,movePoint=null,moveIndex=-1
 // The waypoint selected on the chart, whether it is being moved, and where to: [u,v,allowed].
 let picked=-1,shifting=false,shiftTo=null
+// Simulated time, in ms, at the first point of the chart's track. Saved so a resumed track can be given times.
+let trackFrom=0
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 // legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
 let legFrom=null,progress=null
@@ -239,6 +244,7 @@ function restart(){
  x=east;z=south;a=heading
  panX=panZ=zoomLevel=0
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
+ passage.cut();trackFrom=epoch
  legFrom=progress=null;overGround(x,z,0,true)
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
@@ -323,7 +329,7 @@ function saveLog(force=false){
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
- saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,trackFrom,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
 }
 function resume(log){
  if(!log)return
@@ -332,6 +338,8 @@ function resume(log){
  $('direction').value=log.direction??starts[locationId][4]
  $('strength').value=log.strength??lake.wind
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
+ trackFrom=log.trackFrom??epoch+simTime*1000
+ passage.seed(track,trackFrom,epoch+simTime*1000)
  waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
  // The saved leg start only fits if the route survived whole.
  legFrom=waypoints.length===log.waypoints.length?log.leg:null;overGround(x,z,simTime,true)
@@ -579,6 +587,7 @@ function legDetail(){
 function navigation(){
  let [u,v]=track.at(-1)
  if(Math.hypot(u-x,v-z)>15){track.push([x,z]);if(track.length>6000)track.shift()}
+ passage.add(x,z,dateNow())
  // The next leg starts at the mark just passed.
  if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40)){legFrom=waypoints.shift().slice(0,2);if(picked>=0)pick(picked-1)}
  const velocity=overGround(x,z,simTime)
@@ -607,6 +616,7 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
   $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
   for(const id of ['undo','skip','resetRoute'])$(id).disabled=!waypoints.length
   $('clearFix').disabled=!fix
+  $('exportTrack').disabled=passage.points<2
   const b=berth()
   $('berth').hidden=moving
   $('secure').disabled=!b.ok;$('secure').textContent=b.title
@@ -657,7 +667,22 @@ $('underway').onclick=()=>{
 }
 $('undo').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints.pop();navigation();chart(true)}
 $('skip').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints.shift();legFrom=null;navigation();chart(true)}
-$('clearTrack').onclick=()=>{track=[[x,z]];chart(true)}
+$('clearTrack').onclick=()=>{track=[[x,z]];passage.clear();trackFrom=epoch+simTime*1000;chart(true)}
+$('exportTrack').onclick=async()=>{
+ if(passage.points<2)return
+ const when=new Date(passage.segments[0][0][2])
+ const text=gpx({name:lake.name+' · '+vessel.name,description:'Simulated sail in the Sailing Simulator. Times are on the simulated clock.',time:when.getTime(),
+  tracks:[{name:lake.name+' track',segments:passage.segments}]},ll)
+ const file=new File([text],'sailing-'+lakeId+'-'+when.toISOString().slice(0,10)+'.gpx',{type:'application/gpx+xml'})
+ // The share sheet is the dependable way to save a file from an installed iPhone app. Elsewhere a download link does it.
+ if(matchMedia('(pointer: coarse)').matches&&navigator.canShare?.({files:[file]})){
+  try{await navigator.share({files:[file],title:file.name});return}catch(e){if(e.name==='AbortError')return}
+ }
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(file);link.download=file.name
+ document.body.append(link);link.click();link.remove()
+ setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+}
 $('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
 $('resetRoute').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints=[];navigation();chart(true)}
 $('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
@@ -726,6 +751,7 @@ $('jump').onclick=()=>{
  x=movePoint[0];z=movePoint[1]
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
  legFrom=null;overGround(x,z,simTime,true)
+ passage.cut();trackFrom=epoch+simTime*1000
  track=[[x,z]];depth=sound(x,z);notice='';turn=rudder=speed=0
  resetInput();setMove(false);saveLog(true);panX=panZ=zoomLevel=0;panel.close()
 }
