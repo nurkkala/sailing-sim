@@ -26,7 +26,7 @@ The wind instrument and orange arrow show true wind. Trim hints, automatic trim 
 
 The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All three boats use approximate performance curves for simulation.
 
-Watch the red port and green starboard telltales on each sail. Both stream aft when the sail draws. Trim in if the windward yarn lifts, ease if the leeward one lifts. Turn on sound to hear the sail flutter, water against the hull and occasional local wildlife. In a thunderstorm, count the seconds from a flash to its thunder and divide by three for the distance in kilometres. Under bare poles in a breeze the halyards tap the mast, faster as the wind rises.
+Watch the red port and green starboard telltales on each sail. Both stream aft when the sail draws. Trim in if the windward yarn lifts, ease if the leeward one lifts. Turn on sound to hear the sail flutter, water against the hull and occasional local wildlife. In a thunderstorm, count the seconds from a flash to its thunder and divide by three for the distance in kilometres. Under bare poles in a breeze the halyards tap the mast, faster as the wind rises. A sheet hisses while it runs, and on the cutter the winch clicks as you grind one in. Both stop when the sheet reaches the end of its travel.
 
 The wind setting describes exposed water. Land and trees shelter the boat and bend the local wind. Waves grow with wind duration and the distance over open water upwind. Reduced effects turns off spray and shortens the wake.
 

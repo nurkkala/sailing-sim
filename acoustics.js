@@ -56,3 +56,28 @@ export function halyards(random=Math.random){
   return {level,pitch}
  }
 }
+// Sheets running and winches turning. Call once a frame with each sail's sheet angle.
+// Returns, per sail, how fast its line is moving (0 to 1) and how many winch pawls clicked this frame.
+// A sheet makes noise only while it travels, so one held at either end of its travel is silent.
+// winches says which sails are sheeted on a winch. The rest are hauled hand over hand and only hiss.
+export function sheets(winches,pawl=2.4){
+ let before=null,hauled=[]
+ return function(trims,dt){
+  const out=trims.map(()=>({run:0,clicks:0,easing:false}))
+  if(before&&dt>0&&dt<1){
+   trims.forEach((trim,i)=>{
+    const moved=trim-before[i],rate=abs(moved)/dt
+    // Under a degree a second is the sail settling, not a hand on the sheet.
+    if(rate<1)return
+    out[i].run=min(1,rate/28);out[i].easing=moved>0
+    // A winch clicks as it grinds a sheet in. Eased, the line slips round the drum without a sound from the pawls.
+    if(winches[i]&&moved<0){
+     hauled[i]=(hauled[i]||0)-moved
+     out[i].clicks=floor(hauled[i]/pawl);hauled[i]-=out[i].clicks*pawl
+    }
+   })
+  }
+  before=[...trims]
+  return out
+ }
+}

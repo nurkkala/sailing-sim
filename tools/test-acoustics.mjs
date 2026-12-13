@@ -69,4 +69,30 @@ assert.ok(new Set(gaps.map(g=>g.toFixed(2))).size>gaps.length*.3)
 // A gust in the middle of a quiet spell brings them on and they fade again after it.
 const gust=run(t=>t>40&&t<80?18:3)
 assert.ok(gust.times.length>20&&gust.times.every(t=>t>40&&t<80.2))
+// Sheets and winches.
+{
+ const {sheets}=await import('../acoustics.js')
+ const run=(watch,frames,step)=>{let trims=[40,30,20],total=[0,0,0],ran=[0,0,0];watch(trims,1/60)
+  for(let f=0;f<frames;f++){trims=trims.map((t,i)=>Math.max(4,Math.min(87,t+step[i])));const now=watch(trims,1/60);now.forEach((s,i)=>{total[i]+=s.clicks;if(s.run>0)ran[i]++})}
+  return {total,ran,trims}}
+ // A cutter: every sheet is on a winch. Hauling the jib alone clicks the jib winch alone, and its line alone runs.
+ let got=run(sheets([true,true,true]),50,[0,-28/60,0])
+ assert.deepEqual(got.ran,[0,50,0]);assert.ok(got.total[1]>=8&&got.total[1]<=10,String(got.total[1]));assert.equal(got.total[0]+got.total[2],0)
+ // Easing runs the line with no clicks.
+ got=run(sheets([true,true,true]),60,[28/60,0,0])
+ assert.deepEqual(got.ran,[60,0,0]);assert.deepEqual(got.total,[0,0,0])
+ // At the end of its travel the sheet stops and so does the sound, though the hand is still on it.
+ got=run(sheets([true,true,true]),240,[0,0,-28/60])
+ assert.equal(got.trims[2],4);assert.ok(got.ran[2]>30&&got.ran[2]<36,String(got.ran[2]));assert.ok(got.total[2]>=6&&got.total[2]<=7)
+ // A dinghy has no winch: the line runs, nothing clicks.
+ got=run(sheets([false]),60,[-28/60,0,0])
+ assert.equal(got.ran[0],60);assert.equal(got.total[0],0)
+ // Two sheets at once are heard separately, and a sail settling by a hair is not a sheet being worked.
+ got=run(sheets([true,true,true]),60,[-28/60,28/60,.005])
+ assert.ok(got.total[0]>8&&got.total[1]===0&&got.ran[1]===60&&got.ran[2]===0)
+ // Faster hauling is louder and clicks faster. A long pause between frames is ignored.
+ const quick=sheets([true]),slow=sheets([true]);quick([40],1/60);slow([40],1/60)
+ assert.ok(quick([39.5],1/60)[0].run>slow([39.9],1/60)[0].run)
+ const idle=sheets([true]);idle([40],1/60);assert.equal(idle([20],5)[0].run,0)
+}
 console.log('Thunder delay and halyard timing passed')

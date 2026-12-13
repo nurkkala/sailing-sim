@@ -1,6 +1,6 @@
 import {lakeConditions,windField,dropAnchor,dockNear,swing,hullResponse} from './lake-effects.js'
 import {soundscape} from './soundscape.js'
-import {thunderQueue,halyards} from './acoustics.js'
+import {thunderQueue,halyards,sheets} from './acoustics.js'
 import {depthAlarm} from './depth-alarm.js'
 import {lookout,describe} from './collision.js'
 import {display as unit,setUnits,choices,clean as cleanUnits} from './units.js'
@@ -44,6 +44,9 @@ const ideal=[38,27,22]
 // Each sail is raised or doused on its own. hoist follows as the sail goes up or comes down.
 const raised=[true,true,true],hoist=[1,1,1]
 const storm=thunderQueue(),rigging=halyards()
+// Sheets hiss as they run. Only the cutter has winches to click.
+const sheetWatch=sheets(vessel.drive.map(()=>!small))
+let sheetAt=0
 const shoal=depthAlarm()
 // Totals for the sail in progress and the kept entries for finished ones.
 let voyageLog=tally(),passages=entries(loadPassages())
@@ -561,6 +564,12 @@ function draw(){
   const tap=rigging(t,wind,heel*rad+wave.roll)
   const slack=Math.max(1-Math.max(...vessel.drive.map((_,i)=>hoist[i])),.3*Math.max(0,1-abs(speed)/3))
   if(tap&&enabled&&slack>.05)ambience.slap({...tap,level:tap.level*slack})
+  // Each sheet is heard only while it travels, and a winch only while it grinds one in.
+  const lines=sheetWatch(trims.slice(0,sailsCount),t-sheetAt)
+  sheetAt=t
+  const heard=enabled&&!panel.open
+  ambience.sheet(heard?Math.max(...lines.map((line,i)=>line.run*hoist[i])):0)
+  if(heard)for(let i=Math.min(3,lines.reduce((n,line,i)=>n+(hoist[i]>.5?line.clicks:0),0));i>0;i--)ambience.click()
   volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
   engine.gain.setTargetAtTime(enabled&&motor?.035+.05*abs(orders[order][0]):0,audio.currentTime,.3)
  }

@@ -10,7 +10,7 @@ export function soundscape(ctx,buffer,lake,lights){
   source.start(0,Math.random()*buffer.duration)
   return gain.gain
  }
- const lap=tone(370,'lowpass'),wash=tone(1800,'bandpass'),impact=tone(170,'bandpass'),flap=tone(690,'bandpass')
+ const lap=tone(370,'lowpass'),wash=tone(1800,'bandpass'),impact=tone(170,'bandpass'),flap=tone(690,'bandpass'),rope=tone(1150,'bandpass')
  let next=5,horn=9
  function call(hz,seconds,level,pan,kind){
   const o=ctx.createOscillator(),g=ctx.createGain(),p=ctx.createStereoPanner()
@@ -68,6 +68,17 @@ export function soundscape(ctx,buffer,lake,lights){
  return {
   enable(on){master.gain.setTargetAtTime(on?1:0,ctx.currentTime,.035)},
   thunder,slap,
+  // A sheet running through its blocks: a rough hiss that follows how fast the line moves.
+  sheet(level){rope.setTargetAtTime(.11*level,ctx.currentTime,.03)},
+  // One pawl of a winch dropping into its ratchet.
+  click(){
+   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),now=ctx.currentTime
+   source.buffer=buffer
+   filter.type='bandpass';filter.frequency.value=1700+500*Math.random();filter.Q.value=4
+   gain.gain.setValueAtTime(.16,now);gain.gain.exponentialRampToValueAtTime(.0005,now+.028)
+   source.connect(filter).connect(gain).connect(master)
+   source.start(now,Math.random()*(buffer.duration-.1),.04)
+  },
   // Two short pips for the depth alarm.
   pips(){
    for(const delay of [0,.17]){

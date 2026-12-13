@@ -11,7 +11,7 @@ window.started=[]
 for(const kind of ['AudioBufferSourceNode','OscillatorNode']){
  const start=window[kind].prototype.start
  window[kind].prototype.start=function(...a){
-  window.started.push({kind,loop:!!this.loop,at:this.context.currentTime,stopped:false,node:this})
+  window.started.push({kind,loop:!!this.loop,at:this.context.currentTime,stopped:false,node:this,length:a[2]})
   return start.apply(this,a)
  }
  const stop=window[kind].prototype.stop
@@ -24,7 +24,9 @@ for(const kind of ['AudioBufferSourceNode','OscillatorNode']){
 """
 # A peal is a looping noise source with a scheduled stop. A halyard tap is a short one-shot noise burst.
 peals="window.started.filter(s=>s.kind==='AudioBufferSourceNode'&&s.loop&&s.stop!==undefined).length"
-taps="window.started.filter(s=>s.kind==='AudioBufferSourceNode'&&!s.loop).length"
+taps="window.started.filter(s=>s.kind==='AudioBufferSourceNode'&&!s.loop&&s.length>.06).length"
+# A winch pawl is a shorter one still.
+clicks="window.started.filter(s=>s.kind==='AudioBufferSourceNode'&&!s.loop&&s.length<.06).length"
 with sync_playwright() as p:
  b=chromium(p,['--autoplay-policy=no-user-gesture-required'])
  def launch(query):
@@ -63,6 +65,44 @@ with sync_playwright() as p:
  calm=page.evaluate(taps)-before
  assert calm==0,calm
  print('Halyards:',breezy,'taps in a fresh breeze, none muted or in a calm')
+ assert not page.errors,page.errors
+ page.close()
+
+ # Winches: the cutter's click while a sheet is ground in, not while it is eased, not at the end of its travel and not when muted.
+ page=launch('?lake=apostles&boat=cutter&weather=clear')
+ page.locator('#sound').click()
+ page.wait_for_timeout(1000)
+ assert page.evaluate(clicks)==0
+ page.keyboard.down('s');page.wait_for_timeout(1500);page.keyboard.up('s')
+ assert page.evaluate(clicks)==0,'clicks while easing'
+ page.keyboard.down('w')
+ page.wait_for_function(clicks+'>=5')
+ # Held in until the sheet is two-blocked, the winch falls silent.
+ page.wait_for_function("document.querySelector('#trim').textContent==='4°'",timeout=60000)
+ page.wait_for_timeout(600)
+ stopped=page.evaluate(clicks)
+ page.wait_for_timeout(1500)
+ assert page.evaluate(clicks)==stopped,'clicks at the end of travel'
+ page.keyboard.up('w')
+ # The jib has its own winch.
+ page.keyboard.down('f');page.wait_for_timeout(1200);page.keyboard.up('f')
+ page.keyboard.down('r');page.wait_for_function(clicks+'>=%d'%(stopped+3));page.keyboard.up('r')
+ # Muted: the sheet still moves, nothing is heard.
+ page.locator('#sound').click()
+ page.wait_for_timeout(300)
+ muted=page.evaluate(clicks)
+ page.keyboard.down('s');page.wait_for_timeout(800);page.keyboard.up('s')
+ page.keyboard.down('w');page.wait_for_timeout(1500);page.keyboard.up('w')
+ assert page.evaluate(clicks)==muted,'clicks while muted'
+ print('Winches:',stopped,'clicks grinding the main in, none easing, at the stop or muted')
+ assert not page.errors,page.errors
+ page.close()
+ # A Sunfish has no winch: hauling the sheet clicks nothing.
+ page=launch('?lake=dowling&boat=sunfish&weather=clear')
+ page.locator('#sound').click()
+ page.keyboard.down('s');page.wait_for_timeout(800);page.keyboard.up('s')
+ page.keyboard.down('w');page.wait_for_timeout(1500);page.keyboard.up('w')
+ assert page.evaluate(clicks)==0
  assert not page.errors,page.errors
  page.close()
 
