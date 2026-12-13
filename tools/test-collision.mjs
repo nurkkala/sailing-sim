@@ -33,7 +33,7 @@ assert.equal(watch(me,[parallel,receding,ahead],'sim'),null)
 let threat=watch(me,[parallel,crossing,ship(20,-1000,180,5,'B','Motorboat 2')],'sim')
 assert.equal(threat.id,'A');near(threat.tcpa,100,.5)
 assert.equal(describe(threat),'Sailboat 1 · CPA 0 m in 1:40')
-assert.equal(describe({name:'Tug',cpa:463,tcpa:605},true),'Tug · CPA 0.25 NM in 10:05')
+assert.equal(describe({name:'Tug',cpa:463,tcpa:605},m=>(m/1852).toFixed(2)+' NM'),'Tug · CPA 0.25 NM in 10:05')
 // Beyond the horizon nothing is said yet.
 assert.equal(lookout(40,60)(me,[crossing],'sim'),null)
 // Unknown course or speed, as some AIS reports have, cannot be judged.

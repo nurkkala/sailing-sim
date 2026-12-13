@@ -2,6 +2,7 @@ import {inland,lat0,lon0} from './voyage.js'
 import {land,landAreas,lakeWater} from './geography.js'
 import {bearing,grid} from './sky.js'
 import {scenarios} from './weather.js'
+import {display as unit} from './units.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,PI}=Math,rad=PI/180
 const canvas=$('scopeMap'),g=canvas.getContext('2d')
@@ -128,9 +129,9 @@ export function radar(wx,traffic,x,z,a,time,status){
  g.fillText(range+' NM',211,263)
  const target=targets.find(s=>s.id===selected)
  const age=target?.timestamp?' · '+Math.floor((Date.now()-target.timestamp)/60000)+'m old':''
- $('details').textContent=target?target.name+' · '+(hypot(target.u,target.v)/scale/1852).toFixed(2)+' NM · BRG '+bearing(atan2(target.u,-target.v)/rad)+' · COG '+(target.course==null?'—':bearing(target.course))+' · '+(target.speed?.toFixed(1)??'—')+' kn'+age:vessels?(traffic.threat?'Close approach · '+traffic.threat.text:targets.length?'Tap a white vessel for range and bearing.':'No vessels in range'):'Vessel overlay off'
+ $('details').textContent=target?target.name+' · '+unit.range(hypot(target.u,target.v)/scale)+' · BRG '+bearing(atan2(target.u,-target.v)/rad)+' · COG '+(target.course==null?'—':bearing(target.course))+' · '+(target.speed==null?'—':unit.speed(target.speed))+' '+unit.speedUnit+age:vessels?(traffic.threat?'Close approach · '+traffic.threat.text:targets.length?'Tap a white vessel for range and bearing.':'No vessels in range'):'Vessel overlay off'
  $('trafficCount').textContent=vessels?targets.length+' in range':'Hidden'
- $('wxInfo').textContent=bearing(wx.local?.direction??wx.direction)+' local wind · Gust '+Math.round(wx.gust*(wx.wind&&wx.local?wx.local.wind/wx.wind:1))+' kn · Vis '+wx.visibility.toFixed(1)+' NM · '+(wx.mm/25.4).toFixed(2)+' in/h'
+ $('wxInfo').textContent=bearing(wx.local?.direction??wx.direction)+' local wind · Gust '+unit.speed(wx.gust*(wx.wind&&wx.local?wx.local.wind/wx.wind:1),0)+' '+unit.speedUnit+' · Vis '+unit.range(wx.visibility*1852,1)+' · '+(wx.mm/25.4).toFixed(2)+' in/h'
  $('wxSource').textContent=live?status+(rain?' · '+(radarImage&&Date.now()-radarTime<600000?'IEM NEXRAD fetched '+new Date(radarTime).toISOString().slice(11,16)+' UTC':request?'Loading NEXRAD…':'Radar unavailable'):''):'Simulated weather · '+(minutes&&rain?'Rain forecast only. Vessels show current positions.':'North up · Rings '+(range/3).toFixed(range<=1?2:0)+' NM')
  $('shipSource').textContent=traffic.mode==='sim'?'Simulated traffic':(traffic.mode==='public'?'SubTel Forum · limited fleet. ':'AISHub · ')+(traffic.message==='AIS'?(traffic.items.length?'Reports under 15 minutes old':'No recent reports in area'):traffic.message)+'. No simulated vessels.'
 }

@@ -22,6 +22,8 @@ export function loadSettings(){
  if(!isObject(data)){if(data!==null)remove(root+'settings');return out}
  if(typeof data.auto==='boolean')out.auto=data.auto
  if(num(data.glow,25,100))out.glow=data.glow
+ // Unit choices are checked against the known ones where they are applied.
+ if(isObject(data.units)){out.units={};for(const k of ['depth','distance','temperature','pressure'])if(typeof data.units[k]==='string'&&data.units[k].length<12)out.units[k]=data.units[k]}
  // Alarm depth in feet for each lake, since a setting that suits Superior would sound all day on a pond.
  if(isObject(data.alarm)){
   const alarm={}

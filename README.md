@@ -58,6 +58,10 @@ To test an installation: add it to the home screen, start a sail, drop a waypoin
 
 The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.
 
+## Units
+
+Settings has a **Units** section: depth in feet or metres, speed and distance in knots and nautical miles, km/h and kilometres, or mph and miles, temperature in Fahrenheit or Celsius, and pressure in inches of mercury or hectopascals. The choice applies to the instruments, chart soundings, the shallow alarm and its depth list, waypoint and close-approach readouts and the guide, and is remembered. Radar range rings, the chart scale bar, anchor rode and the wind setting stay in nautical miles, metres and knots.
+
 ## Close approaches
 
 When another vessel is converging and will pass close, the status line shows **Close approach** with her name, the closest point of approach (CPA) and the time until it. The radar rings her in orange. Close means inside 25 m within a minute and a half on the small lakes, and inside a cable (0.1 NM) within five minutes on Lake Superior. The warning clears once she has passed, opened out or dropped off the feed. Vessels running parallel or drawing away are not flagged. Simulated and live AIS vessels are judged separately, and a live report without course or speed cannot be judged.

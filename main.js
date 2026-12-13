@@ -1,9 +1,10 @@
 import {lakeConditions,windField,dropAnchor,dockNear,swing} from './lake-effects.js'
 import {soundscape} from './soundscape.js'
 import {thunderQueue,halyards} from './acoustics.js'
-import {depthAlarm,clearance} from './depth-alarm.js'
+import {depthAlarm} from './depth-alarm.js'
 import {recorder,gpx} from './gpx.js'
 import {lookout,describe} from './collision.js'
+import {display as unit,setUnits,choices,clean as cleanUnits} from './units.js'
 import {showWaypoint} from './waypoint.js'
 import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
@@ -215,10 +216,9 @@ for(const k of ['sun','moon'])$(k+'Sight').onclick=()=>{
 function instruments(){
  const now=dateNow(),live=$('scenario').value==='live'
  if(live&&!fetching&&(Date.now()-lastRequest>(weatherFailed?60000:600000)||(!weatherFailed&&Date.now()-lastRequest>60000&&Math.hypot(wx.x-x,wx.z-z)>4000)))refreshWeather()
- const degreesF=(wx.temperature-(wx.observed?0:5*(1-sky.day)))*1.8+32
- $('temp').textContent=Math.round(degreesF)+'°F'
+ $('temp').textContent=unit.temperature(wx.temperature-(wx.observed?0:5*(1-sky.day)))
  $('rh').textContent=Math.round(wx.humidity)+'% RH'
- $('pressure').textContent=(wx.pressure*.029529983).toFixed(2)+' inHg'
+ $('pressure').textContent=unit.pressure(wx.pressure)
  $('clock').textContent=localTime(now)
  $('condition').textContent=(live?(weatherFailed?'Offline · ':wx.observed?'Current · ':'Loading · '):'')+wx.condition+(traffic.mode!=='sim'?' · AIS':'')
  if(sight){
@@ -291,15 +291,37 @@ if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
 if(stored.weather)$('scenario').value=stored.weather
 if(stored.palette)$('palette').value=stored.palette
 // Shallow alarm depth, kept per lake. The default suits the lake and boat.
-for(const feet of [0,3,4,5,6,8,10,12,15,20,25,30,40,50])$('alarmDepth').add(new Option(feet?feet+' ft':'Off',feet))
-if(stored.alarm&&lakeId in stored.alarm&&offers($('alarmDepth'),String(stored.alarm[lakeId])))alarmFeet=stored.alarm[lakeId]
-$('alarmDepth').value=alarmFeet
+if(stored.alarm&&lakeId in stored.alarm)alarmFeet=stored.alarm[lakeId]
+// Units for the readouts. The alarm list and the fixed text that names a unit follow the choice.
+const unitChoice=cleanUnits(stored.units),alarms={...stored.alarm}
+setUnits(unitChoice)
 function alarmNote(){
- const draft=vessel.draft/.3048
- $('alarmNote').textContent=alarmFeet?'Draft '+draft.toFixed(1)+' ft · Sounds with '+Math.max(0,alarmFeet-draft).toFixed(1)+' ft under the keel. Tap the depth readout to silence it.':'Draft '+draft.toFixed(1)+' ft · No warning before grounding.'
+ const draft=unit.depth(vessel.draft)+' '+unit.depthUnit
+ $('alarmNote').textContent=alarmFeet?'Draft '+draft+' · Sounds with '+unit.depth(Math.max(0,alarmFeet*.3048-vessel.draft))+' '+unit.depthUnit+' under the keel. Tap the depth readout to silence it.':'Draft '+draft+' · No warning before grounding.'
 }
-alarmNote()
-const alarms={...stored.alarm}
+function applyUnits(){
+ setUnits(unitChoice)
+ // The alarm keeps its depth and moves to the nearest one on offer in the new unit.
+ const offered=[[0,'Off'],...unit.alarms().map(([m,label])=>[Math.round(m/.3048*100)/100,label])]
+ $('alarmDepth').replaceChildren(...offered.map(([feet,label])=>new Option(label,feet)))
+ if(alarmFeet)alarmFeet=offered.slice(1).reduce((best,o)=>abs(o[0]-alarmFeet)<abs(best[0]-alarmFeet)?o:best)[0]
+ $('alarmDepth').value=alarmFeet
+ alarmNote()
+ for(const id of ['speedUnit','windUnit'])$(id).textContent=unit.speedUnit
+ $('depthUnit').textContent=unit.depthUnit
+ // km/h and mph are wider than kn, so their labels shrink to keep the numbers clear of each other on a phone.
+ document.querySelector('.readouts').classList.toggle('long',unit.speedUnit.length>2)
+ $('guideSlow').textContent=slowest()
+ $('guideDepth').textContent=unit.depthUnit==='ft'?'feet':'metres'
+}
+// One knot, the speed for anchoring and docking, in the chosen unit.
+const slowest=()=>unit.speed(1,unit.speedUnit==='kn'?0:1)+' '+unit.speedUnit
+for(const [k,id] of [['depth','unitDepth'],['distance','unitDistance'],['temperature','unitTemperature'],['pressure','unitPressure']]){
+ for(const [value,label] of choices[k])$(id).add(new Option(label,value))
+ $(id).value=unitChoice[k]
+ $(id).onchange=()=>{unitChoice[k]=$(id).value;applyUnits();if(lakeId in alarms)alarms[lakeId]=alarmFeet;shoal.reset();saveLog()}
+}
+applyUnits()
 $('alarmDepth').onchange=()=>{alarmFeet=alarms[lakeId]=+$('alarmDepth').value;shoal.reset();alarmNote();saveLog()}
 $('sounder').onclick=()=>shoal.acknowledge()
 $('sounder').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();shoal.acknowledge()}}
@@ -325,6 +347,7 @@ function saveLog(force=false){
  // A value left as loaded keeps what was stored: a link's weather or an inland
  // speed limit must not replace the player's own choice, nor a default be pinned.
  const now={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:savedClock||$('clockMode').value,palette:$('palette').value,glow:+$('glow').value},settings={}
+ if(Object.keys(choices).some(k=>unitChoice[k]!==choices[k][0][0]))settings.units={...unitChoice}
  for(const k in now){
   const value=now[k]===loaded[k]?stored[k]:now[k]
   if(value!==undefined)settings[k]=value
@@ -398,9 +421,9 @@ function berth(){
  const slow=abs(speed)<=1
  if(mooring)return {title:mooring.dock?'Cast off':'Weigh anchor',hint:mooring.dock?'Secured alongside':(notice==='Anchor dragging'?'Dragging · ':'')+mooring.rode+' m of rode',ok:true}
  if(pier)return {title:'Tie up',dock:true,ok:slow&&pier.alongside&&t>=hardContact,
-  hint:t<hardContact?'Hard contact · Wait for boat to settle':!slow?'Slow to 1 kn':!pier.alongside?'Align alongside the pier':'Ready alongside'}
+  hint:t<hardContact?'Hard contact · Wait for boat to settle':!slow?'Slow to '+slowest():!pier.alongside?'Align alongside the pier':'Ready alongside'}
  const ok=slow&&depth!==null&&depth>vessel.draft
- return {title:'Drop anchor',ok,hint:!slow?'Slow to 1 kn to anchor':!ok?'Find surveyed water above draft':dropAnchor(x,z,depth,small).rode+' m of rode'}
+ return {title:'Drop anchor',ok,hint:!slow?'Slow to '+slowest()+' to anchor':!ok?'Find surveyed water above draft':dropAnchor(x,z,depth,small).rode+' m of rode'}
 }
 function secure(){
  const b=berth()
@@ -443,8 +466,7 @@ function simulate(dt){
   x=s.x;z=s.z;a=s.a;speed=s.speed;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice
   if(notice.startsWith('Shoal water')){
    // Say how much water is left under the keel, and how to quiet the alarm while it sounds.
-   const under=clearance(depth,vessel.draft)
-   notice=alarmFeet?'Shoal water · '+under.toFixed(1)+' ft under keel'+(shoal.state==='alarm'?' · Tap depth to silence':''):''
+   notice=alarmFeet?'Shoal water · '+unit.depth(depth-vessel.draft)+' '+unit.depthUnit+' under keel'+(shoal.state==='alarm'?' · Tap depth to silence':''):''
   }
   if(t<hardContact)notice='Hard contact · Dock'
  }
@@ -581,12 +603,12 @@ function legSummary(){
  // Arrival is reckoned on speed made good toward the mark, not speed through the water.
  const closing=progress?progress.vmg:speed
  const eta=closing>.25?localTime(dateNow()+nm/closing*3600000):'—'
- return 'WP '+waypoints[0][2]+' · '+brg+' T · '+nm.toFixed(2)+' NM · ETA '+eta+(progress?'\n'+legDetail():'')
+ return 'WP '+waypoints[0][2]+' · '+brg+' T · '+unit.range(nm*1852)+' · ETA '+eta+(progress?'\n'+legDetail():'')
 }
 function legDetail(){
  const off=abs(progress.xte),side=progress.xte>0?' Stbd':' Port'
- const error=off<(inland?1:5)?'On track':'XTE '+(off<185||inland?Math.round(off)+' m':(off/1852).toFixed(2)+' NM')+side
- return error+' · VMG '+progress.vmg.toFixed(1)+' kn'
+ const error=off<(inland?1:5)?'On track':'XTE '+unit.distance(off)+side
+ return error+' · VMG '+unit.speed(progress.vmg)+' '+unit.speedUnit
 }
 function navigation(){
  let [u,v]=track.at(-1)
@@ -597,7 +619,7 @@ function navigation(){
  const velocity=overGround(x,z,simTime)
  // Judged on actual motion over the ground, so it holds under motor, astern and at anchor.
  const threat=mooring?.dock?null:watchOut({x,z,velocity},traffic.items,traffic.mode)
- traffic.threat=threat&&{...threat,text:describe(threat,!inland)}
+ traffic.threat=threat&&{...threat,text:describe(threat,inland?unit.distance:unit.range)}
  if(!waypoints.length)legFrom=progress=null
  else{
   legFrom||=[x,z]
@@ -619,7 +641,7 @@ function plotOverlays(g,X,Z,sc,cx,cz,big){
    if($('leg').textContent!==info)$('leg').textContent=info
   }
   const [lat,lon]=ll(x,z)
-  $('boatCoords').textContent=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W · '+abs(speed).toFixed(1)+' kn'+(speed<-.05?' astern':'')+' · HDG '+bearing(a+sky.gridAngle)+' T'
+  $('boatCoords').textContent=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W · '+unit.speed(abs(speed))+' '+unit.speedUnit+(speed<-.05?' astern':'')+' · HDG '+bearing(a+sky.gridAngle)+' T'
   $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
   for(const id of ['undo','skip','resetRoute'])$(id).disabled=!waypoints.length
   $('clearFix').disabled=!fix
@@ -740,7 +762,7 @@ function previewMove(point,index=-1){
  movePoint=allowed?point:null;moveIndex=index
  $('jump').disabled=!allowed
  const location=ll(u,v).map(n=>Math.abs(n).toFixed(5))
- $('moveInfo').textContent=allowed?location[0]+'° N · '+location[1]+'° W · '+(d/.3048).toFixed(1)+' ft'+(index>=0?' · Advance past this waypoint':' · Keep route'):
+ $('moveInfo').textContent=allowed?location[0]+'° N · '+location[1]+'° W · '+unit.depth(d)+' '+unit.depthUnit+(index>=0?' · Advance past this waypoint':' · Keep route'):
   'Choose deeper open water, clear of shore and docks.'
  chart(true)
 }
@@ -907,7 +929,7 @@ function chart(big=false){
    if(abs(px)>562||abs(pz)>472||Math.hypot(px-X(x),pz-Z(z))<75)continue
    if(used.some(([u,v])=>abs(px-u)<(phone?94:60)&&abs(pz-v)<(phone?52:34)))continue
    if(land.some(({label:[u,v]})=>abs(px-X(u))<95&&abs(pz-Z(v))<45))continue
-   g.fillText(Math.round(d/.3048),px,pz);used.push([px,pz])
+   g.fillText(unit.sounding(d),px,pz);used.push([px,pz])
   }
  }
  g.font=big?(phone?(zoomLevel?'600 40px Inter Variable':'600 29px Inter Variable'):'600 22px Inter Variable'):'italic 28px Georgia'
@@ -978,9 +1000,9 @@ function updateUI(){
  $('quickSecure').hidden=!b.ok
  $('quickSecure').textContent=b.title
  $('motor').disabled=!!mooring
- $('speed').textContent=abs(speed).toFixed(1)
+ $('speed').textContent=unit.speed(abs(speed))
  $('speedLabel').textContent=speed<=-.05?'Astern':'Speed'
- $('wind').textContent=wind.toFixed(1)
+ $('wind').textContent=unit.speed(wind)
  for(let i=0;i<sailsCount;i++){
   const down=!raised[i]
   $(['trim','jib','stay'][i]).textContent=down?'Down':Math.round(trims[i])+'°'
@@ -991,7 +1013,7 @@ function updateUI(){
   if(gauge.down!==down){gauge.down=down;gauge.bar.parentElement.classList.toggle('doused',down);gauge.hoist.setAttribute('aria-pressed',!down)}
   if(gauge.want!==want){gauge.want=want;gauge.tighten.classList.toggle('want',want>0);gauge.ease.classList.toggle('want',want<0)}
  }
- $('depth').textContent=depth===null?'—':(depth/.3048).toFixed(1)
+ $('depth').textContent=depth===null?'—':unit.depth(depth)
  const watch=shoal.update(performance.now()/1000,depth,alarmFeet*.3048),sounder=$('sounder')
  if(sounder.dataset.watch!==watch){
   sounder.dataset.watch=watch

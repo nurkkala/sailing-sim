@@ -52,9 +52,9 @@
 <div id="navLeg" hidden></div>
 <footer>
 <div class="readouts">
-<section><small><i data-lucide="gauge"></i><span id="speedLabel">Speed</span></small><strong id="speed">6.2</strong> <em>kn</em></section>
-<section><small><i data-lucide="wind"></i>Wind</small><strong id="wind">12.4</strong> <em>kn</em></section>
-<section id="sounder" role="button" tabindex="0" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg><span id="depthLabel">Depth</span></small><strong id="depth">—</strong> <em>ft</em></section>
+<section><small><i data-lucide="gauge"></i><span id="speedLabel">Speed</span></small><strong id="speed">6.2</strong> <em id="speedUnit">kn</em></section>
+<section><small><i data-lucide="wind"></i>Wind</small><strong id="wind">12.4</strong> <em id="windUnit">kn</em></section>
+<section id="sounder" role="button" tabindex="0" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg><span id="depthLabel">Depth</span></small><strong id="depth">—</strong> <em id="depthUnit">ft</em></section>
 <section><small><i data-lucide="waves"></i>Heel</small><strong id="heel">12°</strong></section>
 </div>
 <div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><span title="Lake local time"><i data-lucide="clock"></i><b id="clock"></b></span></div>
@@ -87,6 +87,11 @@
 <label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
 <label id="glowRow">Night brightness <output></output><input type="range" min="25" max="100" step="5" id="glow" value="65"></label>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+<h3>Units</h3>
+<label>Depth<select id="unitDepth"></select></label>
+<label>Speed and distance<select id="unitDistance"></select></label>
+<label>Temperature<select id="unitTemperature"></select></label>
+<label>Pressure<select id="unitPressure"></select></label>
 <h3>Sun &amp; moon</h3>
 <label>Clock<select id="clockMode"><option value="sim">Simulated</option><option value="now">Real time</option></select></label>
 <label>Lake local time<input type="datetime-local" id="dateTime" value="2026-07-18T15:00"></label>
@@ -102,7 +107,7 @@
 <p>Hold <b>In</b> to pull a sail in or <b>Out</b> to ease it. The bar under each sail shows its power. Fill it. A highlighted button shows which way to go. Automatic sail trim in Settings does this for you.</p>
 <p>Watch the red port and green starboard yarns. Aim for both streaming aft. Trim in when the windward yarn lifts and ease when the leeward yarn lifts. Wind softens behind land.</p>
 <h3>Anchor and dock</h3>
-<p>Slow to 1 kn or less. Use the button above the instruments or press K to drop or weigh anchor. The chart shows the swing circle. At a dock, approach alongside to tie up. Cast off before getting underway.</p>
+<p>Slow to <span id="guideSlow">1 kn</span> or less. Use the button above the instruments or press K to drop or weigh anchor. The chart shows the swing circle. At a dock, approach alongside to tie up. Cast off before getting underway.</p>
 <h3>Sails and motor</h3>
 <p>Tap a sail's name to douse it, and again to raise it. Each sail goes up and down on its own. The fan button starts the motor, which every boat here carries, and shows its control. Tap <b>Ahead</b> or <b>Astern</b> to step the throttle from neutral up to full, either way. Under power the boat goes with the sails down and straight into the wind. Going astern the helm works in reverse.</p>
 <h3>Look and navigate</h3>
@@ -157,6 +162,6 @@
 <div id="berth" class="line plot-tools"><button id="secure">Drop anchor</button><span id="rode"></span></div>
 <div class="chart-tools" id="restartTools"><select id="start" aria-label="Sailing location"></select><button id="go">Restart here</button></div>
 <p class="line plot-tools"><button id="underway" aria-pressed="false" title="Keep the simulation running while the chart is open">Sail with chart open</button><button id="clearTrack">Clear track</button> <button id="exportTrack" title="Save the sailed track as a GPX file" disabled>Export track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
-<p>Zoom twice for depths in feet. Scroll or pinch to zoom. Drag to pan. The dashed line shows heading. <span id="chartNote">NOAA electronic navigational charts · USGS 3DEP terrain. Depth estimates interpolate soundings and contours at chart datum.</span> Simulation only. Do not use for navigation.</p></div>
+<p>Zoom twice for depths in <span id="guideDepth">feet</span>. Scroll or pinch to zoom. Drag to pan. The dashed line shows heading. <span id="chartNote">NOAA electronic navigational charts · USGS 3DEP terrain. Depth estimates interpolate soundings and contours at chart datum.</span> Simulation only. Do not use for navigation.</p></div>
 </dialog>
 <script type="module" src="/main.js"></script></body></html>

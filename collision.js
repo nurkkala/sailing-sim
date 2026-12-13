@@ -38,8 +38,8 @@ export function lookout(limit,horizon){
  }
 }
 // 'Sailboat 2 · CPA 18 m in 0:45' for the helm and radar.
-export function describe(threat,nautical){
+// distance turns metres into text in the sailor's units.
+export function describe(threat,distance=m=>Math.round(m)+' m'){
  const s=Math.max(0,Math.round(threat.tcpa))
- const distance=nautical?(threat.cpa/1852).toFixed(2)+' NM':Math.round(threat.cpa)+' m'
- return threat.name+' · CPA '+distance+' in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+ return threat.name+' · CPA '+distance(threat.cpa)+' in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
 }
