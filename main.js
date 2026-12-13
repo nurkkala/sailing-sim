@@ -9,6 +9,7 @@ import {loadSettings,saveSettings,loadSail,saveSail,clearSail} from './logbook.j
 import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './geography.js'
 import {sound,points} from './sounder.js'
 import {steer,sail,apparentWind} from './sailing.js'
+import {legProgress,groundTrack} from './route.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
 import {scene,cam,water,seaMotion,environment,soar,updateLand,PI,rad,sin,cos,abs} from './world.js'
@@ -99,6 +100,9 @@ let zoomLevel=0,panX=0,panZ=0
 const maxZoom=inland?4:8
 let moving=false,movePoint=null,moveIndex=-1
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
+// legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
+let legFrom=null,progress=null
+const overGround=groundTrack()
 let savedClock
 const clockFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'America/Chicago'})
 function localTime(timestamp){return clockFormat.format(timestamp)}
@@ -224,6 +228,7 @@ function restart(){
  x=east;z=south;a=heading
  panX=panZ=zoomLevel=0
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
+ legFrom=progress=null;overGround(x,z,0,true)
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
  relative=wrap(+$('direction').value-a+180)-180
@@ -279,7 +284,7 @@ function saveLog(force=false){
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
- saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
 }
 function resume(log){
  if(!log)return
@@ -289,6 +294,8 @@ function resume(log){
  $('strength').value=log.strength??lake.wind
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
  waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
+ // The saved leg start only fits if the route survived whole.
+ legFrom=waypoints.length===log.waypoints.length?log.leg:null;overGround(x,z,simTime,true)
  for(let i=0;i<3;i++){trims[i]=clamp(log.trims[i],4,maxTrim[i]);raised[i]=log.raised[i];hoist[i]=+raised[i]}
  if(log.mooring){
   const m=log.mooring
@@ -508,13 +515,27 @@ function legSummary(){
  if(!waypoints.length)return 'Tap open water to add a waypoint'
  const [u,v]=waypoints[0],nm=Math.hypot(x-u,z-v)/1852
  const brg=bearing(Math.atan2(u-x,z-v)/rad+sky.gridAngle)
- const eta=speed>.25?localTime(dateNow()+nm/speed*3600000):'—'
- return 'WP '+waypoints[0][2]+' · '+brg+' T · '+nm.toFixed(2)+' NM · ETA '+eta
+ // Arrival is reckoned on speed made good toward the mark, not speed through the water.
+ const closing=progress?progress.vmg:speed
+ const eta=closing>.25?localTime(dateNow()+nm/closing*3600000):'—'
+ return 'WP '+waypoints[0][2]+' · '+brg+' T · '+nm.toFixed(2)+' NM · ETA '+eta+(progress?'\n'+legDetail():'')
+}
+function legDetail(){
+ const off=abs(progress.xte),side=progress.xte>0?' Stbd':' Port'
+ const error=off<(inland?1:5)?'On track':'XTE '+(off<185||inland?Math.round(off)+' m':(off/1852).toFixed(2)+' NM')+side
+ return error+' · VMG '+progress.vmg.toFixed(1)+' kn'
 }
 function navigation(){
  let [u,v]=track.at(-1)
  if(Math.hypot(u-x,v-z)>15){track.push([x,z]);if(track.length>6000)track.shift()}
- if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40))waypoints.shift()
+ // The next leg starts at the mark just passed.
+ if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40))legFrom=waypoints.shift().slice(0,2)
+ const velocity=overGround(x,z,simTime)
+ if(!waypoints.length)legFrom=progress=null
+ else{
+  legFrom||=[x,z]
+  progress=legProgress(legFrom,waypoints[0],[x,z],velocity)
+ }
  $('navLeg').hidden=!waypoints.length
  $('navLeg').textContent=legSummary()
 }
@@ -572,11 +593,11 @@ $('underway').onclick=()=>{
  $('underway').setAttribute('aria-pressed',underway)
  chart(true)
 }
-$('undo').onclick=()=>{plotWarningUntil=0;waypoints.pop();chart(true)}
-$('skip').onclick=()=>{plotWarningUntil=0;waypoints.shift();chart(true)}
+$('undo').onclick=()=>{plotWarningUntil=0;waypoints.pop();navigation();chart(true)}
+$('skip').onclick=()=>{plotWarningUntil=0;waypoints.shift();legFrom=null;navigation();chart(true)}
 $('clearTrack').onclick=()=>{track=[[x,z]];chart(true)}
 $('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
-$('resetRoute').onclick=()=>{plotWarningUntil=0;waypoints=[];chart(true)}
+$('resetRoute').onclick=()=>{plotWarningUntil=0;waypoints=[];navigation();chart(true)}
 $('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
 const plotter=$('chart')
 function centerMap(u,v,level){
@@ -641,6 +662,7 @@ $('jump').onclick=()=>{
  mooring=null;resetWake=resetSea=true;hardContact=0
  x=movePoint[0];z=movePoint[1]
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
+ legFrom=null;overGround(x,z,simTime,true)
  track=[[x,z]];depth=sound(x,z);notice='';turn=rudder=speed=0
  resetInput();setMove(false);saveLog(true);panX=panZ=zoomLevel=0;panel.close()
 }
@@ -669,7 +691,7 @@ function placeWaypoint(u,v){
  }
  plotWarningUntil=0
  waypoints.push([u,v,(last?.[2]||0)+1])
- chart(true)
+ navigation();chart(true)
 }
 $('drop').onclick=()=>placeWaypoint(chartTransform.cx,chartTransform.cz)
 function plotScale(rect){

@@ -212,3 +212,6 @@ nav,footer,.round{z-index:2}
 .clean #quickSecure,.sighting #quickSecure,body:has(#scope:not([hidden])) #quickSecure{display:none}
 @media(max-width:740px){#quickSecure{bottom:158px;height:36px;font-size:12px}}
 @media(max-height:540px){#quickSecure{bottom:124px}}
+/* Leg readout: bearing and range, then cross-track error and speed made good */
+#navLeg,#leg{white-space:pre;text-align:center;line-height:1.35}
+#leg{text-align:left}

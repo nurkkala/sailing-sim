@@ -85,6 +85,7 @@ function valid(d){
   strength:num(d.strength,0,40)?d.strength:undefined,
   direction:num(d.direction,0,359)?d.direction:undefined,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,
+  leg:Array.isArray(d.leg)&&d.leg.length===2&&point(d.leg[0],d.leg[1])?d.leg.slice():null,
   // Sails are up and the motor off in a record saved before these were kept.
   raised:Array.isArray(d.raised)&&d.raised.length===3&&d.raised.every(v=>typeof v==='boolean')?d.raised.slice():[true,true,true],motor:d.motor===true,
   // A record from when the motor was only on or off ran it flat out.

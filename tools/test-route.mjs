@@ -1,0 +1,48 @@
+// Cross-track error and waypoint VMG: node tools/test-route.mjs
+import assert from 'node:assert/strict'
+import {legProgress,groundTrack} from '../route.js'
+const near=(a,b,tol=1e-6)=>assert.ok(Math.abs(a-b)<=tol,a+' is not '+b)
+const kn=.51444
+// A leg running due north for a kilometre. North is negative z.
+const from=[0,0],to=[0,-1000]
+// On the line and heading up it: no error, all speed made good.
+let p=legProgress(from,to,[0,-300],[0,-5*kn])
+near(p.xte,0);near(p.vmg,5);near(p.range,700)
+// East of a northbound leg is to starboard, west is to port.
+near(legProgress(from,to,[40,-300],[0,-5*kn]).xte,40)
+near(legProgress(from,to,[-25,-300],[0,-5*kn]).xte,-25)
+// The sign follows the leg, not the compass: the same spot is to port of the leg sailed southward.
+near(legProgress(to,from,[40,-300],[0,5*kn]).xte,-40)
+// A westbound leg: north of it is to starboard.
+near(legProgress([0,0],[-1000,0],[-200,-30],[-3*kn,0]).xte,30)
+// Off the line, only the part of the motion pointing at the mark counts.
+p=legProgress(from,to,[300,-600],[0,-5*kn])
+near(p.vmg,5*400/500);near(p.range,500)
+// Sailing away opens the distance, and so does sternway on a boat pointed at the mark.
+assert.ok(legProgress(from,to,[0,-300],[0,5*kn]).vmg<-4.99)
+near(legProgress(from,to,[0,-300],[0,2*kn]).vmg,-2)
+// Leeway: making 5 kn through the water north while sliding 1 kn east still makes 5 kn good on the line.
+near(legProgress(from,to,[0,-300],[1*kn,-5*kn]).vmg,5)
+// Across the leg makes nothing good.
+near(legProgress(from,to,[0,-300],[5*kn,0]).vmg,0)
+// Switching marks measures from the new leg at once.
+p=legProgress(to,[800,-1000],[100,-960],[4*kn,0])
+// Heading east, south of the leg is to starboard.
+near(p.xte,40);near(p.vmg,4*700/Math.hypot(700,40),1e-9)
+// Degenerate cases do not divide by zero.
+p=legProgress([5,5],[5,5],[5,5],[1,1]);near(p.xte,0);near(p.vmg,0);near(p.range,0)
+near(legProgress([0,0],[0,0],[30,40],[0,0]).range,50)
+
+// Ground track: steady motion settles on the true velocity, including astern and sideways.
+let track=groundTrack(),v
+for(let t=0;t<=20;t+=.25)v=track(2*t,-3*t+.5*t,t)
+near(v[0],2,1e-3);near(v[1],-2.5,1e-3)
+// A relocation jump is not motion, and neither is a clock that runs backward after a restart.
+track=groundTrack()
+for(let t=0;t<=10;t+=.5)v=track(0,-2*t,t)
+v=track(5000,5000,10.5);near(v[1],-2,1e-2);near(v[0],0,1e-2)
+v=track(5000,4999,11);assert.ok(Math.abs(v[0])<1e-2,'jump leaked into velocity '+v)
+track=groundTrack()
+for(let t=0;t<=10;t+=.5)v=track(0,-2*t,t)
+v=track(0,0,0,true);near(v[0],0);near(v[1],0)
+console.log('Cross-track error, waypoint VMG and ground track passed')
