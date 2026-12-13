@@ -38,13 +38,20 @@ with sync_playwright() as p:
   vmg=float(re.search(r'VMG (-?[\d.]+) kn',detail).group(1))
   off=re.search(r'XTE (\d+) m (Port|Stbd)',detail)
   return (0,'') if 'On track' in detail else (int(off.group(1)),off.group(2)),vmg,text
+ def until(page,ok):
+  # The smoothed ground track catches up at the simulation's pace, which a slow machine stretches. Poll rather than trust one reading.
+  for i in range(80):
+   got=reading(page)
+   if ok(*got):return got
+   page.wait_for_timeout(500)
+  return got
  # Speed through the water from the instruments. VMG is judged against it, since a slow machine settles at a different speed.
  knots=lambda page:float(page.locator('#speed').inner_text())
  # A leg running north up the middle of the lake, from (0,150) to (0,-250).
  north=[[0,-250,1]];start=[0,150]
  # On the line, heading up it.
  page=sail(0,100,0,north,start)
- (off,side),vmg,text=reading(page)
+ (off,side),vmg,text=until(page,lambda fix,vmg,text:fix[0]<=2 and abs(vmg-knots(page))<=.4 and vmg>2.5)
  assert off<=2 and abs(vmg-knots(page))<=.4 and vmg>2.5,(text,knots(page))
  print('On course:',text.replace('\n',' / '))
  assert not page.errors,page.errors
@@ -52,19 +59,19 @@ with sync_playwright() as p:
  # East of a northbound leg is to starboard, west is to port. Parallel to the leg, most of the speed still counts.
  for offset,name in ((40,'Stbd'),(-30,'Port')):
   page=sail(offset,100,0,north,start)
-  (off,side),vmg,text=reading(page)
+  (off,side),vmg,text=until(page,lambda fix,vmg,text:knots(page)-.6<=vmg<=knots(page)+.2)
   assert abs(off-abs(offset))<=3 and side==name and knots(page)-.6<=vmg<=knots(page)+.2,(text,knots(page))
   print(name+' of the leg:',text.replace('\n',' / '))
   page.context.close()
  # Pointed away from the mark the distance opens, and so it does going astern while pointed at it.
  page=sail(0,100,180,north,start)
- (off,side),vmg,text=reading(page)
+ (off,side),vmg,text=until(page,lambda fix,vmg,text:abs(vmg+knots(page))<=.4 and vmg<-2.5)
  assert abs(vmg+knots(page))<=.4 and vmg<-2.5 and 'ETA —' in text,(text,knots(page))
  print('Sailing away:',text.replace('\n',' / '))
  page.context.close()
  page=sail(0,100,0,north,start,-1)
  settle(page)
- (off,side),vmg,text=reading(page)
+ (off,side),vmg,text=until(page,lambda fix,vmg,text:abs(vmg+knots(page))<=.4 and vmg<-1)
  assert abs(vmg+knots(page))<=.4 and vmg<-1,(text,knots(page))
  print('Astern:',text.replace('\n',' / '))
  page.context.close()
@@ -77,7 +84,7 @@ with sync_playwright() as p:
  page.keyboard.press('m')
  page.wait_for_function("document.querySelector('#navLeg').textContent.startsWith('WP 2')")
  settle(page)
- (off,side),vmg,text=reading(page)
+ (off,side),vmg,text=until(page,lambda fix,vmg,text:fix[0]<=6 and vmg>2.5)
  assert text.startswith('WP 2') and off<=6 and vmg>2.5,text
  print('After skipping:',text.replace('\n',' / '))
  # And it survives a reload with the leg it had.

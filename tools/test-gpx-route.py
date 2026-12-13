@@ -21,8 +21,9 @@ with sync_playwright() as p:
   page.on('dialog',lambda d:d.accept('Evening <loop> & back'))
   el=lambda id:page.locator('#'+id)
   key='sailing-sim:v1:sail:%s:%s'%(lake,boat)
-  def saved():
-   page.wait_for_timeout(250)
+  def saved(count=3):
+   # Wait for the save to land rather than for a fixed time.
+   page.wait_for_function("JSON.parse(localStorage.getItem(%s)||'{}').waypoints?.length===%d"%(json.dumps(key),count))
    return json.loads(page.evaluate("localStorage.getItem(%s)"%json.dumps(key)))['waypoints']
   page.goto(url+'?lake=%s&boat=%s&weather=clear'%(lake,boat))
   page.wait_for_function(ready)
