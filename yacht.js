@@ -71,6 +71,8 @@ for(const side of [-1,1]){
   let z=i*.84-2.46
   for(const [color,r,off] of [[0xae7945,.17,1.202],[0x113344,.126,1.226]]){
    let port=cyl(boat,color,off*side,1.47,z,r,.04)
+   // The glass, lit from inside after dark.
+   if(r<.15)(boat.userData.ports||=[]).push(port.material)
    port.rotation.z=PI/2;port.scale.z=1.55
   }
  }

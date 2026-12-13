@@ -68,6 +68,8 @@ const maxTrim=[87,76,67]
 import {Weather,scenarios,getCurrentWeather} from './weather.js'
 import {bearing,degrees,skyAt,ll} from './sky.js'
 import {Traffic,drawTraffic} from './traffic.js'
+import {fitLamps,showLamps} from './lamps.js'
+import {lit as lampsLit} from './lights.js'
 import {radar,toggleRadar,resetTargets} from './radar.js'
 const traffic=new Traffic()
 const sailsCount=vessel.drive.length
@@ -460,6 +462,7 @@ if(['hub','public'].includes(params.get('traffic'))){
  $('traffic').value=params.get('traffic')
  setTraffic($('traffic').value)
 }
+fitLamps(boat,11.6*vessel.size,15.6*vessel.size)
 restart()
 setQuality(chosenQuality())
 if(!showcase)resume(loadSail(lakeId,vesselId))
@@ -541,7 +544,8 @@ function draw(){
  const air=vessel.drive.map((_,i)=>[apparent.angle,trims[i]-ideal[i],power[i],apparent.speed])
  const brightness=environment(wx,sky,t,x,z)
  for(const sail of sails)sail.color.setScalar(brightness)
- drawTraffic(traffic.update(simTime),x,z,t)
+ const night=lampsLit(sky.day,wx.visibility)
+ drawTraffic(traffic.update(simTime),x,z,t,night,cam.position)
  if(wx.strike)storm.strike(t,wx.strike.id,wx.strike.distance)
  if(audio){
   if(enabled)ambience.mix(t,speed,wx.local.waves,Math.max(...loose),x,z,a*rad,wx.visibility)
@@ -573,6 +577,9 @@ function draw(){
  cam.lookAt(x-offset*cos(b),view>=2?vessel.size:vessel.focus,z-offset*sin(b))
  if(view===3)cam.rotateX(Math.min(.138,elev*.55))
  }
+ // Her own lights for the state she is in, and the cabin ports lit from inside after dark.
+ boat.userData.lit=showLamps(boat,night,mooring?.dock?'alongside':mooring?'anchor':motor&&orders[order][0]?'power':'sail',a,cam.position)
+ if(boat.userData.ports&&boat.userData.glow!==night){boat.userData.glow=night;for(const glass of boat.userData.ports)glass.emissive.setHex(night?0xffb766:0)}
  water(t,x,z,h,speed,$('reduced').checked||quality.few,resetWake);resetWake=false;soar(t)
  renderer.render(scene,cam)
  updateUI()

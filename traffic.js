@@ -3,6 +3,7 @@ import routes from './routes.json'
 import {degrees,grid} from './sky.js'
 import {scene,box,cyl,surface,mesh,rad} from './world.js'
 import * as T from 'three'
+import {fitLamps,showLamps} from './lamps.js'
 const {hypot,sin,cos}=Math
 // A track lookup by arc length keeps speed constant even in tight turns.
 function track([x,z,a,b,angle,phase],index){
@@ -24,12 +25,14 @@ function track([x,z,a,b,angle,phase],index){
  }
 }
 const simulated=(lake.routes||routes).map(track)
+const cabins=[]
 function model(sail){
  const ship=new T.Group()
  surface(ship,24,8,(u,v)=>[1.63*Math.sin(u*2.65)**.73*cos(Math.PI*v),1.05-.99*sin(Math.PI*v),u*11-5.5],0x1c3856)
  box(ship,0xeee7dd,0,1.11,.48,2.5,.35,8.4)
  box(ship,0xffffff,0,1.65,0,2,.8,4.4)
- box(ship,0x213342,0,1.76,0,2.1,.29,4.45)
+ // The band of cabin windows, lit from inside after dark.
+ cabins.push(box(ship,0x213342,0,1.76,0,2.1,.29,4.45).material)
  if(sail){
   cyl(ship,0x555555,0,9,0,.08,17)
   for(let side of [-1,1])surface(ship,9,3,(s,t)=>[-sin(s*Math.PI)*(1-t),2.4+14*t,(1-t)*(6*s+.2)*side],0xfff6e2)
@@ -37,7 +40,6 @@ function model(sail){
   cyl(ship,0xeeeedd,0,3,0,.06,2)
   box(ship,0x17355b,0,2.15,0,2.3,.18,4.6)
  }
- for(const side of [-1,1])mesh(ship,new T.SphereGeometry(.121),new T.MeshBasicMaterial({color:side>0?0x3bffac:0xff4321}),1.28*side,1.4,-1)
  return ship
 }
 const models=[model(false),model(true)],shown=new Map()
@@ -45,7 +47,11 @@ function clear(){
  for(const o of shown.values())scene.remove(o)
  shown.clear()
 }
-export function drawTraffic(ships,x,z,time){
+// night lights the cabins and shows each vessel's navigation lights as seen from the eye.
+// A vessel is given lights only from what her report says: sail or power, and her course. No course, no lights.
+export function drawTraffic(ships,x,z,time,night=false,eye=null){
+ for(const glass of cabins)glass.emissive.setHex(night?0xffb766:0)
+
  const ids=new Set()
  for(const v of ships){
   if(hypot(v.x-x,v.z-z)>6500)continue
@@ -55,10 +61,12 @@ export function drawTraffic(ships,x,z,time){
    obj=models[+v.sail].clone()
    if(inland&&v.id.startsWith("S"))obj.scale.setScalar(.4)
    else if(v.length)obj.scale.setScalar(Math.min(9,Math.max(.55,v.length/11)))
+   fitLamps(obj,11,v.sail?17:4)
    scene.add(obj);shown.set(v.id,obj)
   }
   obj.position.set(v.x,.09*sin(time*1.5+v.x),v.z)
   obj.rotation.set(.022*sin(time+v.z),-(v.course||0)*rad,v.sail?.112:.02,'YXZ')
+  obj.userData.lit=eye?showLamps(obj,night,v.course==null?'unknown':v.sail?'sail':'power',v.course||0,eye):[]
  }
  for(const [id,o] of shown)if(!ids.has(id)){scene.remove(o);shown.delete(id)}
 }
@@ -86,6 +94,9 @@ export function reports(data){
  }
  return [...result.values()]
 }
+// For tests: the lamps showing on each vessel in the scene, by id.
+export const lampsShown=()=>Object.fromEntries([...shown].map(([id,o])=>[id,o.userData.lit||[]]))
+export const vesselsDrawn=()=>shown.size
 export class Traffic{
  constructor(){this.set('sim')}
  set(mode,url){

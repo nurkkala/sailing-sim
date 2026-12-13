@@ -78,6 +78,10 @@ Settings has a **Units** section: depth in feet or metres, speed and distance in
 
 When another vessel is converging and will pass close, the status line shows **Close approach** with her name, the closest point of approach (CPA) and the time until it. The radar rings her in orange. Close means inside 25 m within a minute and a half on the small lakes, and inside a cable (0.1 NM) within five minutes on Lake Superior. The warning clears once she has passed, opened out or dropped off the feed. Vessels running parallel or drawing away are not flagged. Simulated and live AIS vessels are judged separately, and a live report without course or speed cannot be judged.
 
+## Navigation lights
+
+From dusk to dawn, and in visibility under a mile, every vessel shows the lights the rules require and each can be seen only from its proper arc: red on the port side and green on the starboard from ahead to just abaft the beam, a white sternlight across the stern, a white masthead light as well when under power, and a single all-round white at anchor. Your own boat follows the same rules. Other vessels are given lights from their reported type and course only, so a live report with no course shows none. Cabin ports and windows glow after dark.
+
 ## Raindrops
 
 In rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Raindrops on the lens** in Settings turns them off. **Reduce wake and spray** halves them.
