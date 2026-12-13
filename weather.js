@@ -1,5 +1,6 @@
 // All positions in metres, x east / z south. Reflectivity, sky and local
 // conditions sample a single advected field in along-wind coordinates.
+import {strikeDistance} from './acoustics.js'
 const {sin,cos,PI,max,min,exp}=Math
 const rad=PI/180
 const clamp=n=>max(0,min(1,n))
@@ -74,10 +75,13 @@ export class Weather {
   this.temperature=20-4*this.cover-4*this.wet-5*(this.mode==="fog")+1.2*sin(t*.001)
   this.pressure=1018-7*this.cover-4*this.wet-4*gust+2*sin(.0009*t)
   this.humidity=this.mode==="fog"?99:min(100,54+24*this.cover+32*this.wet+4*sin(t*.002))
-  this.flash=0
+  this.flash=0;this.strike=null
   if(squall&&this.dbz>32){
-   const phase=(t+12)%17
-   this.flash=exp(-phase*5)*.34
+   const phase=(t+12)%17,id=Math.floor((t+12)/17)
+   // Each strike has a distance, so the flash can be dimmer and its thunder later when it is far off.
+   const distance=strikeDistance(id,this.dbz)
+   this.strike={id,distance}
+   this.flash=exp(-phase*5)*.34*max(.3,min(1,1.12-distance/11000))
   }
  }
 }

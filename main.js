@@ -1,5 +1,6 @@
 import {lakeConditions,windField,dropAnchor,dockNear,swing} from './lake-effects.js'
 import {soundscape} from './soundscape.js'
+import {thunderQueue,halyards} from './acoustics.js'
 import {showWaypoint} from './waypoint.js'
 import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
@@ -32,6 +33,8 @@ const power=[0,0,0]
 const ideal=[38,27,22]
 // Each sail is raised or doused on its own. hoist follows as the sail goes up or comes down.
 const raised=[true,true,true],hoist=[1,1,1]
+const storm=thunderQueue(),rigging=halyards()
+let hush=()=>{}   // set once sound is switched on
 // The motor is off, or running at one of these orders. It starts in neutral.
 const orders=[[-1,'Full astern'],[-.5,'Slow astern'],[0,'Neutral'],[1/3,'Slow ahead'],[2/3,'Half ahead'],[1,'Full ahead']],neutral=2
 let motor=false,order=neutral
@@ -224,6 +227,7 @@ function initialYaw(){
 function restart(){
  mooring=null;hardContact=0;resetWake=resetSea=true
  windEdited=false
+ storm.clear();hush()
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
  panX=panZ=zoomLevel=0
@@ -404,8 +408,15 @@ function draw(){
  const brightness=environment(wx,sky,t,x,z)
  for(const sail of sails)sail.color.setScalar(brightness)
  drawTraffic(traffic.update(simTime),x,z,t)
+ if(wx.strike)storm.strike(t,wx.strike.id,wx.strike.distance)
  if(audio){
   if(enabled)ambience.mix(t,speed,wx.local.waves,Math.max(...loose),x,z,a*rad,wx.visibility)
+  // Thunder follows its flash by the time sound takes to cover the distance. Unheard peals are dropped while muted.
+  for(const peal of storm.due(t))if(enabled&&!panel.open)ambience.thunder(peal)
+  // Slack halyards tap when she is at rest or under bare poles, less once the sails are drawing.
+  const tap=rigging(t,wind,heel*rad+wave.roll)
+  const slack=Math.max(1-Math.max(...vessel.drive.map((_,i)=>hoist[i])),.3*Math.max(0,1-abs(speed)/3))
+  if(tap&&enabled&&slack>.05)ambience.slap({...tap,level:tap.level*slack})
   volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
   engine.gain.setTargetAtTime(enabled&&motor?.035+.05*abs(orders[order][0]):0,audio.currentTime,.3)
  }
@@ -898,6 +909,7 @@ $('sound').onclick=()=>{
  let data=buffer.getChannelData(0)
  for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1
  ambience=soundscape(audio,buffer,lakeId,lights)
+ hush=()=>ambience.hush()
  for(let [freq,rate,gain] of [[250,.19,1.35],[1200,.27,.23],[4600,.36,.05]]){
  let src=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain(),o=audio.createOscillator(),depth=audio.createGain()
  src.buffer=buffer;src.loop=true;filter.type='lowpass';filter.frequency.value=freq

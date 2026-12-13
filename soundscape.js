@@ -28,8 +28,48 @@ export function soundscape(ctx,buffer,lake,lights){
   g.gain.linearRampToValueAtTime(0,now+seconds)
   o.connect(g).connect(p).connect(master);o.start();o.stop(now+seconds)
  }
+ let rolling=[]
+ // Filtered noise shaped into a peal. Close strikes open with a crack. Distant ones are a long low rumble.
+ function thunder({level,cutoff,seconds,crack}){
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),p=ctx.createStereoPanner()
+  const now=ctx.currentTime
+  source.buffer=buffer;source.loop=true
+  filter.type='lowpass';filter.frequency.setValueAtTime(cutoff*(1+2*crack),now)
+  filter.frequency.exponentialRampToValueAtTime(Math.max(70,cutoff*.35),now+seconds)
+  p.pan.value=Math.random()*1.4-.7
+  gain.gain.setValueAtTime(0,now)
+  gain.gain.linearRampToValueAtTime(level*(1+crack),now+.03+.5*(1-crack))
+  // A few uneven swells on the way down, as the sound arrives from along the channel.
+  let at=now+.25+.5*(1-crack),left=level
+  while(at<now+seconds-.4){
+   left*=.5+.35*Math.random()
+   gain.gain.linearRampToValueAtTime(left*(.55+.6*Math.random()),at)
+   at+=.3+.7*Math.random()
+  }
+  gain.gain.linearRampToValueAtTime(0,now+seconds)
+  source.connect(filter).connect(gain).connect(p).connect(master)
+  source.start(0,Math.random()*buffer.duration);source.stop(now+seconds+.05)
+  rolling.push(gain)
+  source.onended=()=>{rolling=rolling.filter(g=>g!==gain)}
+ }
+ // A short bright knock with a ring to it, like rope on an aluminium mast.
+ function slap({level,pitch}){
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),ring=ctx.createOscillator(),tone=ctx.createGain()
+  const now=ctx.currentTime
+  source.buffer=buffer
+  filter.type='bandpass';filter.frequency.value=2300*pitch;filter.Q.value=7
+  gain.gain.setValueAtTime(.2*level,now);gain.gain.exponentialRampToValueAtTime(.0004,now+.06)
+  ring.frequency.value=1480*pitch
+  tone.gain.setValueAtTime(.016*level,now);tone.gain.exponentialRampToValueAtTime(.0002,now+.19)
+  source.connect(filter).connect(gain).connect(master)
+  ring.connect(tone).connect(master)
+  source.start(now,Math.random()*(buffer.duration-.2),.08);ring.start(now);ring.stop(now+.2)
+ }
  return {
   enable(on){master.gain.setTargetAtTime(on?1:0,ctx.currentTime,.035)},
+  thunder,slap,
+  // Cut thunder short, for a restart.
+  hush(){for(const g of rolling){g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(0,ctx.currentTime,.05)};rolling=[]},
   mix(t,speed,waves,flutter,x,z,heading,visibility){
    const v=Math.min(1,Math.abs(speed)/6),now=ctx.currentTime
    const crest=Math.max(0,Math.sin(t*2.7)+.38*Math.sin(t*4.1))
