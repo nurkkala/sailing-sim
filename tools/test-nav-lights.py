@@ -35,18 +35,21 @@ with sync_playwright() as p:
  def orbit(pixels):
   page.mouse.move(200,120);page.mouse.down();page.mouse.move(200+pixels,120,steps=5);page.mouse.up()
   return page.evaluate(own)
- seen=set()
+ # How far a drag turns the view depends on the machine, so keep going until every side has been seen.
  states=[]
- for i in range(16):
+ for i in range(70):
   states.append(orbit(150))
- seen=set(states)
- assert {'stern','port','starboard'}<=seen or {'stern','port','port starboard','starboard'}<=seen,states
+  if {'stern','port','starboard'}<=set(states):break
+ assert {'stern','port','starboard'}<=set(states),states
  # Never a sidelight together with the sternlight, and never dark.
  assert all(s and not ('stern' in s and ('port' in s or 'starboard' in s)) for s in states),states
  print('Under sail, orbiting:',' | '.join(dict.fromkeys(states)))
  # Under power the masthead light joins the sidelights, but not the sternlight.
  click('motor');page.keyboard.press('e')
- powered=[orbit(150) for i in range(16)]
+ powered=[]
+ for i in range(70):
+  powered.append(orbit(150))
+  if 'stern' in powered and any('masthead' in s and ('port' in s or 'starboard' in s) for s in powered):break
  assert any('masthead' in s and ('port' in s or 'starboard' in s) for s in powered) and 'stern' in powered,powered
  assert all('masthead' not in s for s in powered if 'stern' in s),powered
  # Motor in neutral is not under power.

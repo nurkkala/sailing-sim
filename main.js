@@ -445,11 +445,12 @@ function resume(log){
 // A notice that holds for a few seconds over the status line.
 function say(text){hail=text;hailUntil=0}
 function logbook(now){
- if(hail){
+ // A notice never covers a warning. It waits until the status line is free of one.
+ if(hail&&(hailUntil||!$('status').classList.contains('alert'))){
   // The notice holds for a few seconds over the status the simulation writes each frame.
   hailUntil||=now+4000
-  if(now<hailUntil)$('status').textContent=hail
-  else{hail='';hailUntil=0}
+  if(now<hailUntil&&!$('status').classList.contains('alert'))$('status').textContent=hail
+  else if(now>=hailUntil){hail='';hailUntil=0}
  }
  if(now-lastSave>4000){lastSave=now;saveLog()}
 }
