@@ -57,3 +57,23 @@ export function gpx({name,description,time,tracks=[],routes=[]},position){
  out.push('</gpx>','')
  return out.join('\n')
 }
+const plain=text=>text.replace(/<!\[CDATA\[(.*?)\]\]>/gs,'$1').replace(/&(lt|gt|quot|apos|amp);/g,(_,k)=>({lt:'<',gt:'>',quot:'"',apos:"'",amp:'&'}[k])).trim()
+// Read the first route in a GPX file, or its loose waypoints if it has no route.
+// Returns {name,points:[{lat,lon,name}]}. Throws an Error whose message can be shown to the sailor.
+export function readGpx(text){
+ if(typeof text!=='string'||!/<gpx[\s>]/i.test(text))throw Error('This is not a GPX file.')
+ const route=text.match(/<rte[\s>][\s\S]*?<\/rte>/i)?.[0]
+ const body=route||text.replace(/<(trk|rte)[\s>][\s\S]*?<\/\1>/gi,'')
+ const tag=route?'rtept':'wpt'
+ const points=[]
+ for(const [,attributes,inner=''] of body.matchAll(new RegExp('<'+tag+'\\b([^>]*?)(?:/>|>([\\s\\S]*?)</'+tag+'>)','gi'))){
+  const number=k=>{const m=attributes.match(new RegExp('\\b'+k+'\\s*=\\s*["\']\\s*(-?[\\d.]+(?:[eE][-+]?\\d+)?)\\s*["\']'));return m?Number(m[1]):NaN}
+  const lat=number('lat'),lon=number('lon')
+  if(!(Math.abs(lat)<=90)||!(Math.abs(lon)<=180))throw Error('Point '+(points.length+1)+' has no usable latitude and longitude.')
+  points.push({lat,lon,name:plain(inner.match(/<name>([\s\S]*?)<\/name>/i)?.[1]||'')})
+  if(points.length>500)throw Error('This route has more than 500 points.')
+ }
+ if(!points.length)throw Error(/<trkpt\b/i.test(text)?'This file holds a recorded track, not a route. Export a route from the other app.':'No route or waypoints found in this file.')
+ const head=route?route.slice(0,route.search(/<rtept\b/i)):text.match(/<metadata[\s>][\s\S]*?<\/metadata>/i)?.[0]||''
+ return {name:plain(head.match(/<name>([\s\S]*?)<\/name>/i)?.[1]||'').slice(0,80)||'Imported route',points}
+}

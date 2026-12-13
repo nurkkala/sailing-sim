@@ -148,6 +148,10 @@
  <div class="line"><strong id="markName"></strong><span class="plot-tools"><button id="markMove">Move</button><button id="markDelete">Delete</button><button id="markDone">Done</button><button id="markConfirm" hidden disabled>Move here</button><button id="markCancel" hidden>Cancel</button></span></div>
  <p id="markInfo" role="status"></p>
 </div>
+<div id="importTools" hidden>
+ <div class="line"><strong id="importName"></strong><span class="plot-tools"><button id="importConfirm">Use route</button><button id="importCancel">Cancel</button></span></div>
+ <p id="importInfo" role="status"></p>
+</div>
 <div class="line plot-tools" id="aimTools" hidden>
  <button id="drop">Drop waypoint</button><span>Drag water under the crosshair</span>
 </div>
@@ -160,8 +164,9 @@
 <div class="line plot-tools"><button id="center">Locate</button><button id="moveBoat">Move boat</button><button id="shoreView" hidden>Shore view</button><button id="skylineView" hidden>Skyline</button></div>
 <div class="chart-tools"><button id="minus" title="Zoom out">−</button><button id="plus" title="Zoom in">+</button><div id="boatCoords"></div></div>
 <div id="berth" class="line plot-tools"><button id="secure">Drop anchor</button><span id="rode"></span></div>
+<p class="line plot-tools" id="gpxTools"><button id="exportTrack" title="Save the sailed track as a GPX file" disabled>Export track</button><button id="exportRoute" title="Save the waypoints as a GPX route" disabled>Export route</button><button id="importRoute" title="Load waypoints from a GPX file">Import route</button><input type="file" id="routeFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></p>
 <div class="chart-tools" id="restartTools"><select id="start" aria-label="Sailing location"></select><button id="go">Restart here</button></div>
-<p class="line plot-tools"><button id="underway" aria-pressed="false" title="Keep the simulation running while the chart is open">Sail with chart open</button><button id="clearTrack">Clear track</button> <button id="exportTrack" title="Save the sailed track as a GPX file" disabled>Export track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
+<p class="line plot-tools"><button id="underway" aria-pressed="false" title="Keep the simulation running while the chart is open">Sail with chart open</button><button id="clearTrack">Clear track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
 <p>Zoom twice for depths in <span id="guideDepth">feet</span>. Scroll or pinch to zoom. Drag to pan. The dashed line shows heading. <span id="chartNote">NOAA electronic navigational charts · USGS 3DEP terrain. Depth estimates interpolate soundings and contours at chart datum.</span> Simulation only. Do not use for navigation.</p></div>
 </dialog>
 <script type="module" src="/main.js"></script></body></html>

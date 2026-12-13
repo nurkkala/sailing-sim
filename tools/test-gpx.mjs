@@ -59,4 +59,33 @@ for(let i=0;i<25;i++)small.add(i*2,0,t0+i)
 assert.equal(small.points,10)
 assert.equal(small.segments[0][0][0],30)
 again.clear();assert.equal(again.points,0)
+// Reading routes back.
+{
+ const {readGpx}=await import('../gpx.js')
+ const written=gpx({name:'Evening sail',routes:[{name:'Round the <island> & back',points:[[0,0,1],[100,-50,2],[250,30,3]]}]},position)
+ const back=readGpx(written)
+ assert.equal(back.name,'Round the <island> & back')
+ assert.equal(back.points.length,3)
+ assert.deepEqual(back.points.map(p=>p.name),['1','2','3'])
+ back.points.forEach((p,i)=>{const [lat,lon]=position(...[[0,0],[100,-50],[250,30]][i]);assert.ok(Math.abs(p.lat-lat)<1e-6&&Math.abs(p.lon-lon)<1e-6)})
+ // Other tools' habits: single quotes, lon before lat, self-closing points, CDATA names, loose waypoints, a track alongside.
+ const foreign=`<?xml version='1.0'?><gpx version='1.1'><metadata><name>Plan A</name></metadata>
+  <wpt lon='-92.05' lat='46.47'/><wpt lat="46.48" lon="-92.04"><name><![CDATA[Fuel & ice]]></name></wpt>
+  <trk><trkseg><trkpt lat="1" lon="1"/></trkseg></trk></gpx>`
+ const loose=readGpx(foreign)
+ assert.equal(loose.name,'Plan A')
+ assert.deepEqual(loose.points,[{lat:46.47,lon:-92.05,name:''},{lat:46.48,lon:-92.04,name:'Fuel & ice'}])
+ // A route wins over loose waypoints.
+ assert.equal(readGpx(written.replace('</gpx>','<wpt lat="1" lon="2"/></gpx>')).points.length,3)
+ // Files that cannot be used say why and never return part of a route.
+ assert.throws(()=>readGpx('hello'),/not a GPX file/)
+ assert.throws(()=>readGpx(''),/not a GPX file/)
+ assert.throws(()=>readGpx(null),/not a GPX file/)
+ assert.throws(()=>readGpx('<gpx></gpx>'),/No route or waypoints/)
+ assert.throws(()=>readGpx('<gpx><trk><trkseg><trkpt lat="1" lon="1"/></trkseg></trk></gpx>'),/recorded track/)
+ assert.throws(()=>readGpx('<gpx><rte><rtept lat="46.4" lon="-92"/><rtept lat="north" lon="-92"/></rte></gpx>'),/Point 2/)
+ assert.throws(()=>readGpx('<gpx><rte><rtept lat="146.4" lon="-92"/></rte></gpx>'),/Point 1/)
+ assert.throws(()=>readGpx('<gpx><rte><rtept lon="-92"/></rte></gpx>'),/Point 1/)
+ assert.throws(()=>readGpx('<gpx><rte>'+'<rtept lat="1" lon="1"/>'.repeat(501)+'</rte></gpx>'),/more than 500/)
+}
 console.log('Track recorder and GPX passed')

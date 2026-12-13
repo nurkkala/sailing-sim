@@ -232,8 +232,8 @@ body.night #sounder.alarm{animation:none}
 #alarmNote{margin-top:-4px}
 
 /* Actions for a selected waypoint, styled like the Move boat box. */
-#markTools{padding:7px 11px;border:1px solid #486574;background:#122f43;border-radius:12px;margin-bottom:8px}
-#markTools .plot-tools{margin:0;display:flex;gap:4px}#markInfo{color:#c3d8e5;font-size:12px;margin:4px 0 0}#markName{font-size:17px;letter-spacing:0}
+#markTools,#importTools{padding:7px 11px;border:1px solid #486574;background:#122f43;border-radius:12px;margin-bottom:8px}
+#markTools .plot-tools,#importTools .plot-tools{margin:0;display:flex;gap:4px;flex-shrink:0}#markInfo,#importInfo{color:#c3d8e5;font-size:12px;margin:4px 0 0}#markName,#importName{font-size:17px;letter-spacing:0}#importName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* A close approach to another vessel. */
 #status.danger{background:#7a2c12ee;border:1px solid #ffb37a}
@@ -243,3 +243,5 @@ body.night #sounder.alarm{animation:none}
 /* Longer speed units. */
 .readouts.long :is(#speedUnit,#windUnit){font-size:11px;letter-spacing:-.2px}
 @media(max-width:740px){.readouts.long :is(#speed,#wind){letter-spacing:-1.6px}}
+
+#gpxTools{margin-top:8px}
