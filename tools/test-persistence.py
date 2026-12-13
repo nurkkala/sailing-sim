@@ -73,7 +73,8 @@ def voyage(browser,lake,boat,otherBoat,otherLake,fast):
     s.page.keyboard.down('d')
     s.page.wait_for_function("Math.abs(parseInt(document.querySelector('#course').textContent)-%d)>=15"%int(start['course'][:-1]))
     s.page.keyboard.up('d')
-    for attempt in range(12):
+    # A slow machine runs the simulation behind the clock, so allow plenty of tries. It stops as soon as she is far enough.
+    for attempt in range(36):
         s.page.wait_for_timeout(5000)
         here=s.where()
         s.chart(False)
