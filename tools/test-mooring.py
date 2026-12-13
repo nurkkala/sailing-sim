@@ -28,7 +28,8 @@ with sync_playwright() as p:
 
  # Anchoring is refused at speed, allowed once the boat has slowed.
  query='?lake=dowling&boat=sunfish&weather=clear'
- page=launch(query)
+ # The simulation runs four times faster for the anchoring half, which is mostly waiting for her to slow and swing.
+ page=launch(query+'&warp=4')
  page.wait_for_function(speed+'>2')
  assert page.locator('#quickSecure').is_hidden()
  page.keyboard.press('k')

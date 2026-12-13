@@ -52,6 +52,9 @@ const shoal=depthAlarm()
 let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
 const tutor=lesson()
+// A hook for the tests: ?warp=8 runs the simulation clock eight times faster, so a test need not wait in real time
+// for a boat to stop or a vessel to pass. Rendering, input and on-screen timers are unaffected.
+const warp=clamp(+params.get('warp')||1,1,20)
 // Graphics quality in force, and the watch that lowers it when frames run slow.
 let quality=levels.balanced,qualityName='balanced',frameMs=0
 const slowFrames=frameWatch()
@@ -605,7 +608,7 @@ boat.traverse(o=>{if(o.material?.isMeshBasicMaterial&&o.material.map)sails.add(o
 let previous=0
 function loop(now){
  const frame=(now-previous)/1000
- let dt=Math.min(.32,frame);previous=now
+ let dt=Math.min(.32,frame)*warp;previous=now
  if(!panel.open&&frame>0&&frame<1){
   frameMs=frameMs?frameMs+(frame*1000-frameMs)*.05:frame*1000
   // On Automatic, step down once frames have stayed slow, and say so the one time.

@@ -27,7 +27,8 @@ with sync_playwright() as p:
   }''',arg=down)
 
  # The cutter's three sails come down one at a time and the boat coasts to a stop.
- page,errors=launch('')
+ # Four times faster: most of this test is waiting for the boat to gather or lose way.
+ page,errors=launch('?warp=4')
  page.wait_for_function(speed+'>3')
  assert len(sails(page))==3 and 'Down' not in sails(page)
  page.keyboard.press('2')
@@ -98,7 +99,7 @@ with sync_playwright() as p:
  page.close()
 
  # A Sunfish has one sail and no engine in real life. Here it motors too.
- page,errors=launch('?lake=dowling&boat=sunfish')
+ page,errors=launch('?lake=dowling&boat=sunfish&warp=4')
  assert len(sails(page))==1
  page.keyboard.press('2');page.keyboard.press('3')
  assert sails(page)!=['Down']

@@ -31,10 +31,11 @@ with sync_playwright() as p:
   page.set_default_timeout(90000)
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
-  page.goto(url+'?lake=%s&boat=%s&weather=clear'%(lake,boat))
+  # Six times faster: the local wind settles in one second rather than six.
+  page.goto(url+'?lake=%s&boat=%s&weather=clear&warp=6'%(lake,boat))
   page.wait_for_function(ready)
   resumed=page.evaluate("localStorage.getItem(%s)!==null"%json.dumps('sailing-sim:v1:sail:%s:%s'%(lake,boat)))
-  page.wait_for_timeout(6000)
+  page.wait_for_timeout(1500)
   samples=[]
   for i in range(8):
    samples.append(float(page.locator('#wind').inner_text()))

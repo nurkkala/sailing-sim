@@ -73,7 +73,7 @@ with sync_playwright() as p:
  # At anchor: one all-round white, whichever side she is seen from. A Sunfish on the small lake stops quickly.
  small=context.new_page();small.set_default_timeout(120000)
  small.on('pageerror',lambda e:errors.append(str(e)))
- small.goto(dev+'?lake=dowling&boat=sunfish&weather=clear')
+ small.goto(dev+'?lake=dowling&boat=sunfish&weather=clear&warp=6')
  small.wait_for_function(ready)
  small.keyboard.press('1')
  small.evaluate("document.getElementById('settings').click()");small.locator('#dateTime').fill('2026-07-18T23:30');small.locator('#dateTime').dispatch_event('change');small.evaluate("document.getElementById('close').click()")

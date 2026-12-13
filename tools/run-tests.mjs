@@ -12,12 +12,14 @@ process.chdir(root)
 const only=process.argv.slice(2)
 // A long test that takes its sections as arguments runs as several entries, so workers can share it.
 const parts={'test-persistence.py':[['apostles'],['harriet'],['wind','speed','corrupt','unavailable']]}
-let tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))).sort()
+// KIND=unit runs only the logic tests, which need no browser or server and finish in a second or two. KIND=browser runs the rest.
+const kind=process.env.KIND||'all'
+let tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))&&(kind==='all'||(kind==='unit')===f.endsWith('.mjs'))).sort()
  .flatMap(f=>(parts[f]||[[]]).map(args=>[f,...args]))
 // SHARD=2/6 runs the second of six roughly equal shares, so several machines can split the suite.
 // Rough seconds on a hosted runner for the slow ones. Anything else counts as half a minute.
-const cost={'test-persistence.py wind speed corrupt unavailable':300,'test-first-sail.py':300,'test-persistence.py apostles':130,'test-persistence.py harriet':120,'test-motor.py':125,
- 'test-shelter.py':120,'test-nav-lights.py':200,'test-landscape.py':200,'test-access.py':210,'test-logbook.py':55,'test-raindrops.py':60,'test-graphics.py':90,'test-polar.py':40,'test-close-approach.py':110,'test-track-error.py':90,'test-mooring.py':75,'test-sounds.py':70,'test-shoal-alarm.py':60,'test-fleet.py':50,'test-pinch.py':45}
+const cost={'test-persistence.py wind speed corrupt unavailable':300,'test-first-sail.py':300,'test-persistence.py apostles':130,'test-persistence.py harriet':120,'test-motor.py':100,
+ 'test-shelter.py':90,'test-nav-lights.py':200,'test-landscape.py':200,'test-access.py':210,'test-logbook.py':55,'test-raindrops.py':60,'test-graphics.py':90,'test-polar.py':40,'test-close-approach.py':50,'test-track-error.py':90,'test-mooring.py':75,'test-sounds.py':70,'test-shoal-alarm.py':60,'test-fleet.py':50,'test-pinch.py':45}
 const [share,shares]=(process.env.SHARD||'1/1').split('/').map(Number)
 if(shares>1){
  const bins=Array.from({length:shares},()=>({load:0,tests:[]}))
@@ -45,13 +47,17 @@ const out=mkdtempSync(join(tmpdir(),'sailing-sim-'))
 const servers=[]
 let failed=[]
 try{
- await build({logLevel:'error',build:{outDir:out,emptyOutDir:true}})
- servers.push(await preview({logLevel:'warn',build:{outDir:out},preview:{host:'127.0.0.1',port:3000,strictPort:true}}))
- // test-pinch.py reads module variables, which only the unbundled source exposes.
- const dev=await createServer({logLevel:'warn',server:{host:'127.0.0.1',port:0}})
- servers.push(await dev.listen())
  // CI installs only Chromium, so test-waypoints.py uses it unless ENGINE says otherwise.
- const env={ENGINE:'chromium',...process.env,DEV_URL:`http://127.0.0.1:${dev.httpServer.address().port}/`}
+ const env={ENGINE:'chromium',...process.env}
+ // Logic tests alone need neither a build nor a server.
+ if(tests.some(t=>t[0].endsWith('.py'))){
+  await build({logLevel:'error',build:{outDir:out,emptyOutDir:true}})
+  servers.push(await preview({logLevel:'warn',build:{outDir:out},preview:{host:'127.0.0.1',port:3000,strictPort:true}}))
+  // Some tests read module variables, which only the unbundled source exposes.
+  const dev=await createServer({logLevel:'warn',server:{host:'127.0.0.1',port:0}})
+  servers.push(await dev.listen())
+  env.DEV_URL=`http://127.0.0.1:${dev.httpServer.address().port}/`
+ }
  const queue=[...tests]
  const worker=async()=>{
   for(let test;test=queue.shift();){

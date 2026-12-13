@@ -107,7 +107,7 @@ with sync_playwright() as p:
  page.close()
 
  # Thunder: sit in the storm with sound on and wait for a peal.
- page=launch('?lake=dowling&boat=sunfish&weather=storm')
+ page=launch('?lake=dowling&boat=sunfish&weather=storm&warp=6')   # the storm arrives six times sooner
  page.keyboard.press('1')
  page.locator('#sound').click()
  page.wait_for_function(peals+'>0',timeout=240000)

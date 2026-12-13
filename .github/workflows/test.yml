@@ -1,9 +1,31 @@
 name: Test
-on: [push, pull_request]
+# Logic tests run on every push and pull request and take a few seconds.
+# The browser tests sail the real app and take about eight minutes across six machines, so they run
+# on main, every night, and whenever someone starts them by hand for a branch (Actions > Test > Run workflow).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 8 * * *'
 permissions:
   contents: read
 jobs:
-  test:
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        env:
+          KIND: unit
+  browser:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Six machines share the suite. Running tests side by side on one machine starved the software renderer and broke their timing.
@@ -27,4 +49,5 @@ jobs:
       - run: npm test
         env:
           CHROMIUM: ''
+          KIND: browser
           SHARD: ${{ matrix.shard }}/6

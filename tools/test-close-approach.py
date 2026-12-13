@@ -7,7 +7,8 @@ from browser import chromium
 url=os.environ.get('DEV_URL','http://127.0.0.1:5173/')
 ready="document.querySelector('#pressure').textContent.includes('inHg')"
 key='sailing-sim:v1:sail:dowling:sunfish'
-query='?lake=dowling&boat=sunfish&weather=clear'
+# Three times faster: the vessel arrives in thirteen seconds instead of forty.
+query='?lake=dowling&boat=sunfish&weather=clear&warp=3'
 with sync_playwright() as p:
  b=chromium(p)
  context=b.new_context(viewport={'width':1000,'height':720})
@@ -49,7 +50,7 @@ with sync_playwright() as p:
  assert then['name'] in page.locator('#details').inner_text()
  page.evaluate("document.querySelector('#hideRadar').click()")
  # The time to closest approach counts down.
- page.wait_for_timeout(4000)
+ page.wait_for_timeout(1500)
  later=re.search(r'in (\d+):(\d\d)',status())
  assert later and int(later.group(1))*60+int(later.group(2))<seconds,status()
  print(first)
