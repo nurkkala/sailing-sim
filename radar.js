@@ -118,6 +118,8 @@ export function radar(wx,traffic,x,z,a,time,status){
   if(ship.course!==null&&ship.speed>0)line(u,v,u+sin(ship.course*rad)*29,v-cos(ship.course*rad)*29,'white',3)
   g.beginPath();g.arc(u,v,chosen?12:8,0,2*PI);g.fillStyle=chosen?'#fff498':'#fff';g.fill();g.strokeStyle='#092238';g.lineWidth=3;g.stroke()
   if(chosen){g.beginPath();g.arc(u,v,23,0,2*PI);g.strokeStyle='#ffdd75';g.stroke()}
+  // A vessel on a close approach gets a broken orange ring.
+  if(ship.id===traffic.threat?.id){g.beginPath();g.setLineDash([9,6]);g.arc(u,v,31,0,2*PI);g.strokeStyle='#ff9d4d';g.lineWidth=4;g.stroke();g.setLineDash([])}
  }
  g.rotate(a*rad);g.beginPath();g.moveTo(0,-17);g.lineTo(-10,12);g.lineTo(0,7);g.lineTo(10,12);g.closePath();g.fillStyle='#ff8e3a';g.fill();g.strokeStyle='white';g.lineWidth=2.5;g.stroke()
  g.restore()
@@ -126,7 +128,7 @@ export function radar(wx,traffic,x,z,a,time,status){
  g.fillText(range+' NM',211,263)
  const target=targets.find(s=>s.id===selected)
  const age=target?.timestamp?' · '+Math.floor((Date.now()-target.timestamp)/60000)+'m old':''
- $('details').textContent=target?target.name+' · '+(hypot(target.u,target.v)/scale/1852).toFixed(2)+' NM · BRG '+bearing(atan2(target.u,-target.v)/rad)+' · COG '+(target.course==null?'—':bearing(target.course))+' · '+(target.speed?.toFixed(1)??'—')+' kn'+age:vessels?(targets.length?'Tap a white vessel for range and bearing.':'No vessels in range'):'Vessel overlay off'
+ $('details').textContent=target?target.name+' · '+(hypot(target.u,target.v)/scale/1852).toFixed(2)+' NM · BRG '+bearing(atan2(target.u,-target.v)/rad)+' · COG '+(target.course==null?'—':bearing(target.course))+' · '+(target.speed?.toFixed(1)??'—')+' kn'+age:vessels?(traffic.threat?'Close approach · '+traffic.threat.text:targets.length?'Tap a white vessel for range and bearing.':'No vessels in range'):'Vessel overlay off'
  $('trafficCount').textContent=vessels?targets.length+' in range':'Hidden'
  $('wxInfo').textContent=bearing(wx.local?.direction??wx.direction)+' local wind · Gust '+Math.round(wx.gust*(wx.wind&&wx.local?wx.local.wind/wx.wind:1))+' kn · Vis '+wx.visibility.toFixed(1)+' NM · '+(wx.mm/25.4).toFixed(2)+' in/h'
  $('wxSource').textContent=live?status+(rain?' · '+(radarImage&&Date.now()-radarTime<600000?'IEM NEXRAD fetched '+new Date(radarTime).toISOString().slice(11,16)+' UTC':request?'Loading NEXRAD…':'Radar unavailable'):''):'Simulated weather · '+(minutes&&rain?'Rain forecast only. Vessels show current positions.':'North up · Rings '+(range/3).toFixed(range<=1?2:0)+' NM')

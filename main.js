@@ -3,6 +3,7 @@ import {soundscape} from './soundscape.js'
 import {thunderQueue,halyards} from './acoustics.js'
 import {depthAlarm,clearance} from './depth-alarm.js'
 import {recorder,gpx} from './gpx.js'
+import {lookout,describe} from './collision.js'
 import {showWaypoint} from './waypoint.js'
 import {shore,plotShore} from './shoreline.js'
 import {downtown} from './skyline.js'
@@ -39,6 +40,8 @@ const storm=thunderQueue(),rigging=halyards()
 const shoal=depthAlarm()
 // Everything sailed this session, for export. Unlike the chart's track it survives relocations and restarts as separate segments.
 const passage=recorder(inland?5:15)
+// Close approaches: inside 25 m within a minute and a half on the small lakes, a cable within ten minutes on Superior.
+const watchOut=lookout(inland?25:185,inland?90:600)
 let alarmFeet=feetWarning,pipped=0
 let hush=()=>{}   // set once sound is switched on
 // The motor is off, or running at one of these orders. It starts in neutral.
@@ -591,6 +594,9 @@ function navigation(){
  // The next leg starts at the mark just passed.
  if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40)){legFrom=waypoints.shift().slice(0,2);if(picked>=0)pick(picked-1)}
  const velocity=overGround(x,z,simTime)
+ // Judged on actual motion over the ground, so it holds under motor, astern and at anchor.
+ const threat=mooring?.dock?null:watchOut({x,z,velocity},traffic.items,traffic.mode)
+ traffic.threat=threat&&{...threat,text:describe(threat,!inland)}
  if(!waypoints.length)legFrom=progress=null
  else{
   legFrom||=[x,z]
@@ -996,7 +1002,12 @@ function updateUI(){
  }
  if(watch==='alarm'&&enabled&&!panel.open&&performance.now()-pipped>1300){pipped=performance.now();ambience.pips()}
  $('heel').textContent=Math.round(abs(heel))+'°'
- $('status').textContent=notice
+ // A close approach outranks trim advice but not grounding, shore, dock or mooring warnings.
+ const urgent=/^(Shoal|Close to shore|Dock|Chart limit|Hard contact|Anchor dragging|Swing obstructed|Aground)/.test(notice)
+ const text=traffic.threat&&!urgent?'Close approach · '+traffic.threat.text:notice
+ if($('status').textContent!==text)$('status').textContent=text
+ $('status').classList.toggle('danger',text!==notice)
+ $('status').classList.toggle('alert',urgent||text!==notice)
  compass();chart();instruments();navigation()
 }
 function shoreView(){
