@@ -114,7 +114,7 @@ with sync_playwright() as p:
  # Cast off and motor away. The boat must never cross the pier line.
  page.locator('#quickSecure').click()
  page.wait_for_function("document.querySelector('#status').textContent!=='Secured alongside'")
- assert not page.locator('#motor').is_disabled()
+ page.wait_for_function("!document.querySelector('#motor').disabled")
  page.keyboard.press('e')
  page.wait_for_function(speed+'>=1')
  lat0,lon0=json.loads(Path('lakes.json').read_text())['dowling']['origin']

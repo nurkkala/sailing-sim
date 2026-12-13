@@ -445,11 +445,13 @@ function resume(log){
 // A notice that holds for a few seconds over the status line.
 function say(text){hail=text;hailUntil=0}
 function logbook(now){
- // A notice never covers a warning. It waits until the status line is free of one.
- if(hail&&(hailUntil||!$('status').classList.contains('alert'))){
+ // A notice never covers a warning or advice. It waits for the status line to be empty, except on resuming a sail,
+ // and gives way again if something needs saying.
+ const free=notice===''&&!traffic.threat||hail.startsWith('Resumed')
+ if(hail&&(hailUntil||free)){
   // The notice holds for a few seconds over the status the simulation writes each frame.
   hailUntil||=now+4000
-  if(now<hailUntil&&!$('status').classList.contains('alert'))$('status').textContent=hail
+  if(now<hailUntil&&free)$('status').textContent=hail
   else if(now>=hailUntil){hail='';hailUntil=0}
  }
  if(now-lastSave>4000){lastSave=now;saveLog()}
