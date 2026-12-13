@@ -302,6 +302,9 @@ for(const el of document.querySelectorAll('.hoist')){
 }
 // Stored settings are applied only where a value exists, so the page's own defaults hold on a first visit.
 const stored=loadSettings(),showcase=['shore','skyline'].includes(params.get('view'))
+// The wind strength last chosen on each lake. It outlives restarts and a change of boat, which a saved sail does not.
+const winds={...stored.wind}
+if(lakeId in winds)$('strength').value=winds[lakeId]
 const offers=(el,value)=>Array.from(el.options).some(o=>o.value===value)
 for(const [k,id] of [['rate','rate'],['weather','scenario'],['clock','clockMode'],['palette','palette']])if(!offers($(id),stored[k]))delete stored[k]
 if('auto' in stored)$('auto').checked=stored.auto
@@ -380,6 +383,7 @@ function saveLog(force=false){
  }
  if(Object.keys(alarms).length)settings.alarm=alarms
  if(lessonSeen)settings.lesson=true
+ if(Object.keys(winds).length)settings.wind=winds
  if(!$('lensDrops').checked)settings.lens=false
  if($('textSize').value!=='1')settings.text=+$('textSize').value
  saveSettings(settings)
@@ -392,7 +396,7 @@ function resume(log){
  if(!starts[log.locationId]||!inBounds(log.x,log.z)||onLand(log.x,log.z)||sound(log.x,log.z)===null){clearSail(lakeId,vesselId);return}
  locationId=log.locationId
  $('direction').value=log.direction??starts[locationId][4]
- $('strength').value=log.strength??lake.wind
+ $('strength').value=winds[lakeId]??log.strength??lake.wind
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
  voyageLog=tally(log.totals)
  waypoints=log.waypoints.filter(([u,v])=>inBounds(u,v)&&!onLand(u,v))
@@ -1345,7 +1349,7 @@ panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
 for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
 for(let el of document.querySelectorAll('#strength,#direction')){
  el.oninput=e=>{
-  if(e)windEdited=true
+  if(e){windEdited=true;if(el.id==='strength')winds[lakeId]=+el.value}
   el.previousElementSibling.textContent=el.value+(el.id==='strength'?' kn':'°')
   if(el.id==='strength')$('beaufort').value=beaufort(+el.value)
  }

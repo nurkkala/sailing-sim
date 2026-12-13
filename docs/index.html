@@ -9,15 +9,15 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sailing"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0a2740">
-  <script type="module" crossorigin src="./assets/index-DwzHsZpC.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-B12lgmmS.css">
+  <script type="module" crossorigin src="./assets/index-6-jxwUJd.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CGVTrm_Q.css">
 </head>
 <body>
-<div id="loading">Preparing your sail…</div><canvas id="scene"></canvas><canvas id="lens" aria-hidden="true"></canvas>
+<div id="loading">Preparing your sail…</div><canvas id="scene" role="img" aria-label="View of the boat and the lake. Drag to look around."></canvas><canvas id="lens" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <button id="nextMark" title="Look at next waypoint" hidden><b></b><i></i></button>
 <header role="button" tabindex="0" title="Choose a lake and boat" aria-label="Choose a lake and boat"><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div><span id="lakeTitle">Apostle Islands</span> <span class="down">⌄</span><small id="vesselTitle"></small></div></header>
-<div id="compass"><canvas id="tape" width="880" height="120"></canvas><b id="course">000°</b></div>
+<div id="compass"><canvas id="tape" width="880" height="120" aria-hidden="true"></canvas><b id="course">000°</b></div>
 <nav>
 <button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="motor" title="Start the motor" aria-pressed="false"></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
 </nav>
@@ -36,7 +36,7 @@
   <div class="line" id="wxInfo"></div>
   <div class="source"><span id="credit" hidden><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · </span><span id="wxSource"></span></div>
   <div class="line"><select id="traffic" aria-label="Vessel positions"><option value="sim">Simulated vessels</option><option value="public">Public AIS · limited fleet</option><option value="hub">AISHub feed…</option></select><span id="trafficCount"></span></div>
-  <div id="feedRow" hidden><input type="url" id="feed" autocomplete="off" placeholder="HTTPS AISHub JSON feed URL"><button id="connect">Connect</button></div>
+  <div id="feedRow" hidden><input type="url" id="feed" aria-label="AISHub feed address" autocomplete="off" placeholder="HTTPS AISHub JSON feed URL"><button id="connect">Connect</button></div>
   <div id="shipSource" class="source"></div>
  </div>
 </div>
@@ -45,7 +45,7 @@
  <div id="sightControls">
   <div class="line"><button id="magnify">7×</button><b id="bearing"></b><button id="fix">Mark</button><button id="exitSight" title="Exit binoculars">×</button></div>
   <div id="marked"></div>
-  <button id="sunSight"></button><button id="moonSight"></button> <button id="skylineSight" hidden>Skyline</button>
+  <button id="sunSight" title="Look toward the sun"></button><button id="moonSight" title="Look toward the moon"></button> <button id="skylineSight" hidden>Skyline</button>
   <span id="skyTime"></span>
  </div>
 </div>
@@ -91,6 +91,7 @@
 <label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
 <label id="glowRow">Night brightness <output></output><input type="range" min="25" max="100" step="5" id="glow" value="65"></label>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+<label>Text size<select id="textSize"><option value="1">Standard</option><option value="1.15">Large</option><option value="1.3">Largest</option></select></label>
 <h3>Units</h3>
 <label>Depth<select id="unitDepth"></select></label>
 <label>Speed and distance<select id="unitDistance"></select></label>

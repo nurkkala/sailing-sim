@@ -82,6 +82,10 @@ When another vessel is converging and will pass close, the status line shows **C
 
 In rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Raindrops on the lens** in Settings turns them off. **Reduce wake and spray** halves them.
 
+## Access
+
+**Text size** in Settings enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. Port and starboard, low sail power, the sheet to haul and alarms are told apart by shape, pattern or label as well as colour. Every control has a name for a screen reader.
+
 ## Night instruments
 
 After dark the instruments, chart and radar switch to dim red so they do not drown out the stars. In Settings, **Instruments** forces day or night colours and **Night brightness** dims them further. Alarms that rely on colour by day, such as the shallow-water sounder, show as a solid block at night. Both choices are remembered.

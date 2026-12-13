@@ -207,8 +207,20 @@ def wind_settings(browser):
         assert s.el('strength').input_value()==knots
         assert s.el('beaufort').input_value()==force
         if force=='0':assert s.el('wind').text_content()=='0.0'
+    # The chosen force also outlives a restart, which discards the saved sail, and a change of boat on the same lake.
+    s.el('pause').click()
+    s.page.locator('#break .reset').click()
+    assert s.el('beaufort').input_value()=='5'
+    s.reload()
+    assert s.el('strength').input_value()=='19' and s.el('beaufort').input_value()=='5'
+    s.open('?lake=dowling&boat=sunfish&weather=clear')
+    assert s.el('strength').input_value()=='19' and s.el('beaufort').input_value()=='5'
+    s.page.wait_for_function("+document.querySelector('#wind').textContent>12")
+    # Another lake keeps its own wind.
+    s.open('?lake=harriet&boat=sloop&weather=clear')
+    assert s.el('strength').input_value()=='9',s.el('strength').input_value()
     s.close()
-    print('Calm, Beaufort force and wind direction survived reloads')
+    print('Calm, Beaufort force and wind direction survived reloads, a restart and a change of boat')
 
 def passage_speed(browser):
     s=Sail(browser)
