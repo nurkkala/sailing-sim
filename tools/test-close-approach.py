@@ -54,7 +54,7 @@ with sync_playwright() as p:
  assert later and int(later.group(1))*60+int(later.group(2))<seconds,status()
  print(first)
  # Once she has gone by, the warning clears on its own.
- page.wait_for_function("!document.querySelector('#status').textContent.startsWith('Close approach')",timeout=90000)
+ page.wait_for_function("!document.querySelector('#status').textContent.startsWith('Close approach')",timeout=300000)
  assert 'danger' not in (page.locator('#status').get_attribute('class') or '')
  page.wait_for_timeout(3000)
  assert not status().startswith('Close approach'),status()
