@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Apostle Islands · Sailing Simulator</title>
 <link rel="icon" href="data:,">
-  <script type="module" crossorigin src="./assets/index-CIDeChnJ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-dAAHCTNG.css">
+  <script type="module" crossorigin src="./assets/index-B4GkJtf2.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BX1VvQpg.css">
 </head>
 <body>
 <div id="loading">Preparing your sail…</div><canvas id="scene"></canvas>
@@ -44,6 +44,7 @@
   <span id="skyTime"></span>
  </div>
 </div>
+<button id="quickSecure" hidden></button>
 <div id="navLeg" hidden></div>
 <footer>
 <div class="readouts">
@@ -76,6 +77,7 @@
 <label>Base wind <output></output><input type="range" min="0" max="40" id="strength" value="13"></label>
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
+<label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
 <h3>Sun &amp; moon</h3>
 <label>Clock<select id="clockMode"><option value="sim">Simulated</option><option value="now">Real time</option></select></label>
@@ -90,6 +92,9 @@
 <h3>Trim</h3>
 <p>The orange arrow on the round dial shows where the wind comes from. The shaded wedge around it is the no-go zone. Point the bow outside it or the sails cannot drive the boat.</p>
 <p>Hold <b>In</b> to pull a sail in or <b>Out</b> to ease it. The bar under each sail shows its power. Fill it. A highlighted button shows which way to go. Automatic sail trim in Settings does this for you.</p>
+<p>Watch the red port and green starboard yarns. Aim for both streaming aft. Trim in when the windward yarn lifts and ease when the leeward yarn lifts. Wind softens behind land.</p>
+<h3>Anchor and dock</h3>
+<p>Slow to 1 kn or less. Use the button above the instruments or press K to drop or weigh anchor. The chart shows the swing circle. At a dock, approach alongside to tie up. Cast off before getting underway.</p>
 <h3>Sails and motor</h3>
 <p>Tap a sail's name to douse it, and again to raise it. Each sail goes up and down on its own. The fan button starts the motor, which every boat here carries, and shows its control. Tap <b>Ahead</b> or <b>Astern</b> to step the throttle from neutral up to full, either way. Under power the boat goes with the sails down and straight into the wind. Going astern the helm works in reverse.</p>
 <h3>Look and navigate</h3>
@@ -136,6 +141,7 @@
 <div id="leg" aria-live="polite"></div>
 <div class="line plot-tools"><button id="center">Locate</button><button id="moveBoat">Move boat</button><button id="shoreView" hidden>Shore view</button><button id="skylineView" hidden>Skyline</button></div>
 <div class="chart-tools"><button id="minus" title="Zoom out">−</button><button id="plus" title="Zoom in">+</button><div id="boatCoords"></div></div>
+<div id="berth" class="line plot-tools"><button id="secure">Drop anchor</button><span id="rode"></span></div>
 <div class="chart-tools" id="restartTools"><select id="start" aria-label="Sailing location"></select><button id="go">Restart here</button></div>
 <p class="line plot-tools"><button id="underway" aria-pressed="false" title="Keep the simulation running while the chart is open">Sail with chart open</button><button id="clearTrack">Clear track</button> <button id="clearFix">Clear bearing</button> <span id="trafficLabel"></span></p>
 <p>Zoom twice for depths in feet. Scroll or pinch to zoom. Drag to pan. The dashed line shows heading. <span id="chartNote">NOAA electronic navigational charts · USGS 3DEP terrain. Depth estimates interpolate soundings and contours at chart datum.</span> Simulation only. Do not use for navigation.</p></div>
