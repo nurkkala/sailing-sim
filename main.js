@@ -6,7 +6,8 @@ import {lookout,describe} from './collision.js'
 import {display as unit,setUnits,choices,clean as cleanUnits} from './units.js'
 import {showWaypoint} from './waypoint.js'
 import {shore,plotShore} from './shoreline.js'
-import {harborNight,plotHarbor,plotBasin} from './harbor.js'
+import {harborNight,plotHarbor,plotBasin,walkable,town} from './harbor.js'
+import {landing,stride,whereabouts,eye as eyeHeight} from './ashore.js'
 import * as bayfield from './bayfield.js'
 import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
@@ -34,7 +35,7 @@ const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,powerPrefer
 // The most device pixels drawn for each CSS pixel. The graphics quality setting moves it.
 let pixelCap=1.6
 function resize(){
- cam.aspect=innerWidth/innerHeight;cam.fov=sight?60/magnification:view===1?(cam.aspect<.7?75:68):cam.aspect<.9?61:49
+ cam.aspect=innerWidth/innerHeight;cam.fov=sight?60/magnification:walker?(cam.aspect<.7?78:66):view===1?(cam.aspect<.7?75:68):cam.aspect<.9?61:49
  cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(pixelCap,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
 }
 window.onresize=resize
@@ -58,6 +59,9 @@ let voyageLog=tally(),passages=entries(loadPassages())
 const tutor=lesson()
 // Bayfield's harbor is the Apostles' port. piers: where a boat can lie alongside, on whichever water this is.
 const port=inland?null:bayfield,piers=shore?.docks||port?.docks||null
+// Someone walking ashore: where they stand and face, or null while everyone is aboard. feet: the walking keys held.
+let walker=null,walkSeconds=0
+const feet={a:0,d:0,w:0,s:0}
 // The catamaran's crew: 0 sitting in on the trampoline, .5 hiked on the windward hull, 1 out on the trapeze.
 const crewPlaces=[[0,'In'],[.5,'Hiked'],[1,'Trapeze']]
 let crewPlace=1
@@ -229,7 +233,7 @@ function binoculars(on){
  sight=on
  document.body.classList.toggle('sighting',on)
  $('optics').hidden=!on;boat.visible=!on
- if(on){sightYaw=a;sightAlt=0;toggleRadar(false)}
+ if(on){sightYaw=walker?walker.a:a;sightAlt=0;toggleRadar(false)}
  resize()
 }
 $('binoculars').onclick=()=>binoculars(true)
@@ -284,6 +288,7 @@ function restart(){
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
  mooring=null;hardContact=0;resetWake=resetSea=true
+ if(walker){walker=null;document.body.classList.remove('ashore')}
  windEdited=false
  storm.clear();hush()
  shoal.reset()
@@ -513,9 +518,22 @@ function berth(){
  const ok=slow&&depth!==null&&depth>vessel.draft
  return {title:'Drop anchor',ok,hint:!slow?'Slow to '+slowest()+' to anchor':!ok?'Find surveyed water above draft':dropAnchor(x,z,depth,small).rode+' m of rode'}
 }
+// Step onto the dock she is tied to, or come back aboard from wherever the walk has led.
+function setAshore(on){
+ if(on){
+  const spot=port&&mooring?.dock&&landing(port,x,z)
+  if(!spot)return
+  walker=spot
+ }else walker=null
+ for(const k of 'adws')feet[k]=0
+ document.body.classList.toggle('ashore',!!walker)
+ if(sight)binoculars(false)
+ else resize()
+}
 function secure(){
  const b=berth()
- if(!b.ok)return
+ // The lines are cast off from on board.
+ if(!b.ok||walker)return
  if(mooring)mooring=null
  else{
   mooring=b.dock?{dock:true}:dropAnchor(x,z,depth,small)
@@ -525,6 +543,7 @@ function secure(){
  if(panel.open)chart(true)
 }
 $('secure').onclick=$('quickSecure').onclick=secure
+$('quickAshore').onclick=()=>setAshore(!walker)
 function applyMooring(dt){
  speed=turn=rudder=0
  if(mooring.dock){notice='Secured alongside';return}
@@ -600,7 +619,18 @@ function draw(){
  boat.position.set(x,wave.y+(vessel.cat?hullOffset*abs(sin(heel*rad)):0),z)
  boat.rotation.set(wave.pitch,-h,roll,'YXZ')
  updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h,hoist,air)
- if(sight){
+ if(walker){
+  // Ashore she walks at her own pace whatever the passage rate, and the view is from her own eyes.
+  if(!mooring?.dock)setAshore(false)
+  else{
+   walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a},walkSeconds,walkable)
+   notice=whereabouts(port,town.buildings,walker)||'Ashore in Bayfield'
+  }
+ }
+ if(walker){
+  cam.position.set(walker.x,walker.y+eyeHeight,walker.z)
+  cam.rotation.set(sight?sightAlt*rad:-walker.pitch,-(sight?sightYaw:walker.a)*rad,0,'YXZ')
+ }else if(sight){
   cam.position.set(x,(small?1.38:3.35)+boat.position.y,z)
   cam.rotation.set(sightAlt*rad,-sightYaw*rad,0,'YXZ')
  }else if(view===1){
@@ -626,6 +656,7 @@ let previous=0
 function loop(now){
  const frame=(now-previous)/1000
  let dt=Math.min(.32,frame)*warp;previous=now
+ walkSeconds=frame>0&&frame<1?Math.min(.3,frame):0
  if(!panel.open&&frame>0&&frame<1){
   frameMs=frameMs?frameMs+(frame*1000-frameMs)*.05:frame*1000
   // On Automatic, step down once frames have stayed slow, and say so the one time.
@@ -661,7 +692,8 @@ function path(g,pts,stroke,width,fill){
  if(fill){g.closePath();g.fillStyle=fill;g.fill()}
  if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}
 }
-function compass(){
+// The heading tape. Ashore it reads the way she is facing, not the way the boat lies.
+function tape(a){
  let g=ctx('tape')
  for(let i=Math.floor(a/5)*5-50;i<a+53;i+=5){
  let pos=(i-a)*8.1,j=wrap(i)
@@ -672,6 +704,10 @@ function compass(){
  }
  }
  $('course').textContent=String(wrap(Math.round(a))).padStart(3,'0')+'°'
+}
+function compass(){
+ tape(walker?walker.a:a)
+ let g
  g=ctx('windDial')
  g.save();g.rotate(-a*rad)
  for(let i=0;i<360;i+=3){
@@ -1089,6 +1125,10 @@ function chart(big=false){
  for(const {outline} of landAreas){g.stroke(outline);g.fill(outline)}
  if(shore)plotShore(g,sc,big,phone)
  if(port)plotHarbor(g,sc,big,phone)
+ if(walker){
+  // Where she has walked to.
+  g.beginPath();g.arc(walker.x,walker.z,5/sc,0,2*PI);g.fillStyle='#ffd166';g.fill();g.lineWidth=2/sc;g.strokeStyle='#10202b';g.stroke()
+ }
  g.restore()
  if(big&&zoomLevel>=2){
   let used=[]
@@ -1166,7 +1206,9 @@ $('minus').onclick=()=>zoomChart(-1)
 const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[data-key='+tighten+']'),ease:document.querySelector('[data-key='+ease+']'),bar:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.power'),hoist:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.hoist')}))
 function updateUI(){
  const b=berth()
- $('quickSecure').hidden=!b.ok
+ $('quickSecure').hidden=!b.ok||!!walker
+ $('quickAshore').hidden=!(walker||port&&mooring?.dock&&landing(port,x,z))
+ $('quickAshore').textContent=walker?'Back aboard':'Go ashore'
  $('quickSecure').textContent=b.title
  $('motor').disabled=!!mooring
  $('speed').textContent=unit.speed(abs(speed))
@@ -1453,6 +1495,11 @@ for(let el of document.querySelectorAll('#strength,#direction')){
 function press(k,down){
  if(k.length!==1||!'adwsrftg'.includes(k))return
  if(down&&((sailsCount<3&&'tg'.includes(k))||(sailsCount<2&&'rf'.includes(k))))return
+ // Ashore the helm keys walk her, and the sheets are out of reach.
+ if(walker){
+  if('adws'.includes(k)){feet[k]=down?1:0;document.querySelector('[data-walk="'+k+'"]')?.classList.toggle('down',down)}
+  return
+ }
  keys[k]=down
  if(down&&'wsrftg'.includes(k))$('auto').checked=false
  document.querySelector('[data-key="'+k+'"]')?.classList.toggle('down',down)
@@ -1469,9 +1516,10 @@ window.onkeydown=e=>{
  if(k==='escape'){if(sight)binoculars(false);else toggleRadar(false)}
  if(k==='v'&&!sight)toggleRadar()
  if(k==='m'){if(sight)binoculars(false);show('atlas')}
- if(k==='c'){if(sight)binoculars(false);changeCamera()}
+ if(k==='c'&&!walker){if(sight)binoculars(false);changeCamera()}
  if(k==='h')document.body.classList.toggle('clean')
  if(k==='k')secure()
+ if(k==='o'&&!$('quickAshore').hidden)setAshore(!walker)
  if(k==='t'&&vessel.cat)moveCrew(crewPlace+1)
  if(k==='e')setMotor(true,order+1)
  if(k==='q')setMotor(true,order-1)
@@ -1481,7 +1529,7 @@ window.onkeydown=e=>{
  press(k,true)
 }
 window.onkeyup=e=>press(code(e),false)
-function resetInput(){drag=null;helm=null;for(let k of 'adwsrftg')press(k,false)}
+function resetInput(){drag=null;helm=null;for(let k of 'adwsrftg')press(k,false);for(const k of 'adws')feet[k]=0}
 window.onblur=resetInput
 for(let el of document.querySelectorAll('[data-key]')){
  let k=el.dataset.key
@@ -1491,6 +1539,11 @@ for(let el of document.querySelectorAll('[data-key]')){
   if(i>=0)trims[i]=clamp(trims[i]+(sailKeys[i][0]===k?-1:1),4,maxTrim[i])
  }
  el.onlostpointercapture=()=>press(k,false)
+ el.oncontextmenu=e=>e.preventDefault()
+}
+for(const el of document.querySelectorAll('[data-walk]')){
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);press(el.dataset.walk,true)}
+ el.onlostpointercapture=()=>press(el.dataset.walk,false)
  el.oncontextmenu=e=>e.preventDefault()
 }
 const canvas=$('scene')
@@ -1519,6 +1572,8 @@ function helmAtScreen(pointer){
 }
 function startDrag(e){
  const dial=e.currentTarget===$('dial')
+ // Ashore, a drag anywhere on the scene looks around.
+ if(walker&&!dial){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
  if(!dial&&view===3&&!sight&&e.pointerType==='touch'){
   // Reserve touches on the shore scene for the camera, even over the boat.
   if(drag?.second)return
@@ -1556,6 +1611,11 @@ function move(e){
    sightAlt=clamp(sightAlt+(e.clientY-drag.y)*factor,-65,89)
    drag.x=e.clientX;drag.y=e.clientY;return
   }
+  if(walker){
+   walker.a=degrees(walker.a-(e.clientX-drag.x)*.16)
+   walker.pitch=clamp(walker.pitch+(e.clientY-drag.y)*.003,-1.2,1.2)
+   drag.x=e.clientX;drag.y=e.clientY;return
+  }
   yaw+=(e.clientX-drag.x)*.006
   elev=clamp(elev+(e.clientY-drag.y)*.004,view===1?-.89:.075,1.48)
   drag.x=e.clientX;drag.y=e.clientY
@@ -1571,4 +1631,4 @@ for(const el of [canvas,$('dial')]){
  }
 }
 canvas.onwheel=e=>{if(view===3)zoom=shoreZoom(zoom+e.deltaY*.32);else if(view!==1)zoom=clamp(zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
-canvas.ondblclick=()=>{if(sight)return;view=3;changeCamera()}
+canvas.ondblclick=()=>{if(sight||walker)return;view=3;changeCamera()}

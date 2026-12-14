@@ -126,17 +126,17 @@ export const avenues=[-448,-336,-224,-112,0,112,224,336,448,560],streets=[-48,-1
 // The buildings a sailor picks out from the water, placed by street and avenue.
 export const landmarks=[
  // Holy Family Catholic Church: brownstone, the tallest steeple in town.
- {name:'Holy Family Church',kind:'steeple',at:at(-212,236),w:15,d:31},
+ {name:'Holy Family Church',kind:'steeple',at:at(-212,262),w:15,d:31},
  // Christ Episcopal Church, 1870: a small board and batten chapel on North 3rd Street.
- {name:'Christ Episcopal Church',kind:'chapel',at:at(-470,62),w:8,d:17},
+ {name:'Christ Episcopal Church',kind:'chapel',at:at(-453,60),w:8,d:17},
  // The old county courthouse of 1883, brownstone, now the national lakeshore's headquarters.
- {name:'Old Courthouse',kind:'courthouse',at:at(-534,112),w:26,d:20},
+ {name:'Old Courthouse',kind:'courthouse',at:at(-534,166),w:26,d:20},
  // Old Rittenhouse Inn, 301 Rittenhouse Avenue: the Queen Anne house built in 1890 for Allen C. Fuller,
  // three floors under a steep gabled roof, a gabled front pavilion and a porch wrapped round it.
  {name:'Old Rittenhouse Inn',kind:'mansion',at:at(-452,-28),w:19,d:15},
  {name:'Waterfront inn',kind:'inn',at:at(-30,44),w:30,d:13},
  {name:'Ferry landing',kind:'booth',at:at(-27,113),w:7,d:6},
- {name:'Marina shed',kind:'shed',at:at(-34,-104),w:20,d:34},
+ {name:'Marina shed',kind:'shed',at:at(-30,-104),w:18,d:22},
  {name:'Coast Guard station',kind:'station',at:at(-34,-176),w:22,d:11}
 ]
 // The town: landmarks, storefronts near the dock, houses up the hill, and trees between them.

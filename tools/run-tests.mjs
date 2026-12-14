@@ -19,7 +19,7 @@ let tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.l
 // SHARD=2/6 runs the second of six roughly equal shares, so several machines can split the suite.
 // Rough seconds on a hosted runner for the slow ones. Anything else counts as half a minute.
 const cost={'test-persistence.py wind speed corrupt unavailable':300,'test-first-sail.py':300,'test-persistence.py apostles':130,'test-persistence.py harriet':120,'test-motor.py':100,
- 'test-shelter.py':90,'test-nav-lights.py':200,'test-landscape.py':200,'test-access.py':210,'test-logbook.py':55,'test-raindrops.py':60,'test-graphics.py':90,'test-polar.py':40,'test-bayfield.py':60,'test-hobie.py':70,'test-close-approach.py':50,'test-track-error.py':90,'test-mooring.py':75,'test-sounds.py':70,'test-shoal-alarm.py':60,'test-fleet.py':50,'test-pinch.py':45}
+ 'test-shelter.py':90,'test-nav-lights.py':200,'test-landscape.py':200,'test-access.py':210,'test-logbook.py':55,'test-raindrops.py':60,'test-graphics.py':90,'test-polar.py':40,'test-ashore.py':60,'test-bayfield.py':60,'test-hobie.py':70,'test-close-approach.py':50,'test-track-error.py':90,'test-mooring.py':75,'test-sounds.py':70,'test-shoal-alarm.py':60,'test-fleet.py':50,'test-pinch.py':45}
 const [share,shares]=(process.env.SHARD||'1/1').split('/').map(Number)
 if(shares>1){
  const bins=Array.from({length:shares},()=>({load:0,tests:[]}))

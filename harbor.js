@@ -2,6 +2,7 @@
 import * as T from 'three'
 import {land} from './geography.js'
 import * as plan from './bayfield.js'
+import {footing,deckHeight,floatHeight} from './ashore.js'
 const {sin,cos,atan2,hypot,floor,PI}=Math,rad=PI/180
 // world.js builds this scenery while it is itself loading, so these two helpers are repeated here, not imported from it.
 function solid(parent,shape,color,x,y,z){
@@ -21,7 +22,10 @@ function ashore(x,z){
  for(const [u,v,U,V] of edges)if((v>z)!==(V>z)&&x<u+(U-u)*(z-v)/(V-v))inside=!inside
  return inside
 }
-export const town=mainland?plan.town(ashore,plan.heightOn(mainland)):{buildings:[],trees:[]}
+const height=mainland?plan.heightOn(mainland):()=>2
+export const town=mainland?plan.town(ashore,height):{buildings:[],trees:[]}
+// Where a person can walk once ashore.
+export const walkable=footing(plan,town.buildings,ashore,height)
 let lit=null
 
 export function addHarbor(scene,woods){
@@ -44,6 +48,8 @@ export function addHarbor(scene,woods){
   const n=Math.max(2,floor(b.w/3))
   for(let row=0;row<rows;row++)for(let i=0;i<n;i++)for(const side of [-1,1])
    put(pane(),0x2b424c,b.w*((i+.5)/n-.5),1.55+row*2.7,side*(b.d/2+.04),1.05,1.35,.1)
+  // A front door and its step, for anyone walking past.
+  if(rows){put(boxes,0x3a2a22,0,1.05,b.d/2+.09,1.05,2.1,.12);put(boxes,0x9a958a,0,.1,b.d/2+.6,1.7,.24,1)}
   return put
  }
  const paint=[0xf4f0e6,0xf4f0e6,0xece3cc,0xd3dcd9,0xdccca6,0xbcc8b4,0xa3b1bb,0xcfa98e]
@@ -63,6 +69,7 @@ export function addHarbor(scene,woods){
    const n=Math.max(2,floor(b.w/3.2))
    for(const side of [-1,1]){
     put(pane(),0x2b424c,0,1.6,side*(b.d/2+.04),b.w*.78,2.1,.1)
+    put(boxes,0x3a2a22,0,1.1,side*(b.d/2+.1),1.2,2.2,.12)
     for(let row=1;row<b.floors;row++)for(let i=0;i<n;i++)
      put(pane(),0x2b424c,b.w*((i+.5)/n-.5),1.9+row*3.4,side*(b.d/2+.04),1.1,1.7,.1)
    }
@@ -161,6 +168,70 @@ export function addHarbor(scene,woods){
    put(boxes,0xf2efe6,-b.length*.06,free+1.45,b.beam*.6,.5,b.length*.26)
   }
  })
+
+
+ // Gangways from the bank down to each float.
+ for(const {from,to} of walkable.ramps){
+  const top=height(...from),length=hypot(to[0]-from[0],to[1]-from[1],top-floatHeight)
+  part(boxes,0x8d8778,(from[0]+to[0])/2,(top+floatHeight)/2,(from[1]+to[1])/2,1.5,.14,length,atan2(to[0]-from[0],to[1]-from[1]),Math.asin((top-floatHeight)/length))
+ }
+
+ // Streets: asphalt with a sidewalk each side, laid on the hill in short lengths so they follow it.
+ const road=[],shade=[],faces=[]
+ function ribbon(start,end,across,half,lift,tone){
+  // start and end are [s,v] ends of a centreline; across is the unit [s,v] sideways.
+  const length=hypot(end[0]-start[0],end[1]-start[1]),n=Math.ceil(length/6)
+  let before=null
+  for(let i=0;i<=n;i++){
+   const s=start[0]+(end[0]-start[0])*i/n,v=start[1]+(end[1]-start[1])*i/n
+   const row=[-1,1].map(side=>plan.at(s+across[0]*half*side,v+across[1]*half*side))
+   // Nothing is paved over the water.
+   const dry=row.every(([x,z])=>ashore(x,z))
+   if(dry){
+    const first=road.length/3
+    for(const [x,z] of row){road.push(x,height(x,z)+lift,z);shade.push(...tone)}
+    if(before!==null)faces.push(before,before+1,first,before+1,first+1,first)
+    before=first
+   }else before=null
+  }
+ }
+ const asphalt=[.2,.21,.22],walk=[.6,.59,.55]
+ for(const v of plan.avenues){
+  ribbon([-826,v],[-30,v],[0,1],3.6,.13,asphalt)
+  for(const side of [-1,1])ribbon([-826,v+side*4.7],[-36,v+side*4.7],[0,1],.9,.07,walk)
+ }
+ for(const s of plan.streets){
+  ribbon([s,-452],[s,564],[1,0],3.6,.13,asphalt)
+  for(const side of [-1,1])ribbon([s+side*4.7,-452],[s+side*4.7,564],[1,0],.9,.07,walk)
+ }
+ const paving=new T.BufferGeometry()
+ paving.setAttribute('position',new T.Float32BufferAttribute(road,3));paving.setAttribute('color',new T.Float32BufferAttribute(shade,3))
+ paving.setIndex(faces);paving.computeVertexNormals()
+ // Drawn just ahead of the ground it lies on, so the hill does not show through at its creases.
+ scene.add(new T.Mesh(paving,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})))
+
+ // Signboards: the named avenues at the waterfront, and a board in front of each landmark.
+ function board(text,x,y,z,post=true){
+  const c=document.createElement('canvas'),g=c.getContext('2d')
+  g.font='600 44px Georgia,serif';c.width=Math.ceil(g.measureText(text).width)+56;c.height=76
+  g.fillStyle='#1d4a3a';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#f1e7c9';g.lineWidth=4;g.strokeRect(5,5,c.width-10,c.height-10)
+  g.font='600 44px Georgia,serif';g.fillStyle='#f6efd8';g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,c.height/2+2)
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:texture}))
+  sprite.scale.set(c.width/76*.62,.62,1);sprite.position.set(x,y,z);scene.add(sprite)
+  if(post)part(boxes,0x3a3f3c,x,y-1.5,z,.1,2.5,.1)
+ }
+ for(const [v,name] of [[0,'Rittenhouse Ave'],[-112,'Manypenny Ave'],[112,'Washington Ave']])for(const s of [-43,-259]){
+  const [x,z]=plan.at(s,v+5.6)
+  if(ashore(x,z))board(name,x,height(x,z)+3,z)
+ }
+ for(const b of town.buildings)if(b.name){
+  // The board stands on the lake side, clear of the porch.
+  const reach=(['steeple','chapel','shed'].includes(b.kind)?b.d:b.d)/2+(b.kind==='steeple'?9:6)
+  const x=b.x+sin(plan.facing)*reach,z=b.z+cos(plan.facing)*reach
+  board(b.name,x,(ashore(x,z)?height(x,z):b.y)+2.2,z)
+ }
+ board('City Dock',...(([x,z])=>[x,deckHeight+2.6,z])(plan.at(14,3.2)))
 
  const lambert=new T.MeshLambertMaterial({side:T.DoubleSide})
  const unit=new T.BoxGeometry()

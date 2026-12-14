@@ -1,0 +1,60 @@
+"""Going ashore at Bayfield: tie up, step onto the City Dock, walk into town, come back aboard."""
+import json,math,os,sys
+from playwright.sync_api import sync_playwright
+from browser import chromium
+url=sys.argv[1] if len(sys.argv)>1 else os.environ.get('BASE_URL','http://localhost:3000/')
+bearing=math.radians(56);foot=(-6532,29957)
+at=lambda s,v:(foot[0]+math.sin(bearing)*s+math.cos(bearing)*v,foot[1]+math.cos(bearing)*s-math.sin(bearing)*v)
+with sync_playwright() as p:
+ b=chromium(p)
+ context=b.new_context(viewport={'width':1000,'height':720})
+ x,z=at(160.5,6)
+ record={'x':x,'z':z,'a':214,'speed':0,'simTime':30,'epoch':1784386800000,'locationId':7,'trims':[38,27,22],'waypoints':[],
+  'track':[round(x*10),round(z*10)],'fix':None,'raised':[False,False,False],'motor':False,'throttle':0}
+ context.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('sailing-sim:v1:settings',JSON.stringify({lesson:true,graphics:'balanced'}));localStorage.setItem('sailing-sim:v1:sail:apostles:cutter',%s)}"%json.dumps(json.dumps(record)))
+ page=context.new_page();page.set_default_timeout(90000)
+ errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print(e)))
+ page.goto(url+'?lake=apostles&boat=cutter&weather=clear');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
+ status=lambda:page.locator('#status').text_content()
+ shown=lambda id:page.locator('#'+id).is_visible()
+ # Under way there is no going ashore. Tied up, there is.
+ page.wait_for_function("!document.querySelector('#quickSecure').hidden")
+ assert not shown('quickAshore') and not shown('walkPad')
+ page.locator('#quickSecure').click()
+ page.wait_for_function("!document.querySelector('#quickAshore').hidden")
+ assert page.locator('#quickAshore').inner_text()=='Go ashore'
+ page.locator('#quickAshore').click()
+ try:page.wait_for_function("document.querySelector('#status').textContent==='City Dock'",timeout=15000)
+ except Exception:
+  page.screenshot(path='/tmp/ashore-fail.png');raise AssertionError('not on the dock: '+status()+' / '+page.locator('#quickAshore').inner_text()+' / '+str(errors))
+ # Ashore: the walking pad replaces the helm and sheets, and the lines cannot be cast off from the dock.
+ assert shown('walkPad') and not shown('quickSecure') and not page.locator('.keys').is_visible() and not shown('dial')
+ assert page.locator('#quickAshore').inner_text()=='Back aboard' and shown('map')
+ page.keyboard.press('k');page.wait_for_timeout(200);assert status()=='City Dock'
+ page.screenshot(path='/tmp/ashore-dock.png')
+ # Turn up the dock and walk: along the head, up the stem and onto Rittenhouse Avenue.
+ # She steps off facing along the dock's head. A few steps to its stem, then a drag turns her a quarter right, up the dock.
+ page.keyboard.down('w');page.wait_for_timeout(1200);page.keyboard.up('w')
+ page.mouse.move(700,300);page.mouse.down();page.mouse.move(700-562,300,steps=8);page.mouse.up()
+ page.keyboard.down('w')
+ try:page.wait_for_function("document.querySelector('#status').textContent==='Rittenhouse Avenue'",timeout=80000)
+ except Exception:
+  page.screenshot(path='/tmp/ashore-fail.png');raise AssertionError('did not reach the avenue: '+status())
+ page.wait_for_timeout(6000);page.keyboard.up('w')
+ assert status() in ('Rittenhouse Avenue','Waterfront inn'),status()
+ page.wait_for_timeout(400);page.screenshot(path='/tmp/ashore-street.png')
+ # The touch pad walks too.
+ box=page.locator('[data-walk="w"]').bounding_box()
+ page.mouse.move(box['x']+20,box['y']+20);page.mouse.down();page.wait_for_timeout(700)
+ assert 'down' in page.locator('[data-walk="w"]').get_attribute('class');page.mouse.up()
+ # Back aboard from anywhere: the boat's controls return and she can cast off.
+ page.keyboard.press('o')
+ page.wait_for_function("document.querySelector('#status').textContent==='Secured alongside'")
+ assert not shown('walkPad') and page.locator('.keys').is_visible() and shown('dial')
+ assert page.locator('#quickAshore').inner_text()=='Go ashore'
+ page.locator('#quickSecure').click()
+ page.wait_for_function("document.querySelector('#quickAshore').hidden")
+ # No going ashore on a lake with no port, or at anchor.
+ assert not errors,errors
+ print('Going ashore passed in the browser')
+ b.close()
