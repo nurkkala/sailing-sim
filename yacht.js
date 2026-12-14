@@ -1,9 +1,10 @@
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
 import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,rng} from './world.js'
-import {small} from './voyage.js'
+import {small,vesselId} from './voyage.js'
+import {catamaran} from './hobie.js'
 import {dinghy} from './dinghy.js'
-export const {boat,rig,wheel}=small?dinghy():cutter()
+export const {boat,rig,wheel}=vesselId==='hobie'?catamaran():small?dinghy():cutter()
 function cutter(){
 const boat=new T.Group(), boom=new T.Group(), jib=new T.Group()
 scene.add(boat);boat.add(boom,jib)

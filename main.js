@@ -23,6 +23,8 @@ import * as T from 'three'
 import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,PI,rad,sin,cos,abs} from './world.js'
 import {levels,lower,frameWatch} from './quality.js'
 import {boat,rig,wheel} from './yacht.js'
+import {setCrew} from './hobie.js'
+import {side as hullOffset} from './hobie-plan.js'
 import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan} from 'lucide'
 const $=id=>document.getElementById(id)
 if(!$("scene").getContext("webgl2",{antialias:true,powerPreference:"high-performance"})){$("loading").textContent="To sail, open in a browser with WebGL 2 and hardware acceleration enabled."}
@@ -52,6 +54,9 @@ const shoal=depthAlarm()
 let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
 const tutor=lesson()
+// The catamaran's crew: 0 sitting in on the trampoline, .5 hiked on the windward hull, 1 out on the trapeze.
+const crewPlaces=[[0,'In'],[.5,'Hiked'],[1,'Trapeze']]
+let crewPlace=1
 // A hook for the tests: ?warp=8 runs the simulation clock eight times faster, so a test need not wait in real time
 // for a boat to stop or a vessel to pass. Rendering, input and on-screen timers are unaffected.
 const warp=clamp(+params.get('warp')||1,1,20)
@@ -527,8 +532,8 @@ function applyMooring(dt){
 }
 function simulate(dt){
  t+=dt
- const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,raised,engine:motor,throttle:orders[order][0]}
- const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:shore&&shore.docks}
+ const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
+ const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:shore&&shore.docks}
  let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
@@ -586,7 +591,8 @@ function draw(){
  const sway=calm.matches?.2:1
  wave.roll*=sway;wave.pitch*=sway
  let h=a*rad,b=view===3?-yaw:h-yaw,roll=heel*rad+wave.roll
- boat.position.set(x,wave.y,z)
+ // A catamaran flying a hull turns about the hull still in the water, so she rises as she heels.
+ boat.position.set(x,wave.y+(vessel.cat?hullOffset*abs(sin(heel*rad)):0),z)
  boat.rotation.set(wave.pitch,-h,roll,'YXZ')
  updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h,hoist,air)
  if(sight){
@@ -1262,7 +1268,7 @@ $('settings').onclick=()=>show('prefs')
 $('howTo').onclick=()=>{panel.close();show('guide')}
 $('guideDone').onclick=()=>panel.close()
 // Target speed and polar, both from the physics model.
-const hull={drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim},curveFor=polars(hull)
+const hull={drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,cat:vessel.cat},curveFor=polars(hull)
 let aim=null,aimed=0
 // The speed she should reach on this wind angle with the sails now set, or null under power or bare poles.
 function targetNow(){
@@ -1336,6 +1342,19 @@ function drawLens(){
   g.fillStyle='rgba(255,255,255,'+.5*a+')';g.beginPath();g.arc(u-r*.3,v-r*.42,r*.16,0,PI*2);g.fill()
  }
  rainShown=drops.length>0
+}
+// Crew position, on the catamaran only.
+function moveCrew(to){
+ crewPlace=(to+crewPlaces.length)%crewPlaces.length
+ $('crewAt').textContent=crewPlaces[crewPlace][1]
+ $('crew').setAttribute('aria-label','Crew '+crewPlaces[crewPlace][1].toLowerCase()+'. Press to move them.')
+ setCrew(crewPlaces[crewPlace][0])
+}
+if(vessel.cat){
+ $('crewControl').hidden=false
+ for(const el of document.querySelectorAll('.catOnly'))el.hidden=false
+ $('crew').onclick=()=>moveCrew(crewPlace+1)
+ moveCrew(1)
 }
 // Guided first sail.
 lessonSeen=!!stored.lesson
@@ -1446,6 +1465,7 @@ window.onkeydown=e=>{
  if(k==='c'){if(sight)binoculars(false);changeCamera()}
  if(k==='h')document.body.classList.toggle('clean')
  if(k==='k')secure()
+ if(k==='t'&&vessel.cat)moveCrew(crewPlace+1)
  if(k==='e')setMotor(true,order+1)
  if(k==='q')setMotor(true,order-1)
  if(k==='x')setMotor(false)

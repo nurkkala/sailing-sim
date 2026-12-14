@@ -166,7 +166,7 @@ vec2 d=worldPosition.xz-boat.xy;
 vec2 q=vec2(dot(d,vec2(cos(boat.z),sin(boat.z))),dot(d,vec2(-sin(boat.z),cos(boat.z))));
 float f=noise.x+noise.y;
 // Keep the water plane out of the recessed dinghy cockpit.
-${!small?'':vesselId==='sloop'?'if(abs(q.x)<.50 && q.y>-.60 && q.y<1.56)discard;':'if(abs(q.x)<.36 && q.y>-.12 && q.y<1.15)discard;'}
+${!small||vesselId==='hobie'?'':vesselId==='sloop'?'if(abs(q.x)<.50 && q.y>-.60 && q.y<1.56)discard;':'if(abs(q.x)<.36 && q.y>-.12 && q.y<1.15)discard;'}
 q/=${vessel.size.toFixed(3)};
 if(speed<0.)q.y=-q.y;
 q.x+=sin(q.y*.7+time)*.12;

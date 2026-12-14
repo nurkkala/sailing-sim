@@ -11,6 +11,7 @@ Choose any boat on any of three lakes. Tap the lake name or settings gear, selec
 | [Apostle Islands, Lake Superior](https://nurkkala.github.io/sailing-sim/) | Island Packet 38 cutter with a wheel, main, jib and staysail |
 | [Lake Harriet, Minneapolis](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop) | 12-foot training sloop with a tiller, main and jib |
 | [Dowling Lake, Douglas County, Wisconsin](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sunfish) | Sunfish with a tiller and a single lateen sail |
+| [Hobie 16 on Lake Harriet](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=hobie) | Catamaran with a tiller, main and jib. Move the crew in, onto the hull or out on the trapeze with **Crew** or `T`. Too much wind for where they sit and the windward hull flies: ease the main or send them out |
 
 [See the Minneapolis skyline from Lake Harriet](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sunfish&view=skyline&weather=clear) or [start above the bandshell](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop&view=shore). Tap **Skyline** in the binoculars or plotter to aim toward downtown. The south basin gives the clearest sightline.
 

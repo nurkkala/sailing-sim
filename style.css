@@ -313,3 +313,8 @@ dialog{zoom:var(--text,1);width:min(430px,calc(95vw/var(--text,1)));max-height:c
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}#sounder.alarm{background:#ff9a3d40}}
 
 #frameNote{margin-top:-4px}
+
+/* The catamaran's crew control: one button the width of a sail control. */
+#crewControl{flex:.7}#crewControl[hidden]{display:none}#crew{width:100%;height:100%;border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#crew span{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#b9cdd9}#crew b{font-size:15px}
+@media(max-width:740px){#crew span{font-size:9px}#crew b{font-size:13px}}

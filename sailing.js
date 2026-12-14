@@ -28,7 +28,7 @@ export function steer(state,controls,env,dt){
  // Hard aground there is no flow over the rudder, but a boat can still be worked round on her keel:
  // a dinghy by a push off the bottom, a keelboat more slowly. Enough to point her at deeper water.
  const pivot=state.notice?.startsWith('Aground')?(small?14:5):0
- const water=(small?36:21)*Math.tanh(flow/(small?3.6:4)),bite=Math.abs(water)<pivot?pivot:water
+ const water=(env.boat.cat?25:small?36:21)*Math.tanh(flow/(small?3.6:4)),bite=Math.abs(water)<pivot?pivot:water
  s.turn+=(s.rudder*bite-s.turn)*dt*(small?5:3)
  s.a=wrap(s.a+s.turn*dt)
  s.rate=abs(s.rudder)>.02||env.gap(s.x,s.z)<55||(s.depth!==null&&s.depth<env.feetWarning*.3048)?1:Math.min(env.inland?5:60,controls.rate)
@@ -45,7 +45,9 @@ export function sail(state,controls,env,dt){
  // to the apparent wind experienced on deck.
  const apparent=apparentWind(relative,wind,s.speed)
  const reach=clamp((abs(apparent.angle)-29)*.565,6,85)
- const flow=clamp((angle-31)/21,0,1)*Math.min(1,wind,apparent.speed)
+ // A catamaran will not point as high as a boat with a keel or board.
+ const cat=boat.cat,close=cat?cat.close:0
+ const flow=clamp((angle-31-close)/21,0,1)*Math.min(1,wind,apparent.speed)
  let drive=0,err=0,canvas=0
  s.notice=''
  for(let i=0;i<boat.drive.length;i++){
@@ -73,23 +75,38 @@ export function sail(state,controls,env,dt){
  }
  s.auto=auto
  const throttle=throttleFor(boat,controls),motoring=throttle!==0
- if(angle<34&&canvas>.5&&!motoring)s.notice='In irons · Turn away from the wind'
- if(angle<31&&canvas>.5&&!motoring&&abs(s.speed)<.15&&boat.motor)s.notice='In irons · Use the motor to regain steerage'
+ if(angle<34+close&&canvas>.5&&!motoring)s.notice='In irons · Turn away from the wind'
+ if(angle<31+close&&canvas>.5&&!motoring&&abs(s.speed)<.15&&boat.motor)s.notice='In irons · Use the motor to regain steerage'
  if(!wind)s.notice=canvas>.5&&!motoring?'Calm · Start the motor or increase wind':''
  if(canvas<.5&&!motoring&&abs(s.speed)<1)s.notice=controls.engine&&boat.motor?'Motor in neutral · Choose Ahead or Astern':'Sails down · Raise a sail or start the motor'
- const sailing=Math.min(boat.limit,wind*(small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive
+ // The windward hull lifts when the wind's load on the sails outweighs the boat and her crew.
+ // Load goes with apparent wind squared, broadside on, and with how much the sails are drawing.
+ // Crew weight further out resists it: 0 sitting in, .5 hiked on the hull, 1 out on the trapeze.
+ let lift=0
+ if(cat){
+  const load=apparent.speed**2*sin(abs(apparent.angle)*rad)*drive
+  const righting=cat.stiff*(1+cat.crew*(controls.crew??.5))
+  lift=clamp((load/righting-1)*24,0,34)
+  if(lift>18&&!motoring)s.notice='Hull flying high · Ease the main or get the crew out'
+ }
+ // Flying a hull frees her a little. Too high and the sails spill their wind and she slows.
+ const flying=cat?(1+.05*clamp(lift/6,0,1))*(1-.55*clamp((lift-20)/14,0,1)):1
+ const sailing=Math.min(boat.limit,wind*(cat?cat.pace:small?.48:.51))*(.72+.28*sin((angle-26)*1.26*rad))*drive*flying
  // Ahead, the motor holds the speed its throttle asks for and sails add to it only once they
  // would go faster. Astern it has half the push and works against whatever the sails give.
  const target=throttle>0?Math.max(sailing,boat.motor*throttle):throttle<0?sailing+boat.motor*.5*throttle:sailing
  // The hull coasts longer than it accelerates. A hard turn dissipates
  // momentum, but a boat entering a tack with way on can carry through.
  const coasting=abs(target)<abs(s.speed)&&target*s.speed>=0
- const response=coasting?(small?.20:.13):(small?.59:.27)
+ // A light catamaran gathers way fast and, with two hulls to drag, loses it fast.
+ const response=coasting?(cat?.3:small?.20:.13):(small?.59:.27)
  s.speed+=(target-s.speed)*(1-Math.exp(-response*dt))
- s.speed*=Math.exp(-abs(s.turn)*rad*abs(s.rudder)*.16*dt)
+ // Two hulls scrub off more speed in a turn than one, which is why a catamaran is slow through a tack.
+ s.speed*=Math.exp(-abs(s.turn)*rad*abs(s.rudder)*(cat?.3:.16)*dt)
  if(!target&&abs(s.speed)<.001)s.speed=0
- const heel=Math.sign(relative)*Math.min(small?25:29,apparent.speed*(small?1.31:.95))*sin(abs(apparent.angle)*rad)*drive
- s.heel+=(heel-s.heel)*dt
+ // A catamaran sails flat until a hull lifts. Other boats heel with the wind.
+ const heel=Math.sign(relative)*(cat?lift:Math.min(small?25:29,apparent.speed*(small?1.31:.95))*sin(abs(apparent.angle)*rad)*drive)
+ s.heel+=(heel-s.heel)*dt*(cat?1.6:1)
  // Approximate downwind slip as a fraction of forward way. Include it
  // in the candidate position so dock, shore and depth checks see it too.
  const distance=s.speed*.51444*dt*rate

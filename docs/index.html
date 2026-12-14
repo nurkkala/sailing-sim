@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sailing"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0a2740">
-  <script type="module" crossorigin src="./assets/index-C8aUohFq.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D0_zY1JG.css">
+  <script type="module" crossorigin src="./assets/index-CprPboo0.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Be3zeZRw.css">
 </head>
 <body>
 <div id="loading">Preparing your sail…</div><canvas id="scene" role="img" aria-label="View of the boat and the lake. Drag to look around."></canvas><canvas id="lens" aria-hidden="true"></canvas>
@@ -66,6 +66,7 @@
 <div class="control sail"><button data-key="w" title="Trim mainsail in (W)">In</button><span class="hoist" data-hoist="0" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the mainsail (1)">Main<b id="trim">38°</b></span><button data-key="s" title="Ease mainsail out (S)">Out</button><i class="power" title="Main power"></i></div>
 <div class="control sail"><button data-key="r" title="Trim jib in (R)">In</button><span class="hoist" data-hoist="1" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the jib (2)">Jib<b id="jib">27°</b></span><button data-key="f" title="Ease jib out (F)">Out</button><i class="power" title="Jib power"></i></div>
 <div class="control sail"><button data-key="t" title="Trim staysail in (T)">In</button><span class="hoist" data-hoist="2" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the staysail (3)">Staysail<b id="stay">22°</b></span><button data-key="g" title="Ease staysail out (G)">Out</button><i class="power" title="Staysail power"></i></div>
+<div class="control" id="crewControl" hidden><button id="crew" title="Move the crew in, onto the hull or out on the trapeze (T)"><span>Crew</span><b id="crewAt">Hiked</b></button></div>
 </div>
 </footer>
 <div id="status" role="status" aria-live="polite"></div>
@@ -126,7 +127,7 @@
 <dl id="keyList">
 <dt>A D</dt><dd>Steer to port and starboard. The arrow keys work too.</dd>
 <dt>W S</dt><dd>Trim the mainsail in and out</dd>
-<dt data-sail="1">R F</dt><dd data-sail="1">Jib</dd>
+<dt data-sail="1">R F</dt><dd data-sail="1">Jib</dd><dt class="catOnly" hidden>T</dt><dd class="catOnly" hidden>Move the crew</dd>
 <dt data-sail="2">T G</dt><dd data-sail="2">Staysail</dd>
 <dt>1 2 3</dt><dd>Douse or raise each sail</dd>
 <dt>E Q</dt><dd>Motor ahead and astern, one step at a time</dd>

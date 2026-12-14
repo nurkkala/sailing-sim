@@ -14,6 +14,10 @@ export const waters={
 export const fleet={
  cutter:{name:'Island Packet 38',description:'38 ft cutter · Wheel · Main, jib and staysail',drive:[.51,.32,.17],draft:1.37,limit:8.3,motor:6.4,zoom:33.8,focus:6.38,eye:[0,2.82,5.73],size:1},
  sloop:{name:'Training sloop',description:'12 ft · Tiller · Main and jib',drive:[.69,.31],draft:.86,limit:5.6,motor:4.4,zoom:11.2,focus:2.02,eye:[.26,1.34,2.32],size:.324},
+ // cat: pace is speed as a share of the wind, close how much wider her no-go zone is in degrees,
+ // stiff the wind load that lifts the windward hull with the crew in, and crew how much their weight out adds to it.
+ hobie:{name:'Hobie 16',description:'16 ft 7 in catamaran · Tiller · Main and jib · Trapeze',drive:[.73,.27],draft:.6,limit:17,motor:5,zoom:14.5,focus:2.3,eye:[.78,1.62,1.35],size:.435,
+  cat:{pace:.8,close:7,stiff:128,crew:1.38}},
  sunfish:{name:'Sunfish',description:'13 ft 9 in · Tiller · One lateen sail',drive:[1],draft:.83,limit:6.4,motor:4,zoom:11.7,focus:1.87,eye:[.26,1.23,2.5],size:.36}
 }
 export const params=new URLSearchParams(location.search)
