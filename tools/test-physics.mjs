@@ -124,16 +124,17 @@ assert.ok(run(start({speed:4}),{...hands,rudder:1},sea(sunfish),1).a>run(start({
  assert.ok(Math.abs(run(start(),hands,sea(cutter,{wind:60}),30).heel)<=29)
  assert.ok(Math.abs(run(start(),hands,sea(sunfish,{wind:60}),30).heel)<=25)
 }
+const aground='Aground · Hold the helm over to turn her, or motor astern'
 // Shore: a warning on the way in, then aground without moving.
 {
  const env=sea(cutter,{gap:(x,z)=>z+100})
  let s=start({speed:6}),warned=false
- for(let i=0;i<3000&&s.notice!=='Aground · Steer toward deeper water';i++){
+ for(let i=0;i<3000&&s.notice!==aground;i++){
   s=step(s,hands,env,.02)
   if(s.notice==='Close to shore · Turn away')warned=true
  }
  assert.ok(warned)
- assert.equal(s.notice,'Aground · Steer toward deeper water')
+ assert.equal(s.notice,aground)
  assert.equal(s.speed,0)
  assert.ok(s.z>=-90&&s.z<-89)
  const stuck=step({...s,speed:3},hands,env,.5)
@@ -148,7 +149,7 @@ assert.ok(run(start({speed:4}),{...hands,rudder:1},sea(sunfish),1).a>run(start({
 {
  const env=sea(cutter,{sound:(x,z)=>Math.max(.1,5+z*.05)})
  let s=start({speed:6,depth:5}),warned=false
- for(let i=0;i<3000&&s.notice!=='Aground · Steer toward deeper water';i++){
+ for(let i=0;i<3000&&s.notice!==aground;i++){
   s=step(s,hands,env,.02)
   if(s.notice==='Shoal water · Under 10 ft'){warned=true;assert.ok(s.depth<3.048)}
  }
@@ -268,8 +269,28 @@ for(const [boat,knots] of [[cutter,6.4],[sloop,4.4],[sunfish,4]]){
  assert.ok(Math.abs(run(back,{...down,throttle:0},sea(powered),60).speed)<.01)
  // Aground is aground under power too, ahead or astern.
  const stuck=run(start({a:270}),full,sea(powered,{sound:()=>.3}),10)
- assert.equal(stuck.speed,0);assert.equal(stuck.notice,'Aground · Steer toward deeper water')
+ assert.equal(stuck.speed,0);assert.equal(stuck.notice,aground)
  const beached=run(start({a:0,speed:0}),{...down,throttle:-1},sea(powered,{gap:(x,z)=>60-z}),90)
- assert.equal(beached.speed,0);assert.equal(beached.notice,'Aground · Steer toward deeper water');assert.ok(beached.z<60)
+ assert.equal(beached.speed,0);assert.equal(beached.notice,aground);assert.ok(beached.z<60)
+}
+// Aground under sail alone, she can be worked round with the helm and sailed off. Without the helm she stays put.
+for(const boat of [sloop,cutter]){
+ // Shore to the north. She runs up on it heading north with the wind from the west.
+ const env=sea(boat,{gap:(x,z)=>z+100,direction:270})
+ let s=start({a:0,speed:3})
+ for(let i=0;i<6000&&s.notice!==aground;i++)s=step(s,hands,env,.02)
+ assert.equal(s.notice,aground)
+ const where=s.z,heading=s.a
+ for(let i=0;i<500;i++)s=step(s,hands,env,.02)
+ // She may settle the last few centimetres onto the bottom, no more.
+ assert.ok(Math.abs(s.z-where)<.1);assert.ok(Math.abs(s.a-heading)<1e-9,'drifted round by herself')
+ // Helm hard over: she pivots where she lies until her bow points at open water, then gathers way and leaves.
+ let turned=0,before=s.a
+ for(let i=0;i<9000&&s.z<where+25;i++){
+  s=step(s,{...hands,rudder:s.z>where+2?0:1},env,.02)
+  turned+=Math.abs(((s.a-before+540)%360)-180);before=s.a
+ }
+ assert.ok(turned>60,'turned only '+turned)
+ assert.ok(s.z>where+20&&s.speed>1&&s.notice!==aground,[s.z-where,s.speed,s.notice].join())
 }
 console.log('Sailing physics: speed, irons, trim, helm, heel, grounding, docks, chart limit, passage rate, dousing and motor passed')

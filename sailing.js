@@ -25,7 +25,10 @@ export function steer(state,controls,env,dt){
  // reversal through neutral. Ahead prop wash helps the cutter at low speed.
  const wash=small?0:Math.max(0,throttleFor(env.boat,controls))*1.4
  const flow=s.speed+wash
- const bite=(small?36:21)*Math.tanh(flow/(small?3.6:4))
+ // Hard aground there is no flow over the rudder, but a boat can still be worked round on her keel:
+ // a dinghy by a push off the bottom, a keelboat more slowly. Enough to point her at deeper water.
+ const pivot=state.notice?.startsWith('Aground')?(small?14:5):0
+ const water=(small?36:21)*Math.tanh(flow/(small?3.6:4)),bite=Math.abs(water)<pivot?pivot:water
  s.turn+=(s.rudder*bite-s.turn)*dt*(small?5:3)
  s.a=wrap(s.a+s.turn*dt)
  s.rate=abs(s.rudder)>.02||env.gap(s.x,s.z)<55||(s.depth!==null&&s.depth<env.feetWarning*.3048)?1:Math.min(env.inland?5:60,controls.rate)
@@ -112,7 +115,7 @@ export function sail(state,controls,env,dt){
  if(below!==null&&below<feetWarning*.3048)s.notice='Shoal water · Under '+feetWarning+' ft'
  if(!env.inBounds(X,Z)){s.notice='Chart limit · Turn back';s.speed=0}
  else if((next<(small?3.6:10)&&next<current)||(below!==null&&below<boat.draft&&s.depth!==null&&below<s.depth)){
-  s.speed=0;s.notice='Aground · Steer toward deeper water'
+  s.speed=0;s.notice='Aground · Hold the helm over to turn her, or motor astern'
  }else{s.x=X;s.z=Z;s.depth=below}
  return s
 }

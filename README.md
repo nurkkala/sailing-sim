@@ -54,6 +54,10 @@ The installed app keeps its own saved sails and settings, separate from Safari's
 
 To test an installation: add it to the home screen, start a sail, drop a waypoint, close the app from the app switcher and relaunch it. It should reopen inside the app, not Safari, with the sail resumed. Then choose another lake from the title menu and confirm it stays full screen.
 
+## Running aground
+
+Aground, the boat stops and will not move toward shallower water or the shore. Hold the helm over and she pivots slowly where she lies, a dinghy faster than the cutter, until her bow points at deeper water and she can sail off. Or start the motor and back off the way you came. **Move boat** on the chart lifts her off outright.
+
 ## Shallow-water alarm
 
 The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.
