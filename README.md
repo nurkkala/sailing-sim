@@ -92,7 +92,7 @@ In rain, drops gather on the camera lens, more of them in heavier rain, and dry 
 
 ## Access
 
-**Text size** in Settings enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. Port and starboard, low sail power, the sheet to haul and alarms are told apart by shape, pattern or label as well as colour. Every control has a name for a screen reader.
+**Text size** in Settings enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard helm key and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
 
 ## Night instruments
 

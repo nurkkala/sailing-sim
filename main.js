@@ -343,6 +343,11 @@ function frameNote(){
  $('frameNote').textContent=(auto?'Now '+levels[qualityName].label+(neededLow?', lowered to keep sailing smooth':'')+'. ':'')+(frameMs?'About '+Math.round(frameMs)+' ms a frame, '+Math.round(1000/frameMs)+' a second.':'')
 }
 $('graphics').onchange=()=>{if($('graphics').value!=='auto')neededLow=false;setQuality(chosenQuality());frameNote();saveLog()}
+// Dashes and stripes that mark port from starboard and low power without relying on colour. Off unless asked for.
+if(stored.cues)$('cues').checked=true
+const cues=()=>document.body.classList.toggle('cues',$('cues').checked)
+cues()
+$('cues').onchange=()=>{cues();saveLog()}
 // Text size for panels and notices.
 if(stored.text)$('textSize').value=stored.text
 const textSize=()=>document.body.style.setProperty('--text',$('textSize').value)
@@ -413,6 +418,7 @@ function saveLog(force=false){
  }
  if(Object.keys(alarms).length)settings.alarm=alarms
  if(lessonSeen)settings.lesson=true
+ if($('cues').checked)settings.cues=true
  if(neededLow)settings.slow=true
  if(Object.keys(winds).length)settings.wind=winds
  if(!$('lensDrops').checked)settings.lens=false
@@ -668,8 +674,8 @@ function compass(){
  }
  g.restore()
  for(let i=0;i<2;i++){
- // The green half is broken into dashes, so the two sides differ by more than colour.
- g.beginPath();g.arc(0,0,117,i*PI+.05,(i+1)*PI-.05);g.lineWidth=5;g.strokeStyle=i?'#f3816a':'#61d7bd';g.setLineDash(i?[]:[16,8]);g.stroke();g.setLineDash([])
+ // With the pattern cues on, the green half is broken into dashes, so the two sides differ by more than colour.
+ g.beginPath();g.arc(0,0,117,i*PI+.05,(i+1)*PI-.05);g.lineWidth=5;g.strokeStyle=i?'#f3816a':'#61d7bd';g.setLineDash(i||!$('cues').checked?[]:[16,8]);g.stroke();g.setLineDash([])
  }
  g.save();g.rotate(relative*rad)
  if(!wind)g.globalAlpha=0

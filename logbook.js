@@ -22,6 +22,7 @@ export function loadSettings(){
  if(!isObject(data)){if(data!==null)remove(root+'settings');return out}
  if(typeof data.auto==='boolean')out.auto=data.auto
  if(data.lesson===true)out.lesson=true
+ if(data.cues===true)out.cues=true
  if(isObject(data.wind)){out.wind={};for(const k of Object.keys(data.wind).slice(0,12))if(k.length<24&&num(data.wind[k],0,40))out.wind[k]=data.wind[k]}
  if(data.lens===false)out.lens=false
  if(num(data.glow,25,100))out.glow=data.glow
