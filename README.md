@@ -90,7 +90,7 @@ From dusk to dawn, and in visibility under a mile, every vessel shows the lights
 
 ## Raindrops
 
-In rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Raindrops on the lens** in Settings turns them off. **Reduce wake and spray** halves them.
+Off by default. Turn on **Raindrops on the lens** in Settings and, in rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Reduce wake and spray** halves them. The **Reduce motion** setting keeps them few and still.
 
 ## Graphics quality
 

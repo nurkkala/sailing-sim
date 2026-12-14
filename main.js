@@ -340,7 +340,8 @@ if('auto' in stored)$('auto').checked=stored.auto
 if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
 if(stored.weather)$('scenario').value=stored.weather
 if(stored.palette)$('palette').value=stored.palette
-if(stored.lens===false)$('lensDrops').checked=false
+// Off unless she has asked for them.
+if(stored.lens===true)$('lensDrops').checked=true
 // Graphics quality. Automatic starts at Balanced, or at Low on a device that needed it before.
 if(stored.graphics)$('graphics').value=stored.graphics
 let neededLow=!!stored.slow
@@ -435,7 +436,7 @@ function saveLog(force=false){
  if($('cues').checked)settings.cues=true
  if(neededLow)settings.slow=true
  if(Object.keys(winds).length)settings.wind=winds
- if(!$('lensDrops').checked)settings.lens=false
+ if($('lensDrops').checked)settings.lens=true
  if($('textSize').value!=='1')settings.text=+$('textSize').value
  saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.

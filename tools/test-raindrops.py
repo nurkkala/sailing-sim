@@ -1,4 +1,4 @@
-"""Raindrops appear on the lens in rain, stay out of the way of the controls, clear in fair weather and can be switched off."""
+"""Raindrops on the lens are off until asked for. Switched on they appear in rain, stay out of the way of the controls and clear in fair weather."""
 import os,sys
 from playwright.sync_api import sync_playwright
 from browser import chromium
@@ -26,7 +26,15 @@ with sync_playwright() as p:
  assert page.evaluate("getComputedStyle(document.querySelector('#lens')).pointerEvents")=='none'
  assert page.evaluate("document.elementFromPoint(195,400).id")=='scene'
  assert page.evaluate("!!(document.querySelector('#lens').compareDocumentPosition(document.querySelector('footer'))&Node.DOCUMENT_POSITION_FOLLOWING)")
- # Steady rain: drops gather.
+ # Off by default: steady rain leaves the lens clean.
+ assert not page.locator('#lensDrops').is_checked()
+ weather('rain');page.wait_for_timeout(5000)
+ assert page.evaluate(wet)==0
+ # Switched on, drops gather, and the choice is remembered.
+ click('settings');page.locator('#lensDrops').check();click('close')
+ page.wait_for_function(wet+'>300',timeout=120000)
+ page.reload();page.wait_for_function(ready)
+ assert page.locator('#lensDrops').is_checked()
  weather('rain')
  page.wait_for_function(wet+'>300',timeout=120000)
  light=page.evaluate(wet)
