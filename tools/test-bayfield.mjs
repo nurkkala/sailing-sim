@@ -102,5 +102,5 @@ const [sx,sz,sh]=starts,[ss,sv]=B.place(sx,sz)
 assert.ok(Math.abs(ss-161)<1.5&&sv>200&&!onLand(sx,sz),'start '+[ss,sv])
 assert.ok(Math.abs(Math.sin(sh*Math.PI/180)+B.along[0])<.02&&Math.abs(-Math.cos(sh*Math.PI/180)+B.along[1])<.02)
 // The shore's trees: untouched away from town, gone from the waterfront, thinned among the houses.
-assert.equal(B.wooded(0,0),1);assert.equal(B.wooded(...B.at(-20,0)),0);assert.ok(B.wooded(...B.at(-400,0))<.3)
+assert.equal(B.wooded(0,0),1);assert.equal(B.wooded(-6950,30290),0);assert.equal(B.wooded(-7300,30300),1);assert.equal(B.wooded(...B.at(-20,0)),0);assert.ok(B.wooded(...B.at(-400,0))<.3)
 console.log('Bayfield passed:',buildings.length,'buildings,',B.boats.length,'boats in slips,',B.docks.length,'berths')

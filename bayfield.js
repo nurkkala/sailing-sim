@@ -98,6 +98,8 @@ export const dredgedArea=basin
 
 // How many of the shore's own trees to keep at a spot: none on the waterfront, the charted points and piers, a few in town.
 export function wooded(x,z){
+ // South-west of the marina the chart shows a yacht club's piers and breakwall as slivers of land. No trees grow on those.
+ if(x>-7110&&x<-6790&&z>30188&&z<30395)return 0
  if(!inTown(x,z))return 1
  const [s,v]=place(x,z)
  return s>-70&&v>-330&&v<330?0:.14
