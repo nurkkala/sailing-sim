@@ -4,7 +4,7 @@
 // hoist runs from 0 for a doused sail to 1 for one fully raised.
 // controls: {rudder,manual:[-1|0|1 per sail],auto,rate,raised:[true|false per sail],engine,throttle}
 // throttle runs from -1 for full astern through 0 for neutral to 1 for full ahead.
-// env: {boat:{drive,draft,limit,small,maxTrim,motor},wind,direction,inland,feetWarning,gap,sound,inBounds,docks}
+// env: {boat:{drive,draft,limit,small,maxTrim,motor},wind,direction,inland,feetWarning,gap,sound,inBounds,docks,open}
 // Sails are raised and the motor is off unless the controls say otherwise.
 const {sin,cos,abs}=Math,rad=Math.PI/180
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
@@ -114,7 +114,8 @@ export function sail(state,controls,env,dt){
  const x=s.x,z=s.z,h=s.a*rad
  const X=x+sin(h)*distance+cos(h)*drift,Z=z-cos(h)*distance+sin(h)*drift
  const next=gap(X,Z),current=gap(x,z)
- if(env.docks&&next<40){
+ // Inland docks stand at the shore. A harbor's piers stand out in open water, so there they are always checked.
+ if(env.docks&&(next<40||env.open)){
   for(const [u,v,U,V] of env.docks){
    const dx=U-u,dz=V-v
    function separation(X,Z){

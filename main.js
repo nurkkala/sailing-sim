@@ -6,6 +6,8 @@ import {lookout,describe} from './collision.js'
 import {display as unit,setUnits,choices,clean as cleanUnits} from './units.js'
 import {showWaypoint} from './waypoint.js'
 import {shore,plotShore} from './shoreline.js'
+import {harborNight,plotHarbor,plotBasin} from './harbor.js'
+import * as bayfield from './bayfield.js'
 import {downtown} from './skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './voyage.js'
 import {bindChartInput} from './chart-input.js'
@@ -54,6 +56,8 @@ const shoal=depthAlarm()
 let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
 const tutor=lesson()
+// Bayfield's harbor is the Apostles' port. piers: where a boat can lie alongside, on whichever water this is.
+const port=inland?null:bayfield,piers=shore?.docks||port?.docks||null
 // The catamaran's crew: 0 sitting in on the trampoline, .5 hiked on the windward hull, 1 out on the trapeze.
 const crewPlaces=[[0,'In'],[.5,'Hiked'],[1,'Trapeze']]
 let crewPlace=1
@@ -447,7 +451,7 @@ function resume(log){
  for(let i=0;i<3;i++){trims[i]=clamp(log.trims[i],4,maxTrim[i]);raised[i]=log.raised[i];hoist[i]=+raised[i]}
  if(log.mooring){
   const m=log.mooring
-  if(m.dock?dockNear(shore?.docks,x,z,a,small)?.alongside:inBounds(m.x,m.z)&&!onLand(m.x,m.z)&&Math.hypot(m.x-x,m.z-z)<=m.radius+.01)mooring=m
+  if(m.dock?dockNear(piers,x,z,a,small)?.alongside:inBounds(m.x,m.z)&&!onLand(m.x,m.z)&&Math.hypot(m.x-x,m.z-z)<=m.radius+.01)mooring=m
  }
  // The saved throttle is matched to the nearest order.
  setMotor(log.motor,orders.reduce((best,[value],i)=>abs(value-log.throttle)<abs(orders[best][0]-log.throttle)?i:best,neutral))
@@ -501,7 +505,7 @@ $('skylineView').hidden=$('skylineSight').hidden=!city
 $('skylineView').onclick=$('skylineSight').onclick=skylineView
 const input=k=>keys[k]?1:0
 function berth(){
- const pier=dockNear(shore?.docks,x,z,a,small)
+ const pier=dockNear(piers,x,z,a,small)
  const slow=abs(speed)<=1
  if(mooring)return {title:mooring.dock?'Cast off':'Weigh anchor',hint:mooring.dock?'Secured alongside':(notice==='Anchor dragging'?'Dragging · ':'')+mooring.rode+' m of rode',ok:true}
  if(pier)return {title:'Tie up',dock:true,ok:slow&&pier.alongside&&t>=hardContact,
@@ -526,14 +530,14 @@ function applyMooring(dt){
  if(mooring.dock){notice='Secured alongside';return}
  const p=swing(mooring,{x,z,a},dt,wind,wx.local.direction,small)
  const d=sound(p.x,p.z)
- const blocked=!inBounds(p.x,p.z)||d===null||d<vessel.draft||gap(p.x,p.z)<(small?4:10)||dockNear(shore?.docks,p.x,p.z,a,small)
+ const blocked=!inBounds(p.x,p.z)||d===null||d<vessel.draft||gap(p.x,p.z)<(small?4:10)||dockNear(piers,p.x,p.z,a,small)
  if(!blocked){x=p.x;z=p.z;a=p.a;depth=d;mooring=p.anchor}
  notice=blocked?'Swing obstructed · Weigh anchor':p.dragging?'Anchor dragging':'At anchor · '+mooring.rode+' m rode'
 }
 function simulate(dt){
  t+=dt
  const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
- const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:shore&&shore.docks}
+ const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:port?port.hazards:shore&&shore.docks,open:!!port}
  let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
@@ -568,6 +572,7 @@ function draw(){
  const brightness=environment(wx,sky,t,x,z)
  for(const sail of sails)sail.color.setScalar(brightness)
  const night=lampsLit(sky.day,wx.visibility)
+ if(port)harborNight(night)
  drawTraffic(traffic.update(simTime),x,z,t,night,cam.position)
  if(wx.strike)storm.strike(t,wx.strike.id,wx.strike.distance)
  if(audio){
@@ -859,7 +864,7 @@ $('moveBoat').onclick=()=>{setMove(true);chart(true)}
 $('cancelMove').onclick=()=>{setMove(false);chart(true)}
 function previewMove(point,index=-1){
  const [u,v]=point,d=sound(u,v)
- const nearDock=shore?.docks.some(([x,z,X,Z])=>distanceTo({x,z,dx:X-x,dz:Z-z,len:Math.hypot(X-x,Z-z)},u,v)<(small?5:12))
+ const nearDock=(port?.hazards||piers)?.some(([x,z,X,Z])=>distanceTo({x,z,dx:X-x,dz:Z-z,len:Math.hypot(X-x,Z-z)},u,v)<(small?5:12))
  const allowed=inBounds(u,v)&&!onLand(u,v)&&gap(u,v)>(small?5:12)&&!nearDock&&d!==null&&d>=vessel.draft+.1
  movePoint=allowed?point:null;moveIndex=index
  $('jump').disabled=!allowed
@@ -1076,12 +1081,14 @@ function chart(big=false){
  }
  g.fillStyle='#4095aa'
  for(const p of plotted)g.fill(p,'evenodd')
+ if(port)plotBasin(g)
  g.restore()
  g.lineJoin='round';g.lineWidth=3/sc;g.strokeStyle='#e0d1a4'
  if(lakeWater)g.stroke(lakeWater)
  g.fillStyle='#87a576'
  for(const {outline} of landAreas){g.stroke(outline);g.fill(outline)}
  if(shore)plotShore(g,sc,big,phone)
+ if(port)plotHarbor(g,sc,big,phone)
  g.restore()
  if(big&&zoomLevel>=2){
   let used=[]

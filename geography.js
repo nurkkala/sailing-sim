@@ -8,7 +8,9 @@ export const starts=lake.starts||[
  ['Stockton • Presque Isle Bay',13440,19240,90,186],
  ['Oak Island • west shore',-3160,16350,350,86],
  ['Bayfield • East Channel',-5840,29960,42,138],
- ['Outer Island Light',23780,-70,260,356]
+ ['Outer Island Light',23780,-70,260,356],
+ // On a line that passes close along the outer face of the City Dock's head, pointed down it.
+ ['Bayfield • off the City Dock',-6253,29831,214,300]
 ]
 export const bounds=lake.bounds||[-28300,-1620,30500,42900]
 const buckets=new Map()

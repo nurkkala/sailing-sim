@@ -1,5 +1,6 @@
 import {onLand} from './geography.js'
 import {inland,superior} from './voyage.js'
+import {dredged} from './bayfield.js'
 const data=inland?.depth||superior
 export const {points,bands}=data
 const {triangles,nodes}=data,grid=new Map()
@@ -48,7 +49,9 @@ function weight(x,z,u,v){
 let previous
 export function sound(x,z){
  if(previous&&previous.x===x&&previous.z===z)return previous.depth
- const depth=sample(x,z)
+ // Bayfield's basins are dredged deeper than the chart's general depth area shows.
+ const cut=inland?0:dredged(x,z)
+ const depth=cut&&!onLand(x,z)?Math.max(cut,sample(x,z)??0):sample(x,z)
  previous={x,z,depth}
  return depth
 }

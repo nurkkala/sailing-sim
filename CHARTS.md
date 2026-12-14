@@ -91,3 +91,12 @@ Five upwind rays estimate fetch and shelter using the chart shoreline. Inland he
 The simulator uses a 5 to 1 anchor scope including bow height and a simplified swinging circle. Dragging starts above 23 kn on the small boats or 30 kn on the cutter. Bottom type and actual anchor holding power are unknown. Docking uses the pier segments in the two inland lake models.
 
 All new sounds are original Web Audio synthesis for Sailing Sim. Filtered noise produces the water and sail sounds. Oscillators approximate Dowling loons, Superior gulls and horns near charted Superior lights in poor visibility. These are scenic effects and do not identify actual operating aids to navigation.
+
+## Bayfield
+
+The shore at Bayfield, the point where the ferry lands and the point south of the marina come from the NOAA charts above. Nothing else there is surveyed. `bayfield.js` lays out the rest from published descriptions:
+
+- Harbor: Great Lakes Sailing's Bayfield harbor guide (two basins parted by the T-shaped City Dock, transient berths on its north side, the ferry in the north basin, red and green entrance lights) and the Waterway Guide and Marinas.com listings for the City Dock and Apostle Islands Marina.
+- Town: the National Register and Wisconsin Historical Society records for the Bayfield Historic District, Christ Episcopal Church (125 North 3rd Street), the old county courthouse (Washington Avenue) and the General Allen C. Fuller House, now Old Rittenhouse Inn (301 Rittenhouse Avenue, Queen Anne, 1890).
+
+The street grid, pier lengths, slips, moored boats and ordinary buildings are plausible, not measured. The chart's general depth area shows 0 to 6 ft across the harbor; the simulator treats both basins and their approach as dredged to about 12 ft, in line with the 10 ft dockside depth the guides list.

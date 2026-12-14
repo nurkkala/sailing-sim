@@ -5,8 +5,9 @@ with sync_playwright() as p:
  b=chromium(p)
  page=b.new_page()
  source=Path('geography.js').read_text().replace('export ','')
+ source+=Path('bayfield.js').read_text().replace('export ','')
  source+=Path('sounder.js').read_text().replace('export ','')
- for line in ("import {lake,inland,coast} from './voyage.js'","import {inland,superior} from './voyage.js'","import {onLand} from './geography.js'"):
+ for line in ("import {dredged} from './bayfield.js'","import {lake,inland,coast} from './voyage.js'","import {inland,superior} from './voyage.js'","import {onLand} from './geography.js'"):
   assert line in source,line
   source=source.replace(line,'')
  source="const inland=null,lake={},superior="+Path('depth.json').read_text()+",coast="+Path('coast.json').read_text()+";"+source

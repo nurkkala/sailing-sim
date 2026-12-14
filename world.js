@@ -3,6 +3,8 @@ import {shore,addShore} from './shoreline.js'
 import {addSkyline} from './skyline.js'
 import {inland,lakeId,small,vessel,vesselId} from './voyage.js'
 import {land,lights,segments,distanceTo} from './geography.js'
+import {addHarbor} from './harbor.js'
+import {wooded} from './bayfield.js'
 import * as T from 'three'
 import {Water} from 'three/addons/objects/Water.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -210,6 +212,7 @@ let woods=tex("pine.webp"),treeMat=new T.MeshBasicMaterial({map:woods,transparen
 // Lower detail terrain spans the entire chart. Nearby segments get relief and trees.
 let soil=new T.MeshLambertMaterial({map:detail,color:0x648750,side:T.DoubleSide})
 if(shore)addShore(scene,treeMat)
+if(!inland)addHarbor(scene,treeMat)
 for(const {verts,faces,edge,surround} of land){
  if(!shore||!surround){
   const g=new T.BufferGeometry()
@@ -245,6 +248,8 @@ function landscape(segment){
   let s=rand(),dist=rand()**1.5*66+1
   let X=x+dx*s-nx*dist,Z=z+dz*s-nz*dist,Y=h+(H-h)*s-(inland?.72:2.1)
   if(inland&&name==='Island'&&dist>6)continue
+  // Bayfield's waterfront is open and the town keeps only a few of the shore's trees.
+  if(!inland&&!name){const keep=wooded(X,Z);if(keep<1&&((X*7.31+Z*3.17)%1+1)%1>=keep)continue}
   if(lights.some(([a,b])=>Math.hypot(a-X,b-Z)<25 || (name==="Devils" && Z<10 && Math.abs(X+1.22*Z)<31)))continue
   let size=(inland?9+rand()*17:8+rand()*13)*(name==='Long'?.53:1),kind=Math.floor(rand()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=.19+rand()*.59
   let angle=Math.atan2(dz,dx)+rand()-.5
