@@ -24,7 +24,7 @@ export function loadSettings(){
  if(data.lesson===true)out.lesson=true
  if(data.cues===true)out.cues=true
  if(isObject(data.wind)){out.wind={};for(const k of Object.keys(data.wind).slice(0,12))if(k.length<24&&num(data.wind[k],0,40))out.wind[k]=data.wind[k]}
- if(data.lens===false)out.lens=false
+ if(data.lens===true)out.lens=true
  if(num(data.glow,25,100))out.glow=data.glow
  if([1.15,1.3].includes(data.text))out.text=data.text
  // Unit choices are checked against the known ones where they are applied.
