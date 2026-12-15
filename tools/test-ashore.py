@@ -1,4 +1,4 @@
-"""Going ashore at Bayfield: tie up, step onto the City Dock, walk into town, come back aboard."""
+"""Going ashore at Bayfield, switched on with ?ashore=1: tie up, step onto the City Dock, walk into town, come back aboard."""
 import json,math,os,sys
 from playwright.sync_api import sync_playwright
 from browser import chromium
@@ -14,7 +14,7 @@ with sync_playwright() as p:
  context.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('sailing-sim:v1:settings',JSON.stringify({lesson:true,graphics:'balanced'}));localStorage.setItem('sailing-sim:v1:sail:apostles:cutter',%s)}"%json.dumps(json.dumps(record)))
  page=context.new_page();page.set_default_timeout(90000)
  errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print(e)))
- page.goto(url+'?lake=apostles&boat=cutter&weather=clear');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
+ page.goto(url+'?lake=apostles&boat=cutter&weather=clear&ashore=1');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
  status=lambda:page.locator('#status').text_content()
  shown=lambda id:page.locator('#'+id).is_visible()
  # Under way there is no going ashore. Tied up, there is.

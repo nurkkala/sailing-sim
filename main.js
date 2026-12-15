@@ -68,6 +68,8 @@ let crewPlace=1
 // A hook for the tests: ?warp=8 runs the simulation clock eight times faster, so a test need not wait in real time
 // for a boat to stop or a vessel to pass. Rendering, input and on-screen timers are unaffected.
 const warp=clamp(+params.get('warp')||1,1,20)
+// Going ashore is unfinished, so it stays out of sight unless the address asks for it with ?ashore=1.
+const ashoreOn=params.get('ashore')==='1'
 // Graphics quality in force, and the watch that lowers it when frames run slow.
 let quality=levels.balanced,qualityName='balanced',frameMs=0
 const slowFrames=frameWatch()
@@ -522,6 +524,7 @@ function berth(){
 // Step onto the dock she is tied to, or come back aboard from wherever the walk has led.
 function setAshore(on){
  if(on){
+  if(!ashoreOn)return
   const spot=port&&mooring?.dock&&landing(port,x,z)
   if(!spot)return
   walker=spot
@@ -1208,7 +1211,7 @@ const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[d
 function updateUI(){
  const b=berth()
  $('quickSecure').hidden=!b.ok||!!walker
- $('quickAshore').hidden=!(walker||port&&mooring?.dock&&landing(port,x,z))
+ $('quickAshore').hidden=!(ashoreOn&&(walker||port&&mooring?.dock&&landing(port,x,z)))
  $('quickAshore').textContent=walker?'Back aboard':'Go ashore'
  $('quickSecure').textContent=b.title
  $('motor').disabled=!!mooring

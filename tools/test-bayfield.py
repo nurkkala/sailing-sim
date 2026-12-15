@@ -45,6 +45,10 @@ with sync_playwright() as p:
  page.locator('#quickSecure').click()
  page.wait_for_function("document.querySelector('#status').textContent==='Secured alongside'")
  assert page.locator('#quickSecure').inner_text()=='Cast off'
+ # Going ashore is not offered unless the address asks for it, and its key does nothing.
+ page.wait_for_timeout(600);assert page.locator('#quickAshore').is_hidden()
+ page.keyboard.press('o');page.wait_for_timeout(300)
+ assert read(page,'status')=='Secured alongside' and page.locator('#walkPad').is_hidden()
  page.wait_for_timeout(1200);page.screenshot(path='/tmp/bayfield-dock.png')
  print('Secured alongside the City Dock in',depth,'ft')
  # Cast off and motor ahead: she moves along the face without striking it or grounding.
