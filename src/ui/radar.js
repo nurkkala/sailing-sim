@@ -1,8 +1,8 @@
-import {inland,lat0,lon0} from './voyage.js'
-import {land,landAreas,lakeWater} from './geography.js'
-import {bearing,grid} from './sky.js'
-import {scenarios} from './weather.js'
-import {display as unit} from './units.js'
+import {inland,lat0,lon0} from '../places/voyage.js'
+import {land,landAreas,lakeWater} from '../places/geography.js'
+import {bearing,grid} from '../world/sky.js'
+import {scenarios} from '../world/weather.js'
+import {display as unit} from '../sim/units.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,PI}=Math,rad=PI/180
 const canvas=$('scopeMap'),g=canvas.getContext('2d')

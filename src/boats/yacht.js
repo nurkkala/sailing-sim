@@ -1,7 +1,7 @@
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
-import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,rng} from './world.js'
-import {small,vesselId} from './voyage.js'
+import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,rng} from '../world/world.js'
+import {small,vesselId} from '../places/voyage.js'
 import {catamaran} from './hobie.js'
 import {dinghy} from './dinghy.js'
 export const {boat,rig,wheel}=vesselId==='hobie'?catamaran():small?dinghy():cutter()

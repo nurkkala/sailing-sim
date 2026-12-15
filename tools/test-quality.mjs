@@ -1,6 +1,6 @@
 // Graphics quality steps down only after frames stay slow.
 import assert from 'node:assert/strict'
-import {levels,lower,frameWatch} from '../quality.js'
+import {levels,lower,frameWatch} from '../src/sim/quality.js'
 const feed=(watch,dt,seconds)=>{let fired=0;for(let t=0;t<seconds;t+=dt)if(watch.add(dt))fired++;return fired}
 // Smooth frames never trip it.
 assert.equal(feed(frameWatch(),1/60,60),0)

@@ -1,6 +1,6 @@
 // Logbook totals and entries.
 import assert from 'node:assert/strict'
-import {tally,entry,entries,duration} from '../passages.js'
+import {tally,entry,entries,duration} from '../src/sim/passages.js'
 const t0=Date.UTC(2026,6,18,20)
 // Ten minutes north at 2.5 m/s in a steady 12 kn.
 const log=tally()

@@ -1,6 +1,6 @@
 // All positions in metres, x east / z south. Reflectivity, sky and local
 // conditions sample a single advected field in along-wind coordinates.
-import {strikeDistance} from './acoustics.js'
+import {strikeDistance} from '../audio/acoustics.js'
 const {sin,cos,PI,max,min,exp}=Math
 const rad=PI/180
 const clamp=n=>max(0,min(1,n))

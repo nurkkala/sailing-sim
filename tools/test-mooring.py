@@ -70,7 +70,7 @@ with sync_playwright() as p:
  page.close()
 
  # Docking. Park the boat beside a pier through a saved sail, since steering there by hand is slow.
- docks=json.loads(Path('dowling.json').read_text())['docks']
+ docks=json.loads(Path('data/dowling.json').read_text())['docks']
  origin='sailing-sim:v1:sail:dowling:sunfish'
  def beside(dock,side,off,along):
   u,v,U,V=dock
@@ -118,7 +118,7 @@ with sync_playwright() as p:
  page.wait_for_function("!document.querySelector('#motor').disabled")
  page.keyboard.press('e')
  page.wait_for_function(speed+'>=1')
- lat0,lon0=json.loads(Path('lakes.json').read_text())['dowling']['origin']
+ lat0,lon0=json.loads(Path('data/lakes.json').read_text())['dowling']['origin']
  def local(lat,lon):
   return (lon-lon0)*111320*math.cos(math.radians(lat)),-(lat-lat0)*111172
  def sideOf(point):

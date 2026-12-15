@@ -1,6 +1,6 @@
 // Closest approach and the close-quarters lookout.
 import assert from 'node:assert/strict'
-import {velocity,approach,lookout,describe} from '../collision.js'
+import {velocity,approach,lookout,describe} from '../src/sim/collision.js'
 const near=(a,b,tol=.01)=>assert.ok(Math.abs(a-b)<=tol,a+' vs '+b)
 // North is -z. Five knots north covers 2.57 m each second.
 near(velocity(0,5)[1],-2.572);near(velocity(90,5)[0],2.572);near(velocity(90,5)[1],0)

@@ -6,7 +6,7 @@ from browser import chromium
 
 dev=os.environ.get('DEV_URL','http://127.0.0.1:5173/')
 ready="document.querySelector('#pressure').textContent.includes('inHg')"
-own="async()=>{const {boat}=await import('/yacht.js');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return (boat.userData.lit||[]).slice().sort().join(' ')}"
+own="async()=>{const {boat}=await import('/src/boats/yacht.js');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return (boat.userData.lit||[]).slice().sort().join(' ')}"
 with sync_playwright() as p:
  b=chromium(p)
  # A small view keeps the software renderer quick.
@@ -23,7 +23,7 @@ with sync_playwright() as p:
  page.wait_for_function(ready)
  # By day no lights and dark ports.
  assert page.evaluate(own)==''
- glow="async()=>{const {boat}=await import('/yacht.js');return boat.userData.ports.map(m=>m.emissive.getHex())}"
+ glow="async()=>{const {boat}=await import('/src/boats/yacht.js');return boat.userData.ports.map(m=>m.emissive.getHex())}"
  assert set(page.evaluate(glow))=={0}
  clock('2026-07-18T23:30')
  page.wait_for_function("document.body.classList.contains('night')")
@@ -56,7 +56,7 @@ with sync_playwright() as p:
  page.keyboard.press('q')
  assert 'masthead' not in orbit(1)
  # Traffic: lights only on vessels that are there, by what each report says. No course, no lights.
- traffic=page.evaluate("""async()=>{const t=await import('/traffic.js'),{cam}=await import('/world.js')
+ traffic=page.evaluate("""async()=>{const t=await import('/src/world/traffic.js'),{cam}=await import('/src/world/world.js')
   const ships=[{id:'A',sail:true,name:'a',x:cam.position.x+300,z:cam.position.z,course:0,speed:4},{id:'B',sail:false,name:'b',x:cam.position.x-300,z:cam.position.z,course:0,speed:8},
    {id:'C',sail:false,name:'c',x:cam.position.x,z:cam.position.z-300,course:null,speed:null},{id:'D',sail:true,name:'d',x:cam.position.x,z:cam.position.z+300,course:0,speed:5}]
   t.drawTraffic(ships,cam.position.x,cam.position.z,0,true,cam.position)
@@ -86,7 +86,7 @@ with sync_playwright() as p:
   anchored.add(small.evaluate(own))
  assert anchored=={'anchor'},anchored
  # A dinghy has no cabin to light.
- assert small.evaluate("async()=>!(await import('/yacht.js')).boat.userData.ports")
+ assert small.evaluate("async()=>!(await import('/src/boats/yacht.js')).boat.userData.ports")
  assert not errors,errors
  print('Navigation lights passed')
  b.close()

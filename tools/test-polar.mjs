@@ -1,7 +1,7 @@
 // Polars come from the physics model itself.
 import assert from 'node:assert/strict'
-import {step} from '../sailing.js'
-import {targetSpeed,polar,polars,lookup} from '../polar.js'
+import {step} from '../src/sim/sailing.js'
+import {targetSpeed,polar,polars,lookup} from '../src/sim/polar.js'
 const boats={cutter:{drive:[.51,.32,.17],draft:1.37,limit:8.3,motor:6.4,small:false,maxTrim:[87,76,67]},
  sloop:{drive:[.69,.31],draft:.86,limit:5.6,motor:4.4,small:true,maxTrim:[87,76,67]},
  sunfish:{drive:[1],draft:.83,limit:6.4,motor:4,small:true,maxTrim:[87,76,67]}}

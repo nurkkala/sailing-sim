@@ -1,7 +1,7 @@
 // Local metres, east and south, from the same origin as the chart and sounder.
 // Geometry and attribution are documented in CHARTS.md and the lake-specific scripts in tools/.
 import * as T from 'three'
-import {lakeId,shore} from './voyage.js'
+import {lakeId,shore} from '../places/voyage.js'
 export {shore}
 const {sin,cos,hypot,PI}=Math
 const city=lakeId==='harriet'

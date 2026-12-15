@@ -83,7 +83,7 @@ with sync_playwright() as p:
   page.evaluate("document.getElementById('camera').click()")
   # Let the sea build, then watch the horizon tilt from the helm.
   page.wait_for_timeout(9000)
-  swing=page.evaluate("""async()=>{const {cam}=await import('/world.js');let low=9,high=-9
+  swing=page.evaluate("""async()=>{const {cam}=await import('/src/world/world.js');let low=9,high=-9
    for(let i=0;i<90;i++){await new Promise(done=>requestAnimationFrame(done));low=Math.min(low,cam.rotation.z);high=Math.max(high,cam.rotation.z)}
    return high-low}""")
   context.close()

@@ -34,7 +34,7 @@ dem=source('height.tif','https://elevation.nationalmap.gov/arcgis/rest/services/
 photo=np.asarray(Image.open(rgb),float)
 height=np.asarray(Image.open(dem),float)
 assert photo.shape==(1700,1500,3) and height.shape==(520,460)
-lake=json.loads(Path('lakes.json').read_text())['dowling']
+lake=json.loads(Path('data/lakes.json').read_text())['dowling']
 lat,lon=lake['origin']
 project=Transformer.from_crs(4326,f'+proj=tmerc +lat_0={lat} +lon_0={lon} +ellps=WGS84',always_xy=True)
 def local(x,y):
@@ -141,6 +141,6 @@ for i,j in [(530,382),(673,356),(703,348),(738,340),(800,325),(854,329),(917,337
     if not basin.contains(tip) or tip.distance(base)<2:continue
     docks.append([round(v,1) for v in [base.x,base.y,tip.x,tip.y]])
 result=dict(roads=roadList,buildings=buildings,docks=docks,trees=trees,terrain=terrain)
-Path('dowling.json').write_text(json.dumps(result,separators=(',',':'),allow_nan=False))
+Path('data/dowling.json').write_text(json.dumps(result,separators=(',',':'),allow_nan=False))
 print(len(buildings),'buildings,',len(trees),'trees,',len(docks),'docks,',len(faces),'triangles')
 print('Min. building clearance from water and road center',lots.distance(basin),lots.distance(network))

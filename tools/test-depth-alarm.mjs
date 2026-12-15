@@ -1,6 +1,6 @@
 // Shallow-water alarm states.
 import assert from 'node:assert/strict'
-import {depthAlarm,clearance} from '../depth-alarm.js'
+import {depthAlarm,clearance} from '../src/sim/depth-alarm.js'
 const ft=.3048
 let a=depthAlarm(),t=0
 const feed=(depth,seconds=1,limit=10*ft)=>{let s;for(let i=0;i<seconds*20;i++){t+=.05;s=a.update(t,depth,limit)}return s}

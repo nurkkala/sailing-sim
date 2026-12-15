@@ -1,6 +1,6 @@
 // The guided first sail advances only on what the sailor does.
 import assert from 'node:assert/strict'
-import {lesson,steps,obstacle} from '../lesson.js'
+import {lesson,steps,obstacle} from '../src/sim/lesson.js'
 const base={heading:0,wind:90,speed:3,power:1,sail:true,motor:false,moored:false,breeze:10}
 const L=lesson()
 assert.equal(L.active,false);assert.equal(L.update(base,.1),null)

@@ -6,8 +6,8 @@ from browser import chromium
 
 url=sys.argv[1] if len(sys.argv)>1 else os.environ.get('BASE_URL','http://localhost:3000/')
 ready="document.querySelector('#pressure').textContent.includes('inHg')"
-lakes=json.loads(Path('lakes.json').read_text())
-coast=json.loads(Path('coast.json').read_text())
+lakes=json.loads(Path('data/lakes.json').read_text())
+coast=json.loads(Path('data/coast.json').read_text())
 def westShore(lake):
  # The westernmost point of the lake outline. Water lies just east of it.
  edge=next(area for area in lakes[lake]['land'] if area.get('surround'))['edge']

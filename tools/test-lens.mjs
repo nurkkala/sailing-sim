@@ -1,6 +1,6 @@
 // Raindrops on the lens scale with the rain and clear after it.
 import assert from 'node:assert/strict'
-import {droplets,strength} from '../lens.js'
+import {droplets,strength} from '../src/world/lens.js'
 let seed=7
 const random=()=>(seed=(seed*16807)%2147483647)/2147483647
 const run=(lens,seconds,wet,few)=>{for(let i=0;i<seconds*30;i++)lens.step(1/30,wet,few);return lens.drops.length}

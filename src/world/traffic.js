@@ -1,5 +1,5 @@
-import {lake,inland,lat0,lon0} from './voyage.js'
-import routes from './routes.json'
+import {lake,inland,lat0,lon0} from '../places/voyage.js'
+import routes from '../../data/routes.json'
 import {degrees,grid} from './sky.js'
 import {scene,box,cyl,surface,mesh,rad} from './world.js'
 import * as T from 'three'

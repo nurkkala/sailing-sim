@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {step,steer,sail,apparentWind} from '../sailing.js'
+import {step,steer,sail,apparentWind} from '../src/sim/sailing.js'
 const cutter={drive:[.51,.32,.17],draft:1.37,limit:8.3,small:false,maxTrim:[87,76,67]}
 const sloop={drive:[.69,.31],draft:.86,limit:5.6,small:true,maxTrim:[87,76,67]}
 const sunfish={drive:[1],draft:.83,limit:6.4,small:true,maxTrim:[87,76,67]}

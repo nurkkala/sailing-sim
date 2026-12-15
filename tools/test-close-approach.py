@@ -20,7 +20,7 @@ with sync_playwright() as p:
  page.wait_for_function(ready)
  # Where the first simulated vessel will be 40 s after the saved sail resumes.
  then=page.evaluate("""async()=>{
-  const {Traffic}=await import('/traffic.js')
+  const {Traffic}=await import('/src/world/traffic.js')
   const t=Object.create(Traffic.prototype);t.mode='sim'
   return t.update(70)[0]
  }""")

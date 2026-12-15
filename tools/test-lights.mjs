@@ -1,6 +1,6 @@
 // Navigation light sectors.
 import assert from 'node:assert/strict'
-import {lamps,carried,visible,seen,lit,bearingFrom} from '../lights.js'
+import {lamps,carried,visible,seen,lit,bearingFrom} from '../src/world/lights.js'
 const colours=(state,bearing)=>seen(state,bearing).map(n=>lamps[n].colour).sort().join(' ')
 // Under sail: red from her port side, green from starboard, both from dead ahead, white only from astern.
 assert.equal(colours('sail',-60),'red')

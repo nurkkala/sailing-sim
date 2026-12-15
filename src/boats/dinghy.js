@@ -1,8 +1,8 @@
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
-import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,vec,rad} from './world.js'
+import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,vec,rad} from '../world/world.js'
 import * as lateen from './sunfish.js'
-import {vesselId} from './voyage.js'
+import {vesselId} from '../places/voyage.js'
 
 const fish=vesselId==='sunfish'
 const blue=0x002f6c,ivory=fish?0xfffae9:0xffffff,trim=fish?0x152e41:blue,spar=0xbcc6c8,wood=0xb86524

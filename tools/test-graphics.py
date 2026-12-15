@@ -6,7 +6,7 @@ from browser import chromium
 dev=os.environ.get('DEV_URL','http://127.0.0.1:5173/')
 ready="document.querySelector('#pressure').textContent.includes('inHg')"
 # Device pixels drawn per CSS pixel, and the share of shore trees drawn.
-drawn="""async()=>{const {scene}=await import('/world.js');let all=0,shown=0
+drawn="""async()=>{const {scene}=await import('/src/world/world.js');let all=0,shown=0
  scene.traverse(o=>{const f=o.userData.forest;if(f){all+=f.all;shown+=Math.min(f.all,o.geometry.drawRange.count)}})
  return {ratio:Math.round(document.querySelector('#scene').width/innerWidth*10)/10,trees:all?shown/all:1,forests:all>0}}"""
 with sync_playwright() as p:
@@ -32,7 +32,7 @@ with sync_playwright() as p:
  low=page.evaluate(drawn)
  assert low['ratio']==1 and .45<low['trees']<.55,low
  # Low also turns the wake and spray down, as the Reduce switch does.
- assert page.evaluate("async()=>(await import('/quality.js')).levels.low.few")
+ assert page.evaluate("async()=>(await import('/src/sim/quality.js')).levels.low.few")
  # The choice is kept, and a fixed level is never changed automatically however slow the frames.
  page.reload();page.wait_for_function(ready)
  assert page.locator('#graphics').input_value()=='low' and page.evaluate(drawn)['ratio']==1

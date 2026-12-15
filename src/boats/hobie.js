@@ -2,7 +2,7 @@
 // trampoline frame on four pylons, twin kick-up rudders joined by a tiller crossbar, and a raked rotating mast.
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
-import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,vec,rad} from './world.js'
+import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,vec,rad} from '../world/world.js'
 
 import {length,beam,mastLength,hullWidth,spacing,half,side,deck,front,rear,step,rake,top,up,tackUp,luff,foot,chord,hounds,jibTack,jibFoot} from './hobie-plan.js'
 const white=0xf7f8f4,spar=0x30363b,alloy=0xb9c2c6,mesh_=0x18232b,line=0x1b2a33

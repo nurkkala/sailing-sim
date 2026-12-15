@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
-import {windField,lakeConditions,dropAnchor,swing,dockNear} from '../lake-effects.js'
-import {wakeTrail} from '../wake.js'
-import {sailFlow} from '../yarn.js'
+import {windField,lakeConditions,dropAnchor,swing,dockNear} from '../src/world/lake-effects.js'
+import {wakeTrail} from '../src/world/wake.js'
+import {sailFlow} from '../src/boats/yarn.js'
 
-const data=name=>JSON.parse(readFileSync(new URL('../'+name+'.json',import.meta.url)))
+const data=name=>JSON.parse(readFileSync(new URL('../data/'+name+'.json',import.meta.url)))
 const lakes=data('lakes')
 // Walk north or south from a known launch to 15 m off the first bank.
 for(const [id,x,z,sign] of [['dowling',212,-115,-1],['harriet',-204,-490,-1],['apostles',240,-178,1],['apostles',240,3200,-1]]){
@@ -78,7 +78,7 @@ assert.ok(group.children.every(c=>!c.visible))
 console.log('Wind, wave growth, mooring, wake and telltales passed')
 
 // Inspect the Web Audio automation without requiring audio hardware.
-import {soundscape} from '../soundscape.js'
+import {soundscape} from '../src/audio/soundscape.js'
 function audioTest(lake){
  const levels=[],notes=[]
  const param=()=>({setTargetAtTime(v){this.target=v},setValueAtTime(){},linearRampToValueAtTime(){}})
@@ -111,7 +111,7 @@ console.log('Hull audio, sail flutter, mute, calls and foghorn passed')
 
 // Wavelength grows with the sea, and a hull answers only waves long enough to carry her.
 {
- const {waveLength,hullResponse,lakeConditions}=await import('../lake-effects.js')
+ const {waveLength,hullResponse,lakeConditions}=await import('../src/world/lake-effects.js')
  const settle=(wind,fetch)=>{const sea=lakeConditions(()=>({loss:0,bend:0,fetch}));let out;for(let i=0;i<600;i++)out=sea(1,0,0,wind,270,i===0);return out}
  const light=settle(5,45000),moderate=settle(13,45000),fresh=settle(25,45000),pond=settle(8,300),calm=settle(0,45000)
  assert.ok(light.waveLength>3&&light.waveLength<7,'light '+light.waveLength)

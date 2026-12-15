@@ -1,9 +1,9 @@
 // Bayfield: the town stands on charted land, the harbor in charted water, and a boat can reach the dock.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as B from '../bayfield.js'
-import {dockNear} from '../lake-effects.js'
-const chart=JSON.parse(readFileSync(new URL('../coast.json',import.meta.url)))
+import * as B from '../src/places/bayfield.js'
+import {dockNear} from '../src/world/lake-effects.js'
+const chart=JSON.parse(readFileSync(new URL('../data/coast.json',import.meta.url)))
 const mainland=chart.land.find(area=>!area.name)
 const onLand=(x,z)=>chart.land.some(({edge})=>{
  let inside=false
@@ -97,7 +97,7 @@ for(const dock of B.docks){
  assert.ok(Math.max(reach(1),reach(-1))>55,'berth '+B.docks.indexOf(dock)+' reach '+Math.max(reach(1),reach(-1)))
 }
 // The start lies on the line along the dock head's outer face, in deep water, pointed down it.
-const starts=readFileSync(new URL('../geography.js',import.meta.url),'utf8').match(/\['Bayfield • off the City Dock',(-?\d+),(-?\d+),(\d+),(\d+)\]/).slice(1).map(Number)
+const starts=readFileSync(new URL('../src/places/geography.js',import.meta.url),'utf8').match(/\['Bayfield • off the City Dock',(-?\d+),(-?\d+),(\d+),(\d+)\]/).slice(1).map(Number)
 const [sx,sz,sh]=starts,[ss,sv]=B.place(sx,sz)
 assert.ok(Math.abs(ss-161)<1.5&&sv>200&&!onLand(sx,sz),'start '+[ss,sv])
 assert.ok(Math.abs(Math.sin(sh*Math.PI/180)+B.along[0])<.02&&Math.abs(-Math.cos(sh*Math.PI/180)+B.along[1])<.02)

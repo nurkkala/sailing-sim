@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {joint,boomEnd,yardEnd,mastLength,halyard,clew,tack,peak,sailPoint} from '../sunfish.js'
+import {joint,boomEnd,yardEnd,mastLength,halyard,clew,tack,peak,sailPoint} from '../src/boats/sunfish.js'
 const inch=.0254
 const gap=([z,y],[u,v])=>Math.hypot(z-u,y-v)
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6)

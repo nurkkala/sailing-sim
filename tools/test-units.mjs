@@ -1,6 +1,6 @@
 // Unit conversion for readouts.
 import assert from 'node:assert/strict'
-import {units,clean,defaults,choices} from '../units.js'
+import {units,clean,defaults,choices} from '../src/sim/units.js'
 const us=units()
 assert.equal(us.depth(3.048),'10.0');assert.equal(us.depthUnit,'ft')
 assert.equal(us.sounding(14.2),'47')

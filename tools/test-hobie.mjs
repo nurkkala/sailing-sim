@@ -1,8 +1,8 @@
 // Hobie 16: class dimensions, hull lift against wind and crew weight, a reach, a tack and a recovery on each side.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {step} from '../sailing.js'
-import * as plan from '../hobie-plan.js'
+import {step} from '../src/sim/sailing.js'
+import * as plan from '../src/boats/hobie-plan.js'
 const within=(got,want,share,what)=>assert.ok(Math.abs(got-want)<=want*share,what+': '+got+' against '+want)
 // Published class figures: 16 ft 7 in long, 7 ft 11 in beam, 26 ft 6 in mast, 148.2 and 55.1 sq ft of sail.
 assert.equal(plan.length,5.05);assert.equal(plan.beam,2.41);assert.equal(plan.mastLength,8.08)
@@ -19,7 +19,7 @@ assert.ok(plan.top[2]>plan.step[2]&&plan.hounds[1]<plan.top[1]*.8)
 function near(a,b){assert.ok(Math.abs(a-b)<1e-9,a+' vs '+b)}
 
 // The boat as the fleet defines her, read from the source so this test cannot drift from it.
-const fleet=readFileSync(new URL('../voyage.js',import.meta.url),'utf8')
+const fleet=readFileSync(new URL('../src/places/voyage.js',import.meta.url),'utf8')
 const cat=Function('return '+fleet.match(/cat:(\{[^}]*\})/)[1])()
 const figures=fleet.match(/hobie:\{[^\n]*/)[0]
 const hobie={drive:[.73,.27],draft:.6,limit:+figures.match(/limit:([\d.]+)/)[1],motor:5,small:true,maxTrim:[87,76,67],cat}

@@ -87,4 +87,4 @@ def make(key,lon,lat):
  shoals=[rings(g) for g in sh.get_parts(sh.union_all(shallow,grid_size=.1).simplify(2)) if g.area>20]
  print(key,src['properties']['GNIS_NAME'],water.area,len(nodes),len(land),max(nodes[:,2]))
  return dict(origin=[lat,lon],land=land,lights=[],shoals=shoals,depth=dict(nodes=nodes.tolist(),points=points,triangles=faces.flatten().tolist(),bands=[[0,30,rings(water)]]))
-Path('lakes.json').write_text(json.dumps(dict(harriet=make('harriet',-93.30487,44.92183),dowling=make('dowling',-92.04488,46.47406)),separators=(',',':')))
+Path('data/lakes.json').write_text(json.dumps(dict(harriet=make('harriet',-93.30487,44.92183),dowling=make('dowling',-92.04488,46.47406)),separators=(',',':')))

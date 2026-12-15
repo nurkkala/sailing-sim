@@ -1,6 +1,6 @@
 // Low precision geocentric solar/lunar ephemerides, equatorial to local horizon.
 // Time is UTC. Bearings clockwise from north. Local grid correction < 0.4°.
-import {lat0,lon0} from './voyage.js'
+import {lat0,lon0} from '../places/voyage.js'
 const {PI,sin,cos,asin,atan2,acos}=Math, r=PI/180
 export const degrees=x=>(x%360+360)%360
 export const bearing=x=>String(Math.round(degrees(x))%360).padStart(3,'0')+'°'

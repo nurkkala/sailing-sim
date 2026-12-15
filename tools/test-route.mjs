@@ -1,6 +1,6 @@
 // Cross-track error and waypoint VMG: node tools/test-route.mjs
 import assert from 'node:assert/strict'
-import {legProgress,groundTrack} from '../route.js'
+import {legProgress,groundTrack} from '../src/sim/route.js'
 const near=(a,b,tol=1e-6)=>assert.ok(Math.abs(a-b)<=tol,a+' is not '+b)
 const kn=.51444
 // A leg running due north for a kilometre. North is negative z.
@@ -47,7 +47,7 @@ for(let t=0;t<=10;t+=.5)v=track(0,-2*t,t)
 v=track(0,0,0,true);near(v[0],0);near(v[1],0)
 // Editing a route: pick the nearest mark within reach, delete from the middle, move in place.
 {
- const {nearestMark,removeMark,moveMark}=await import('../route.js')
+ const {nearestMark,removeMark,moveMark}=await import('../src/sim/route.js')
  const marks=[[0,0,1],[100,0,2],[200,0,3]]
  assert.equal(nearestMark(marks,104,3,10),1)
  assert.equal(nearestMark(marks,150,0,10),-1)
@@ -64,7 +64,7 @@ v=track(0,0,0,true);near(v[0],0);near(v[1],0)
 }
 // Saved routes by lake.
 {
- const {routeBook,routeName,keepRoute,renameRoute,dropRoute}=await import('../route.js')
+ const {routeBook,routeName,keepRoute,renameRoute,dropRoute}=await import('../src/sim/route.js')
  let book=routeBook(null)
  assert.deepEqual(book,{})
  book=keepRoute(book,'dowling','Island loop',[[0,0,1],[100,0,2]])

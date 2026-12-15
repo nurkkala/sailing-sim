@@ -111,7 +111,7 @@ for x,y in lights:
   print('light',round(x),-round(y),d)
   data['lights'].append([round(x),-round(y),max(3,round(height([(x,y)])[0]))])
 assert len(set(i['name'] for i in data['land'] if i['name']))==22
-Path('coast.json').write_text(json.dumps(data,separators=(',',':')))
+Path('data/coast.json').write_text(json.dumps(data,separators=(',',':')))
 
 samples={}
 for a in data['land']:
@@ -126,5 +126,5 @@ bathy={'points':points,'bands':[],'nodes':[[x,z,v] for (x,z),v in samples.items(
 for low,high,g in bands:
  for poly in parts(projected(g).simplify(3)):
   bathy['bands'].append([low,high,[coords(poly.exterior)]+[coords(h) for h in poly.interiors]])
-Path('depth.json').write_text(json.dumps(bathy,separators=(',',':')))
+Path('data/depth.json').write_text(json.dumps(bathy,separators=(',',':')))
 print(len(points),'soundings',len(contours),'contour samples')

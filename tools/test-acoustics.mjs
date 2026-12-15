@@ -1,6 +1,6 @@
 // Thunder delay and halyard timing.
 import assert from 'node:assert/strict'
-import {strikeDistance,rumble,thunderQueue,halyards} from '../acoustics.js'
+import {strikeDistance,rumble,thunderQueue,halyards} from '../src/audio/acoustics.js'
 
 // Sound takes about three seconds a kilometre.
 assert.ok(Math.abs(rumble(1000).delay-2.92)<.05)
@@ -71,7 +71,7 @@ const gust=run(t=>t>40&&t<80?18:3)
 assert.ok(gust.times.length>20&&gust.times.every(t=>t>40&&t<80.2))
 // Sheets and winches.
 {
- const {sheets}=await import('../acoustics.js')
+ const {sheets}=await import('../src/audio/acoustics.js')
  const run=(watch,frames,step)=>{let trims=[40,30,20],total=[0,0,0],ran=[0,0,0];watch(trims,1/60)
   for(let f=0;f<frames;f++){trims=trims.map((t,i)=>Math.max(4,Math.min(87,t+step[i])));const now=watch(trims,1/60);now.forEach((s,i)=>{total[i]+=s.clicks;if(s.run>0)ran[i]++})}
   return {total,ran,trims}}

@@ -51,7 +51,7 @@ dem=source('dem.tif','https://elevation.nationalmap.gov/arcgis/rest/services/3DE
            bbox=area,bboxSR=4326,imageSR=4326,size='615,666',format='tiff',pixelType='F32',f='image',adjustAspectRatio='false')
 height=np.asarray(Image.open(dem),float)
 assert photo.shape==(2048,2080,3) and height.shape==(666,615)
-lake=json.loads(Path('lakes.json').read_text())['harriet']
+lake=json.loads(Path('data/lakes.json').read_text())['harriet']
 lat,lon=lake['origin']
 project=Transformer.from_crs(4326,f'+proj=tmerc +lat_0={lat} +lon_0={lon} +ellps=WGS84',always_xy=True)
 def local(x,y):
@@ -176,6 +176,6 @@ result=dict(roads=roadList,trails=trails,buildings=buildings,docks=docks,trees=t
             bandshell=bandshell,beaches=beaches,garden=garden)
 print('Bandshell, docks',bandshell,docks)
 print('Mapped roads and paths (km)',network.length/1000,paths.length/1000)
-Path('harriet.json').write_text(json.dumps(result,separators=(',',':'),allow_nan=False))
+Path('data/harriet.json').write_text(json.dumps(result,separators=(',',':'),allow_nan=False))
 print(len(buildings),'buildings,',len(trees),'trees,',len(docks),'docks,',len(faces),'triangles')
 print('Min. building clearance from water and road center',lots.distance(basin),lots.distance(network))

@@ -110,6 +110,22 @@ After dark the instruments, chart and radar switch to dim red so they do not dro
 * **Edit the route.** On the chart, tap a numbered mark to move or delete it. The other marks keep their order.
 * **Move boat.** Pick a waypoint or tap open water, then confirm with **Move here**. Choosing a waypoint advances the route through it. Tapping water keeps your route. Both moves clear the old track and keep your heading.
 
+## Layout
+
+| Folder | Holds |
+|---|---|
+| `src/main.js`, `src/style.css` | The app's wiring and styles. `index.html` stays at the root, where Vite looks for it |
+| `src/sim/` | Rules with no display: sailing physics, polars, collisions, routes, units, the lesson, quality levels |
+| `src/boats/` | The fleet's models and rigs |
+| `src/world/` | Scenery and conditions: water, sky, shoreline, weather, wake, lights, other vessels |
+| `src/places/` | The waters themselves: geography, depths, the voyage set-up, Bayfield's plan, harbor and walking |
+| `src/audio/` | Sound |
+| `src/ui/` | Chart input, radar, saved settings and logs |
+| `data/` | Generated chart, depth and lake data. `tools/*.py` rebuild it |
+| `public/` | Images and the home-screen manifest, copied as they are |
+| `tools/` | Tests and data generators |
+| `docs/` | The built site |
+
 ## Build and publish
 
 Use Node.js 22.12 or newer. Run `npm ci` and `npm run dev` for local development.

@@ -1,9 +1,9 @@
 // Going ashore at Bayfield: stepping onto the dock, walking into town, and what stops a walker.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as B from '../bayfield.js'
-import {footing,landing,stride,whereabouts,deckHeight,floatHeight,pace} from '../ashore.js'
-const chart=JSON.parse(readFileSync(new URL('../coast.json',import.meta.url)))
+import * as B from '../src/places/bayfield.js'
+import {footing,landing,stride,whereabouts,deckHeight,floatHeight,pace} from '../src/places/ashore.js'
+const chart=JSON.parse(readFileSync(new URL('../data/coast.json',import.meta.url)))
 const mainland=chart.land.find(area=>!area.name)
 const onLand=(x,z)=>{
  let inside=false

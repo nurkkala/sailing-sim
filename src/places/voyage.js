@@ -27,8 +27,8 @@ export const lake=waters[lakeId]
 // chosen lake. The offline build packs all of it into the single page.
 const fetched=(...files)=>Promise.all(files).then(all=>all.map(file=>file.default))
 const greatLake=lakeId==='apostles'
-export const [coast,superior]=greatLake?await fetched(import('./coast.json'),import('./depth.json')):[]
-const [lakes,scenery]=greatLake?[]:await fetched(import('./lakes.json'),lakeId==='harriet'?import('./harriet.json'):import('./dowling.json'))
+export const [coast,superior]=greatLake?await fetched(import('../../data/coast.json'),import('../../data/depth.json')):[]
+const [lakes,scenery]=greatLake?[]:await fetched(import('../../data/lakes.json'),lakeId==='harriet'?import('../../data/harriet.json'):import('../../data/dowling.json'))
 export const inland=lakes?.[lakeId],shore=scenery||null
 export const vesselId=Object.hasOwn(fleet,params.get('boat'))?params.get('boat'):lake.defaultBoat
 export const vessel=fleet[vesselId],small=vesselId!=='cutter'
