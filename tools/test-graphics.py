@@ -10,7 +10,8 @@ drawn="""async()=>{const {scene}=await import('/src/world/world.js');let all=0,s
  scene.traverse(o=>{const f=o.userData.forest;if(f){all+=f.all;shown+=Math.min(f.all,o.geometry.drawRange.count)}})
  return {ratio:Math.round(document.querySelector('#scene').width/innerWidth*10)/10,trees:all?shown/all:1,forests:all>0}}"""
 with sync_playwright() as p:
- b=chromium(p)
+ # Software rendering always: the Automatic checks below need frames a real GPU would not make slow.
+ b=chromium(p,soft=True)
  context=b.new_context(viewport={'width':500,'height':400},device_scale_factor=3)
  page=context.new_page()
  page.set_default_timeout(120000)

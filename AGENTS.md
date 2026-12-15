@@ -47,7 +47,7 @@ npm test -- bayfield ashore        # only tests whose names match
 VERBOSE=1 npm test -- ashore.py    # show a test's output
 ```
 
-- Browser tests are Python with Playwright. They use `CHROMIUM=/path/to/chrome` if set, otherwise Playwright's own Chromium. `tools/browser.py` forces software WebGL (SwiftShader) so they run without a GPU; on a Mac you may want to drop those flags locally for speed.
+- Browser tests are Python with Playwright. They use `CHROMIUM=/path/to/chrome` if set, otherwise Playwright's own Chromium. `tools/browser.py` forces software WebGL (SwiftShader) so they run without a GPU. `GPU=1 npm test` uses the real GPU instead, which is more than twice as fast on a Mac but is not what CI runs; `test-graphics.py` stays on software rendering either way because it needs slow frames.
 - `?warp=N` in the URL (1 to 20) runs the sim clock faster for tests.
 - Do not edit source files while a test run is in progress: the dev server reloads and tests fail for no real reason.
 - On GitHub, logic tests run on every push. The browser tests run in six shards on `main`, nightly, and on request (Actions > Test > Run workflow).
