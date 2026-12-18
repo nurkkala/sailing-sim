@@ -73,6 +73,7 @@
 <div class="control" id="crewControl" hidden><button id="crew" title="Move the crew in, onto the hull or out on the trapeze (T)"><span>Crew</span><b id="crewAt">Hiked</b></button></div>
 </div>
 </footer>
+<div id="dockScore" hidden><span id="dockText"></span><button id="dockRetry">Replay</button><button id="dockExit">Exit</button></div>
 <div id="status" role="status" aria-live="polite"></div>
 <dialog id="panel"><button id="close" title="Close"><i data-lucide="x"></i></button>
 <div id="sailPlan" hidden>
@@ -96,6 +97,11 @@
 <p id="boatInfo"></p>
 <button id="launch" class="action">Start new sail</button>
 </div>
+<details id="dockSchool"><summary>Dock under sail · Bayfield</summary>
+<p>Bring the cutter alongside the outer face of City Dock without contact. Tie up within 30° of parallel at 1 kn or less. Practice leaves your saved sail intact.</p>
+<button class="action" data-approach="upwind">Start upwind of dock</button>
+<button class="action" data-approach="downwind">Start downwind of dock</button>
+</details>
 <button id="howTo" class="action">How to sail</button>
 <button class="action reset">Restart sail</button>
 </div>

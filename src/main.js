@@ -1,3 +1,4 @@
+import {approach,docking} from './sim/docking.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -48,6 +49,8 @@ window.onresize=resize
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
 let x,z,a,speed,heel,t,view,yaw,elev,zoom,turn,wind,relative,notice,depth
 const city=lakeId==='harriet',skylineStart=city&&params.get('view')==='skyline'
+const practice=lakeId==='apostles'&&vesselId==='cutter'&&['upwind','downwind'].includes(params.get('dock'))?params.get('dock'):null
+let dockResult=''
 let keys={},panel=$('panel'),rudder=0,helm=null,locationId=skylineStart?1:0
 const trims=[38,27,22],angles=[0,0,0],loose=[0,0,0],sailKeys=['ws','rf','tg']
 const power=[0,0,0]
@@ -142,6 +145,23 @@ $('water').onchange=()=>{
  updateLaunch()
 }
 $('vessel').onchange=()=>{choseBoat=true;updateLaunch()}
+for(const el of document.querySelectorAll('[data-approach]'))el.onclick=()=>{
+ const url=new URL(location.href)
+ url.search=new URLSearchParams({lake:'apostles',boat:'cutter',weather:'clear',dock:el.dataset.approach,backLake:lakeId,backBoat:vesselId})
+ location.assign(url)
+}
+$('dockRetry').onclick=()=>location.reload()
+$('dockExit').onclick=()=>{
+ const url=new URL(location.href)
+ url.search=new URLSearchParams({lake:params.get('backLake')||lakeId,boat:params.get('backBoat')||vesselId})
+ location.assign(url)
+}
+if(practice){
+ document.body.classList.add('docking')
+ $('dockScore').hidden=false
+ $('launch').disabled=true
+ $('moveBoat').disabled=$('go').disabled=true
+}
 $('launch').onclick=()=>{
  const url=new URL(location.href)
  url.search=new URLSearchParams({lake:$('water').value,boat:$('vessel').value})
@@ -329,6 +349,16 @@ function restart(){
  shoal.reset()
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
+ if(practice){
+  const start=approach(practice)
+  x=start.x;z=start.z;a=start.heading
+  $('direction').value=start.direction
+  $('strength').value=9
+  $('scenario').value='clear'
+  $('clockMode').value='sim'
+  $('auto').checked=true
+  $('rate').value='1'
+ }
  lift?.step(x,z,0,true)
  panX=panZ=zoomLevel=0
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
@@ -344,7 +374,7 @@ function restart(){
  reef=heelTime=0;jibArea=1;plan.restore()
 }
 function setMotor(on,to=neutral){
- if(on&&mooring)return
+ if(on&&(mooring||practice))return
  motor=on;order=on?clamp(to,0,orders.length-1):neutral
  $('motor').setAttribute('aria-pressed',on)
  $('motor').title=(on?'Stop':'Start')+' the motor'
@@ -464,6 +494,7 @@ if(Array.from($('scenario').options).some(o=>o.value===params.get('weather')))$(
 const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value,palette:$('palette').value,glow:+$('glow').value,graphics:$('graphics').value}
 let storageWarning=false,hail='',hailUntil=0,lastSave=0,leaving=false,windEdited=false
 function saveLog(force=false){
+ if(practice)return
  // Controls are read here because manual trim unticks the checkbox without a change event.
  // A value left as loaded keeps what was stored: a link's weather or an inland
  // speed limit must not replace the player's own choice, nor a default be pinned.
@@ -544,7 +575,7 @@ if(['hub','public'].includes(params.get('traffic'))){
 fitLamps(boat,11.6*vessel.size,15.6*vessel.size)
 restart()
 setQuality(chosenQuality())
-if(!showcase)resume(loadSail(lakeId,vesselId))
+if(!practice&&!showcase)resume(loadSail(lakeId,vesselId))
 if((shore||lift)&&params.get('view')==='shore')shoreView()
 if(skylineStart)skylineView()
 function skylineView(){
@@ -556,7 +587,15 @@ function skylineView(){
 $('skylineView').hidden=$('skylineSight').hidden=!city
 $('skylineView').onclick=$('skylineSight').onclick=skylineView
 const input=k=>keys[k]?1:0
+function dockReport(){
+ const p=docking(x,z,a,speed)
+ return Math.round(p.angle)+'° off · '+p.knots.toFixed(1)+' kn'
+}
 function berth(){
+ if(practice){
+  const p=docking(x,z,a,speed)
+  return {title:'Tie up',dock:true,ok:!dockResult&&p.ready,hint:dockResult||dockReport()}
+ }
  const pier=dockNear(piers,x,z,a,small)
  const slow=abs(speed)<=1
  if(mooring)return {title:mooring.dock?'Cast off':'Weigh anchor',hint:mooring.dock?'Secured alongside':(notice==='Anchor dragging'?'Dragging · ':'')+mooring.rode+' m of rode',ok:true}
@@ -582,6 +621,7 @@ function secure(){
  const b=berth()
  // The lines are cast off from on board.
  if(!b.ok||walker)return
+ if(practice)dockResult='Secured · '+docking(x,z,a,speed).score+'/100 · '+dockReport()
  if(mooring)mooring=null
  else{
   mooring=b.dock?{dock:true}:dropAnchor(x,z,depth,small)
@@ -623,6 +663,9 @@ function simulate(dt,settings){
  if(controls.auto&&!s.auto)settings.auto=false
  if(mooring){applyMooring(dt*s.rate);voyageLog.jump()}
  else{
+  if(practice&&!dockResult&&/^(Dock|Aground)/.test(s.notice)){
+   dockResult='Contact · 0/100 · '+dockReport()
+  }
   if(s.notice.startsWith('Dock')&&approachSpeed>1)hardContact=t+4
   x=s.x;z=s.z;a=s.a;speed=s.speed;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice
   if(!alarmFeet&&notice.startsWith('Shoal water'))notice=''
@@ -1042,7 +1085,8 @@ function updateUI(){
  $('quickAshore').hidden=!(ashoreOn&&(walker||port&&mooring?.dock&&landing(port,x,z)))
  $('quickAshore').textContent=walker?'Back aboard':'Go ashore'
  $('quickSecure').textContent=b.title
- $('motor').disabled=!!mooring
+ $('motor').disabled=!!mooring||!!practice
+ if(practice)$('dockText').textContent=dockResult||'City Dock · '+Math.round(docking(x,z,a,speed).distance)+' m · '+dockReport()
  $('speed').textContent=unit.speed(abs(speed))
  $('speedLabel').textContent=speed<=-.05?'Astern':'Speed'
  $('wind').textContent=unit.speed(wind)
@@ -1256,7 +1300,7 @@ if(vessel.cat){
 // Guided first sail.
 lessonSeen=!!stored.lesson
 // Offered once, on a first visit, and never over a showcase link.
-$('lessonOffer').hidden=lessonSeen||showcase
+$('lessonOffer').hidden=lessonSeen||showcase||!!practice
 document.body.classList.toggle('offering',!$('lessonOffer').hidden)
 const sailingState=()=>({heading:a,wind:relative,speed:abs(speed),power:power[0],sail:raised[0],motor,moored:!!mooring,breeze:wind})
 function startLesson(){
@@ -1331,7 +1375,7 @@ if(inland)for(const o of Array.from($('rate').options))if(+o.value>5)o.remove()
 $('map').onclick=()=>show('atlas')
 $('close').onclick=$('resume').onclick=()=>panel.close()
 panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
-for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{if(!logSail())return;clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
+for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{if(practice){location.reload();return}if(!logSail())return;clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
 for(let el of document.querySelectorAll('#strength,#direction')){
  el.oninput=e=>{
   if(e){windEdited=true;if(el.id==='strength')winds[lakeId]=+el.value}
