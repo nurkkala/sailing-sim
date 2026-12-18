@@ -4,7 +4,7 @@
 
 [**Launch the sailing simulator**](https://nurkkala.github.io/sailing-sim/)
 
-Choose any boat on any of three lakes. Tap the lake name or settings gear, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
+Choose any boat on any of three lakes. Tap the lake name or choose **Settings → Boat**, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
 
 | Quick start | Rig and controls |
 | --- | --- |
@@ -28,7 +28,9 @@ The wind instrument and orange arrow show true wind. Trim hints, automatic trim 
 
 The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All four boats use approximate performance curves for simulation.
 
-On **Joy** and the **training sloop**, hold the Main label or open Settings to choose a reef. **Z** takes in one reef and **Shift+Z** shakes one out. Tap the label to douse or raise the sail without losing your selection. Joy carries 75%, 50% or 30% of full mainsail area at reefs 1–3. The sloop has the first two. Settings can suggest reefing after sustained heel above 20°.
+The settings gear reopens your last tab during a session. **Boat** has the launch controls and sailing guide. **Sail** holds trim, reefing, passage speed and the shallow alarm. **Weather** includes wind and the local clock. **Display** holds graphics, night lighting and accessibility options. **Units** controls instrument measurements.
+
+On **Joy** and the **training sloop**, hold the Main label or open **Settings → Sail** to choose a reef. **Z** takes in one reef and **Shift+Z** shakes one out. Tap the label to douse or raise the sail without losing your selection. Joy carries 75%, 50% or 30% of full mainsail area at reefs 1–3. The sloop has the first two. Settings can suggest reefing after sustained heel above 20°.
 
 Hold **Jib** on Joy to choose how much sail to expose in 25% steps, including fully furled. The staysail works independently. Sail area and balance are estimates that affect drive, heel, helm and target speed. The trim bar measures how well the remaining sail draws. Saved sails remember the selections.
 
@@ -82,7 +84,7 @@ Pause, then **Captain's log**. The top box shows the sail in progress: time unde
 
 ## Units
 
-Settings has a **Units** section: depth in feet or metres, speed and distance in knots and nautical miles, km/h and kilometres, or mph and miles, temperature in Fahrenheit or Celsius, and pressure in inches of mercury or hectopascals. The choice applies to the instruments, chart soundings, the shallow alarm and its depth list, waypoint and close-approach readouts and the guide, and is remembered. Radar range rings, the chart scale bar, anchor rode and the wind setting stay in nautical miles, metres and knots.
+The **Units** tab in Settings lets you choose depth in feet or metres, speed and distance in knots and nautical miles, km/h and kilometres, or mph and miles, temperature in Fahrenheit or Celsius, and pressure in inches of mercury or hectopascals. The choice applies to the instruments, chart soundings, the shallow alarm and its depth list, waypoint and close-approach readouts and the guide, and is remembered. Radar range rings, the chart scale bar, anchor rode and the wind setting stay in nautical miles, metres and knots.
 
 ## Close approaches
 
@@ -94,15 +96,15 @@ From dusk to dawn, and in visibility under a mile, every vessel shows the lights
 
 ## Raindrops
 
-Off by default. Turn on **Raindrops on the lens** in Settings and, in rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Reduce wake and spray** halves them. The **Reduce motion** setting keeps them few and still.
+Off by default. Turn on **Raindrops on the lens** in **Settings → Display** and, in rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Reduce wake and spray** halves them. The **Reduce motion** setting keeps them few and still.
 
 ## Graphics quality
 
-**Graphics** in Settings chooses High, Balanced or Low. High draws up to two device pixels per point. Balanced is the look the simulator has always had. Low draws one pixel per point, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
+**Graphics** in **Settings → Display** chooses High, Balanced or Low. High draws up to two device pixels per point. Balanced is the look the simulator has always had. Low draws one pixel per point, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
 
 ## Access
 
-**Text size** in Settings enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard track and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
+**Text size** in **Settings → Display** enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard track and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
 
 ## Night instruments
 

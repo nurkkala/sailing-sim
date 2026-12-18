@@ -1348,6 +1348,28 @@ function show(id){
 panel.onclose=()=>{pick(-1);if(offered)offerRoute(null);resetPlotInput();volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
+const settingsTabs=[...$('prefs').querySelectorAll('[role=tab]')]
+function selectSettingsTab(tab){
+ for(const item of settingsTabs){
+  const selected=item===tab
+  item.setAttribute('aria-selected',selected)
+  item.tabIndex=selected?0:-1
+  $(item.getAttribute('aria-controls')).hidden=!selected
+ }
+}
+for(const [i,tab] of settingsTabs.entries()){
+ tab.onclick=()=>selectSettingsTab(tab)
+ tab.onkeydown=e=>{
+  const count=settingsTabs.length
+  const index={ArrowLeft:(i+count-1)%count,ArrowRight:(i+1)%count,Home:0,End:count-1}[e.key]
+  if(index===undefined)return
+  e.preventDefault()
+  e.stopPropagation()
+  selectSettingsTab(settingsTabs[index])
+  settingsTabs[index].focus()
+ }
+}
+selectSettingsTab($('tabBoat'))
 $('settings').onclick=()=>show('prefs')
 $('howTo').onclick=()=>{panel.close();show('guide')}
 $('guideDone').onclick=()=>panel.close()
@@ -1512,7 +1534,7 @@ $('openLog').onclick=()=>{panel.close();show('journal');journal()}
 $('journalClose').onclick=()=>{if(logSail()){saveLog(true);journal()}}
 $('journalDone').onclick=()=>panel.close()
 const brand=document.querySelector('header')
-brand.onclick=$('settings').onclick
+brand.onclick=()=>{selectSettingsTab($('tabBoat'));show('prefs');$('prefsBoat').scrollTop=0}
 brand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();brand.click()}}
 if(inland)for(const o of Array.from($('rate').options))if(+o.value>5)o.remove()
 $('map').onclick=()=>show('atlas')

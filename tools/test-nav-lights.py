@@ -18,7 +18,7 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e:errors.append(str(e)))
  click=lambda id:page.evaluate("id=>document.getElementById(id).click()",id)
  def clock(when):
-  click('settings');page.locator('#dateTime').fill(when);page.locator('#dateTime').dispatch_event('change');click('close')
+  click('settings');page.locator('#tabWeather').click();page.locator('#dateTime').fill(when);page.locator('#dateTime').dispatch_event('change');click('close')
  page.goto(dev+'?lake=apostles&boat=cutter&weather=clear')
  page.wait_for_function(ready)
  # By day no lights and dark ports.
@@ -76,7 +76,7 @@ with sync_playwright() as p:
  small.goto(dev+'?lake=dowling&boat=sunfish&weather=clear&warp=6')
  small.wait_for_function(ready)
  small.keyboard.press('1')
- small.evaluate("document.getElementById('settings').click()");small.locator('#dateTime').fill('2026-07-18T23:30');small.locator('#dateTime').dispatch_event('change');small.evaluate("document.getElementById('close').click()")
+ small.evaluate("document.getElementById('settings').click()");small.locator('#tabWeather').click();small.locator('#dateTime').fill('2026-07-18T23:30');small.locator('#dateTime').dispatch_event('change');small.evaluate("document.getElementById('close').click()")
  small.wait_for_function("+document.querySelector('#speed').textContent<1",timeout=180000)
  small.keyboard.press('k')
  small.wait_for_function("document.querySelector('#status').textContent.startsWith('At anchor')")

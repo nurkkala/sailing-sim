@@ -15,7 +15,7 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e:errors.append(str(e)))
  click=lambda id:page.evaluate("id=>document.getElementById(id).click()",id)
  def weather(kind):
-  click('settings');page.select_option('#wxSetting',kind);click('close')
+  click('settings');page.locator('#tabWeather').click();page.select_option('#wxSetting',kind);click('close')
  page.goto(url+'?lake=dowling&boat=sunfish&weather=clear')
  page.wait_for_function(ready)
  page.keyboard.press('1')
@@ -31,7 +31,7 @@ with sync_playwright() as p:
  weather('rain');page.wait_for_timeout(5000)
  assert page.evaluate(wet)==0
  # Switched on, drops gather, and the choice is remembered.
- click('settings');page.locator('#lensDrops').check();click('close')
+ click('settings');page.locator('#tabDisplay').click();page.locator('#lensDrops').check();click('close')
  page.wait_for_function(wet+'>300',timeout=120000)
  page.reload();page.wait_for_function(ready)
  assert page.locator('#lensDrops').is_checked()
@@ -41,7 +41,7 @@ with sync_playwright() as p:
  if os.environ.get('SHOTS'):
   page.wait_for_timeout(4000);page.screenshot(path=os.environ['SHOTS']+'/raindrops.png')
  # Switched off, they dry away and stay away though it is still raining.
- click('settings');page.locator('#lensDrops').uncheck();click('close')
+ click('settings');page.locator('#tabDisplay').click();page.locator('#lensDrops').uncheck();click('close')
  page.wait_for_function(wet+'===0',timeout=60000)
  page.wait_for_timeout(2500)
  assert page.evaluate(wet)==0
@@ -51,7 +51,7 @@ with sync_playwright() as p:
  weather('rain');page.wait_for_timeout(3000)
  assert page.evaluate(wet)==0
  # Back on, they return. Fair weather clears them.
- click('settings');page.locator('#lensDrops').check();click('close')
+ click('settings');page.locator('#tabDisplay').click();page.locator('#lensDrops').check();click('close')
  page.wait_for_function(wet+'>300',timeout=120000)
  weather('clear')
  page.wait_for_function(wet+'===0',timeout=120000)

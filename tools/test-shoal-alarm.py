@@ -25,6 +25,7 @@ with sync_playwright() as p:
  status=lambda:page.locator('#status').inner_text()
  def alarm(feet):
   page.locator('#settings').click()
+  page.locator('#tabSail').click()
   page.select_option('#alarmDepth',feet)
   note=page.locator('#alarmNote').inner_text()
   page.keyboard.press('Escape')

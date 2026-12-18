@@ -131,7 +131,7 @@ header .down{font:500 .66em sans-serif;vertical-align:middle;color:#c3f4ff}
 header small{letter-spacing:1.7px}
 .launch{padding:12px 15px 15px;background:#19384d;border:1px solid #93d6ee42;border-radius:14px}
 .launch label{margin:0 0 12px;font-size:12px;color:#add8e7}
-#prefs .launch select{padding:8px;color:white;background:#0d2639;font-size:14px}
+#prefs .launch select{padding:8px;color:white;background-color:#0d2639;font-size:14px}
 .launch p{margin:6px 0;font-size:12px}
 #launch{background:#a4eff4;color:#052131;font-weight:650;margin-top:10px}
 @media(max-width:740px){header small{font-size:8px;letter-spacing:1px}header{font-size:18px}.launch{padding:10px}#prefs .launch select{font-size:13px}}
@@ -333,3 +333,43 @@ dialog{zoom:var(--text,1);width:min(430px,calc(95vw/var(--text,1)));max-height:c
 #planChoices button[aria-pressed=true]{border-color:#80e5ce;color:#b6ffea;background:#145251}
 #planChoices button[aria-pressed=true]::after{content:"✓";float:right}
 #planHint{font-size:14px;line-height:1.45}
+
+/* Scroll only the active settings page so the tabs stay under the thumb. */
+#panel:has(#prefs:not([hidden])){padding:0;overflow:hidden;width:min(460px,calc(95vw/var(--text,1)))}
+#prefs{display:flex;flex-direction:column;height:min(630px,calc(91dvh/var(--text,1)));container-type:inline-size}
+#prefs h2{margin:19px 24px 16px;font-size:29px}
+#prefs [role=tablist]{display:flex;flex:none;padding:0 10px;border-bottom:1px solid #91e1eb42}
+#prefs [role=tab]{flex:1 0 auto;width:auto;padding:0 4px;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:#b3c9d7;font:550 13px 'Inter Variable';backdrop-filter:none}
+#prefs [role=tab]:hover{background:#ffffff0a}
+#prefs [role=tab][aria-selected=true]{color:#99eff5;border-color:currentColor;background:#80e5ed10;border-radius:8px 8px 0 0}
+#prefs [role=tabpanel]{overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 26px;touch-action:pan-y}
+#prefs [role=tabpanel]>label:first-child{margin-top:0}
+#prefs .auto{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+#prefs .auto input{width:18px;height:18px;flex:none}
+#prefs select,#prefs input{max-width:100%;min-width:0}
+#prefs #launch{background:#97e2eb;color:#082438;font-weight:600}
+@container (max-width:355px){
+ #prefs [role=tablist]{padding:0 4px}
+ #prefs [role=tab]{font-size:clamp(10px,3.7cqw,12px);padding:0 2px}
+ #prefs [role=tabpanel]{padding:16px}
+}
+@media(max-height:540px){
+ #prefs h2{font-size:23px;margin:12px 16px 6px}
+ #panel:has(#prefs:not([hidden])) #close{top:6px;right:12px}
+}
+#prefs{color-scheme:dark}
+#prefs select{
+ appearance:none;-webkit-appearance:none;color:#fff;background-color:#17384d;
+ background-image:linear-gradient(45deg,transparent 50%,#a4dce5 50%),linear-gradient(135deg,#a4dce5 50%,transparent 50%);
+ background-position:calc(100% - 17px) center,calc(100% - 12px) center;
+ background-repeat:no-repeat;background-size:5px 5px;padding-right:32px;min-height:40px;text-overflow:ellipsis
+}
+#prefs .launch select{background-color:#0d2639;padding-right:32px}
+#prefs [role=tabpanel]{min-width:0;overflow-wrap:anywhere}
+#prefs [role=tab]{min-width:0}
+/* WebKit can include the full option text in the label's scroll width. */
+#prefs label:has(select){overflow:clip;padding-inline:3px;margin-inline:-3px}
+#prefs select:focus-visible{outline:2px solid #94eff3;outline-offset:-2px}
+@container (max-width:265px){
+ #prefs #dateTime{font-size:12px;padding-inline:2px}
+}

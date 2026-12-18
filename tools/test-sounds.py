@@ -40,6 +40,7 @@ with sync_playwright() as p:
   return page
  def force(page,n):
   page.locator('#settings').click()
+  page.locator('#tabWeather').click()
   page.select_option('#beaufort',n)
   page.keyboard.press('Escape')
  # Halyards: a Sunfish with her sail down in a fresh breeze.

@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sailing"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0a2740">
-  <script type="module" crossorigin src="./assets/index-BhvhqzIY.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CQF5lDg0.css">
+  <script type="module" crossorigin src="./assets/index-Dm0Nt6wi.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Bl-25rlB.css">
 </head>
 <body>
 <div id="loading">Preparing your sail…</div><canvas id="scene" role="img" aria-label="View of the boat and the lake. Drag to look around."></canvas><canvas id="lens" aria-hidden="true"></canvas>
@@ -79,46 +79,63 @@
  <div id="planChoices"></div>
  <p id="planHint"></p>
 </div>
-<div id="prefs"><small>Sailing Sim</small><h2>Lake &amp; boat</h2>
+<div id="prefs">
+<h2>Settings</h2>
+<div role="tablist" aria-label="Settings">
+<button role="tab" id="tabBoat" aria-controls="prefsBoat">Boat</button>
+<button role="tab" id="tabSail" aria-controls="prefsSail">Sail</button>
+<button role="tab" id="tabWeather" aria-controls="prefsWeather">Weather</button>
+<button role="tab" id="tabDisplay" aria-controls="prefsDisplay">Display</button>
+<button role="tab" id="tabUnits" aria-controls="prefsUnits">Units</button>
+</div>
+<div role="tabpanel" id="prefsBoat" aria-labelledby="tabBoat" hidden>
 <div class="launch">
 <label>Location<select id="water"></select></label>
 <label>Boat<select id="vessel"></select></label>
 <p id="boatInfo"></p>
 <button id="launch" class="action">Start new sail</button>
 </div>
-<h3>Weather &amp; sailing</h3>
+<button id="howTo" class="action">How to sail</button>
+<button class="action reset">Restart sail</button>
+</div>
+<div role="tabpanel" id="prefsSail" aria-labelledby="tabSail" hidden>
+<label id="reefControl" hidden>Mainsail<select id="reef"></select></label>
+<label id="jibControl" hidden>Jib exposed<select id="jibArea"></select></label>
+<label class="auto" id="heelControl" hidden>Suggest reefing above 20° of heel<input type="checkbox" id="heelAlert"></label>
+<label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
+<label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+<label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
+<p id="alarmNote"></p>
+</div>
+<div role="tabpanel" id="prefsWeather" aria-labelledby="tabWeather" hidden>
 <label>Weather<select id="wxSetting"></select></label>
 <p id="wxNote">Radar shows simulated rain. Choose Current weather for Open-Meteo model estimates and IEM radar.</p>
 <label>Wind force<select id="beaufort" aria-label="Beaufort wind force"></select></label>
 <label>Base wind <output></output><input type="range" min="0" max="40" id="strength" value="13"></label>
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
-<label id="reefControl" hidden>Mainsail<select id="reef"></select></label>
-<label id="jibControl" hidden>Jib exposed<select id="jibArea"></select></label>
-<label class="auto" id="heelControl" hidden>Suggest reefing above 20° of heel<input type="checkbox" id="heelAlert"></label>
-<label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
-<label>Graphics<select id="graphics" aria-describedby="frameNote"><option value="auto">Automatic</option><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Low</option></select></label>
-<p id="frameNote"></p>
-<label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
-<label class="auto">Raindrops on the lens<input type="checkbox" id="lensDrops"></label>
-<label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
-<p id="alarmNote"></p>
-<label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
-<label id="glowRow">Night brightness <output></output><input type="range" min="25" max="100" step="5" id="glow" value="65"></label>
-<label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
-<label class="auto">Patterns as well as colour<input type="checkbox" id="cues"></label>
-<label>Text size<select id="textSize"><option value="1">Standard</option><option value="1.15">Large</option><option value="1.3">Largest</option></select></label>
-<h3>Units</h3>
-<label>Depth<select id="unitDepth"></select></label>
-<label>Speed and distance<select id="unitDistance"></select></label>
-<label>Temperature<select id="unitTemperature"></select></label>
-<label>Pressure<select id="unitPressure"></select></label>
 <h3>Sun &amp; moon</h3>
 <label>Clock<select id="clockMode"><option value="sim">Simulated</option><option value="now">Real time</option></select></label>
 <label>Lake local time<input type="datetime-local" id="dateTime" value="2026-07-18T15:00"></label>
 <p id="ephemeris"></p>
 <p>Use binoculars (B) to sight a bearing. Tap the sun or moon readout to look in its direction. Mark saves a line on the chart.</p>
-<button id="howTo" class="action">How to sail</button>
-<button class="action reset">Restart sail</button></div>
+</div>
+<div role="tabpanel" id="prefsDisplay" aria-labelledby="tabDisplay" hidden>
+<label>Graphics<select id="graphics" aria-describedby="frameNote"><option value="auto">Automatic</option><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Low</option></select></label>
+<p id="frameNote"></p>
+<label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
+<label class="auto">Raindrops on the lens<input type="checkbox" id="lensDrops"></label>
+<label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
+<label id="glowRow">Night brightness <output></output><input type="range" min="25" max="100" step="5" id="glow" value="65"></label>
+<label class="auto">Patterns as well as colour<input type="checkbox" id="cues"></label>
+<label>Text size<select id="textSize"><option value="1">Standard</option><option value="1.15">Large</option><option value="1.3">Largest</option></select></label>
+</div>
+<div role="tabpanel" id="prefsUnits" aria-labelledby="tabUnits" hidden>
+<label>Depth<select id="unitDepth"></select></label>
+<label>Speed and distance<select id="unitDistance"></select></label>
+<label>Temperature<select id="unitTemperature"></select></label>
+<label>Pressure<select id="unitPressure"></select></label>
+</div>
+</div>
 <div id="guide"><small id="boatName">Joy · Island Packet 38</small><h2>How to sail</h2>
 <button id="lessonGuide" class="action">Start the guided first sail</button>
 <h3>Steer</h3>

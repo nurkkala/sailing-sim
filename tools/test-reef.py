@@ -36,6 +36,7 @@ with sync_playwright() as pw:
             page.wait_for_function("document.querySelector('#dial').getAttribute('aria-valuenow')==='0'")
             print('Proportional helm and return to center passed')
         tap('settings')
+        page.locator('#tabSail').click()
         reef=page.locator('#reef')
         jib=page.locator('#jibArea')
         assert jib.is_visible()==(boat=='cutter')
