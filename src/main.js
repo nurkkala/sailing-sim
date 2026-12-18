@@ -1,3 +1,5 @@
+import {motionLook} from './ui/device.js'
+import {feedback} from './sim/device.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -61,6 +63,7 @@ const plan=sailPlan(vesselId,vessel.name,raised,()=>show('sailPlan'),()=>panel.c
 })
 const mixer=audioMixer({vessel,small,lakeId,lights})
 const shoal=depthAlarm()
+let feel
 // Totals for the sail in progress and the kept entries for finished ones.
 let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
@@ -319,6 +322,7 @@ function logSail(){
  return true
 }
 function restart(){
+ feel=feedback()
  hail='';hailUntil=0
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
@@ -400,6 +404,10 @@ function frameNote(){
  $('frameNote').textContent=(auto?'Now '+levels[qualityName].label+(neededLow?', lowered to keep sailing smooth':'')+'. ':'')+(frameMs?'About '+Math.round(frameMs)+' ms a frame, '+Math.round(1000/frameMs)+' a second.':'')
 }
 $('graphics').onchange=()=>{if($('graphics').value!=='auto')neededLow=false;setQuality(chosenQuality());frameNote();saveLog()}
+const vibration=$('haptics')
+vibration.parentElement.hidden=typeof navigator.vibrate!=='function'
+vibration.checked=!!stored.haptics
+vibration.onchange=()=>{feel=feedback();saveLog()}
 // Dashes and stripes that mark port from starboard and low power without relying on colour. Off unless asked for.
 if(stored.cues)$('cues').checked=true
 const cues=()=>document.body.classList.toggle('cues',$('cues').checked)
@@ -476,6 +484,7 @@ function saveLog(force=false){
  if(Object.keys(alarms).length)settings.alarm=alarms
  if(lessonSeen)settings.lesson=true
  if($('cues').checked)settings.cues=true
+ if(vibration.checked)settings.haptics=true
  if(neededLow)settings.slow=true
  if(Object.keys(winds).length)settings.wind=winds
  if($('heelAlert').checked)settings.heelAlert=true
@@ -601,8 +610,16 @@ function applyMooring(dt){
  if(!blocked){x=p.x;z=p.z;a=p.a;depth=d;mooring=p.anchor}
  notice=blocked?'Swing obstructed · Weigh anchor':p.dragging?'Anchor dragging':'At anchor · '+mooring.rode+' m rode'
 }
+function signal(drive,haptics){
+ const event=feel(a,relative,!mooring&&!motor&&raised[0]&&wind>0,speed,drive,notice.startsWith('Aground'))
+ if(event==='tack')say('Tack complete')
+ if(event&&haptics){
+  try{navigator.vibrate(event==='tack'?45:150)}catch{}
+ }
+}
 function frameSettings(){
- return {auto:$('auto').checked,rate:+$('rate').value,live:$('scenario').value==='live',direction:+$('direction').value,strength:+$('strength').value,heelAlert:$('heelAlert').checked}
+ return {auto:$('auto').checked,rate:+$('rate').value,live:$('scenario').value==='live',direction:+$('direction').value,strength:+$('strength').value,heelAlert:$('heelAlert').checked,
+  haptics:vibration.checked&&!vibration.parentElement.hidden&&!document.hidden}
 }
 function simulate(dt,settings){
  // Walk in bounded steps even on slow displays. Passage speed only affects the boat.
@@ -630,6 +647,7 @@ function simulate(dt,settings){
   voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
  }
  reef=s.reef;jibArea=s.jibArea;heel=s.heel;relative=s.relative
+ signal(s.power[0],settings.haptics)
  if(!plan.max||!settings.heelAlert||mooring||motor||!raised[0]||plan.level>=plan.max||abs(heel)<17)heelTime=0
  else if(abs(heel)>20)heelTime+=dt
  else if(heelTime<3)heelTime=0
@@ -822,6 +840,7 @@ $('moveTarget').onchange=()=>{
 }
 $('jump').onclick=()=>{
  if(!movePoint)return
+ feel=feedback()
  mooring=null;resetWake=resetSea=true;hardContact=0
  x=movePoint[0];z=movePoint[1];lift?.step(x,z,0,true)
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
@@ -1340,6 +1359,20 @@ for(let el of document.querySelectorAll('#strength,#direction')){
  }
  el.oninput()
 }
+// Only change the same view angles used by a drag. A marked bearing
+// therefore follows the binoculars, and the helm never sees sensor input.
+const recenter=motionLook(()=>!panel.open&&!document.hidden&&(sight?'sight':view===1&&!walker?'cockpit':null),({pan,tilt})=>{
+ if(sight){
+  sightYaw=degrees(sightYaw+pan)
+  sightAlt=clamp(sightAlt+tilt,-65,89)
+ }else{
+  yaw-=pan*rad
+  elev=clamp(elev+tilt*rad,-.89,1.48)
+ }
+},()=>{
+ if(sight){sightYaw=walker?walker.a:a;sightAlt=0}
+ else{yaw=0;elev=small?-.29:-.19}
+})
 const {resetInput,updateSteering,dragging}=bindHelm({
  get view(){return view},set view(v){view=v},
  get zoom(){return zoom},set zoom(v){zoom=v},
@@ -1354,4 +1387,4 @@ const {resetInput,updateSteering,dragging}=bindHelm({
  get order(){return order},
  get helm(){return helm},set helm(v){helm=v},
  get walker(){return walker}
-},{keys,panel,sailKeys,sailsCount,trims,maxTrim,vessel,small,raised,cam,wheel,show,binoculars,toggleRadar,changeCamera,secure,plan,moveCrew,setMotor,setSail,feet,setAshore})
+},{keys,panel,sailKeys,sailsCount,trims,maxTrim,vessel,small,raised,cam,wheel,show,binoculars,toggleRadar,changeCamera,recenter,secure,plan,moveCrew,setMotor,setSail,feet,setAshore})

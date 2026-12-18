@@ -3,7 +3,7 @@ import {degrees} from '../world/sky.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,PI}=Math
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
-export function bindHelm(state,{keys,panel,sailKeys,sailsCount,trims,maxTrim,vessel,small,raised,cam,wheel,show,binoculars,toggleRadar,changeCamera,secure,plan,moveCrew,setMotor,setSail,feet,setAshore}){
+export function bindHelm(state,{keys,panel,sailKeys,sailsCount,trims,maxTrim,vessel,small,raised,cam,wheel,show,binoculars,toggleRadar,changeCamera,recenter,secure,plan,moveCrew,setMotor,setSail,feet,setAshore}){
 function press(k,down){
  if(k.length!==1||!'adwsrftg'.includes(k))return
  if(down&&((sailsCount<3&&'tg'.includes(k))||(sailsCount<2&&'rf'.includes(k))))return
@@ -183,6 +183,6 @@ for(const el of [canvas,$('dial')]){
  }
 }
 canvas.onwheel=e=>{if(state.view===3)state.zoom=shoreZoom(state.zoom+e.deltaY*.32);else if(state.view!==1)state.zoom=clamp(state.zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
-canvas.ondblclick=()=>{if(state.sight||state.walker)return;state.view=3;changeCamera()}
+canvas.ondblclick=()=>{if(recenter()||state.sight||state.walker)return;state.view=3;changeCamera()}
  return {resetInput,updateSteering,dragging:()=>!!drag}
 }

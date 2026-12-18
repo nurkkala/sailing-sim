@@ -102,6 +102,12 @@ Off by default. Turn on **Raindrops on the lens** in **Settings → Display** an
 
 **Graphics** in **Settings → Display** chooses High, Balanced or Low. High draws up to two device pixels per point. Balanced is the look the simulator has always had. Low draws one pixel per point, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
 
+## Motion and vibration
+
+In **Settings → Display**, turn on **Look around with motion** and allow access if prompted. Hold the phone upright and turn or tilt it in cockpit view or binoculars. Double-tap the scene to face forward again. The helm stays independent. Dragging works with or without motion. Motion access is requested only when you switch it on for the current session.
+
+On browsers with vibration support, **Vibrate on tacks and grounding** gives one short pulse when the sail fills after a tack and a longer pulse on running aground. It starts off and remembers your choice. The visual cues work either way.
+
 ## Access
 
 **Text size** in **Settings → Display** enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard track and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
