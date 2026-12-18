@@ -39,6 +39,12 @@ function plotOverlays(g,X,Z,sc,cx,cz,big,state){
   g.fillStyle='#ffd37b';g.beginPath();g.arc(u,v,big?9:4,0,2*PI);g.fill();g.restore()
  }
  if(track.length>1)path(g,track.map(screen),'#83eeed',big?4:3)
+ if(state.buoy){
+  const b=state.buoy
+  if(b.track.length>1)path(g,b.track.map(screen),'#ffb05a',big?6:4)
+  g.beginPath();g.arc(X(b.x),Z(b.z),big?15:10,0,2*PI)
+  g.fillStyle='#ff6824';g.fill();g.strokeStyle='white';g.lineWidth=3;g.stroke()
+ }
  if(fix){
   g.setLineDash([8,5])
   path(g,[screen([fix.x,fix.z]),screen([fix.x+90000*sin(fix.az*rad),fix.z-90000*cos(fix.az*rad)])],'#fbea8b',3)

@@ -1,3 +1,4 @@
+import {drop,recover} from './sim/recovery.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -168,6 +169,39 @@ const conditions=lakeConditions(windField(segments,shore?.trees,shore?.terrain.v
 let resetWake=true,resetSea=true,mooring=null,hardContact=0
 $('reduced').checked=matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
+let buoy=null
+const float=new T.Group()
+const orange=new T.MeshBasicMaterial({color:0xff5614})
+const ball=new T.Mesh(new T.SphereGeometry(.42,18,12),orange)
+const pole=new T.Mesh(new T.CylinderGeometry(.035,.035,1.6),new T.MeshBasicMaterial({color:0xffffff}))
+pole.position.y=.8
+const pennant=new T.Mesh(new T.BoxGeometry(.56,.32,.06),orange)
+pennant.position.set(.26,1.45,0)
+float.add(ball,pole,pennant)
+float.name='Recovery buoy'
+float.visible=false
+scene.add(float)
+function practiceBuoy(target){
+ buoy=target
+ float.visible=!!buoy&&!buoy.done
+ $('buoyReport').hidden=$('endBuoy').hidden=!buoy
+ $('dropBuoy').textContent=buoy?'Retry pickup · Drop another buoy':'Drop recovery buoy'
+}
+$('dropBuoy').onclick=()=>{
+ const target=drop(x,z,a)
+ if(!openWater(target.x,target.z)){
+  $('dropBuoy').textContent='Need 14 m of open water astern · Retry'
+  return
+ }
+ practiceBuoy(target)
+ lookToward(target.x,target.z,1)
+}
+$('endBuoy').onclick=()=>practiceBuoy(null)
+function pickupReport(){
+ const time=Math.floor(buoy.elapsed/60)+':'+String(Math.floor(buoy.elapsed%60)).padStart(2,'0')
+ const result=buoy.done?'Recovered':buoy.range<=5?'Slow down':'Buoy '+unit.distance(buoy.range)
+ return result+' · '+time+' · Closest '+buoy.closest.toFixed(1)+' m'
+}
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
 let zoomLevel=0,panX=0,panZ=0
 const maxZoom=lift?6:inland?4:8
@@ -319,6 +353,7 @@ function logSail(){
  return true
 }
 function restart(){
+ practiceBuoy(null)
  hail='';hailUntil=0
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
@@ -629,6 +664,7 @@ function simulate(dt,settings){
   if(t<hardContact)notice='Hard contact · Dock'
   voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
  }
+ if(buoy&&!buoy.done)recover(buoy,{x,z,speed,wind,direction:env.direction},dt*s.rate,openWater)
  reef=s.reef;jibArea=s.jibArea;heel=s.heel;relative=s.relative
  if(!plan.max||!settings.heelAlert||mooring||motor||!raised[0]||plan.level>=plan.max||abs(heel)<17)heelTime=0
  else if(abs(heel)>20)heelTime+=dt
@@ -637,6 +673,11 @@ function simulate(dt,settings){
  for(let i=0;i<3;i++){trims[i]=s.trims[i];angles[i]=s.angles[i];loose[i]=s.loose[i];power[i]=s.power[i];ideal[i]=s.ideal[i];hoist[i]=s.hoist[i]}
 }
 function draw(){
+ if(buoy){
+  float.visible=!buoy.done
+  float.position.set(buoy.x,.16+.12*sin(t*2.4),buoy.z)
+  float.rotation.z=.12*sin(t*1.7)
+ }
  updateSky()
  if(lift)moveSpan(lift.height,small)
  // Waves lengthen as the sea builds, and a hull much longer than they are barely answers them.
@@ -822,6 +863,7 @@ $('moveTarget').onchange=()=>{
 }
 $('jump').onclick=()=>{
  if(!movePoint)return
+ practiceBuoy(null)
  mooring=null;resetWake=resetSea=true;hardContact=0
  x=movePoint[0];z=movePoint[1];lift?.step(x,z,0,true)
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
@@ -1009,7 +1051,8 @@ const resetPlotInput=bindChartInput(plotter,{
  }
 })
 function chart(big=false){
- const transform=drawChart(big,{x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
+ if(big&&buoy)$('buoyReport').textContent=pickupReport()+' · Orange track'
+ const transform=drawChart(big,{buoy,x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
  if(big)chartTransform=transform
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
@@ -1081,7 +1124,7 @@ function updateWatch(){
  const shoaling=notice.startsWith('Shoal water')
  const advice=heelTime>=3?'High heel · Take reef '+(plan.level+1):''
  const text=collision?'Close approach · '+traffic.threat.text:
-  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||lift?.status(x,z)||notice
+  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||lift?.status(x,z)||(buoy?pickupReport():notice)
  const banner=$('chartAlert')
  const warning=urgent&&!shoaling||collision?text:advice
  const sounding=shallow?margin:watch==='unknown'?'No sounding':''
