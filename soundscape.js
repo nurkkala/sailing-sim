@@ -65,8 +65,14 @@ export function soundscape(ctx,buffer,lake,lights){
   ring.connect(tone).connect(master)
   source.start(now,Math.random()*(buffer.duration-.2),.08);ring.start(now);ring.stop(now+.2)
  }
+ // The chart can run with the depth alarm active and the other sounds paused.
+ const alarm=ctx.createGain()
+ alarm.gain.value=0;alarm.connect(ctx.destination)
  return {
-  enable(on){master.gain.setTargetAtTime(on?1:0,ctx.currentTime,.035)},
+  enable(on,warn=on){
+   master.gain.setTargetAtTime(on?1:0,ctx.currentTime,.035)
+   alarm.gain.setTargetAtTime(warn?1:0,ctx.currentTime,.01)
+  },
   thunder,slap,
   // A sheet running through its blocks: a rough hiss that follows how fast the line moves.
   sheet(level){rope.setTargetAtTime(.11*level,ctx.currentTime,.03)},
@@ -85,7 +91,7 @@ export function soundscape(ctx,buffer,lake,lights){
     const o=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+delay
     o.type='square';o.frequency.value=1320
     g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.035,at+.008);g.gain.setValueAtTime(.035,at+.09);g.gain.linearRampToValueAtTime(0,at+.11)
-    o.connect(g).connect(master);o.start(at);o.stop(at+.12)
+    o.connect(g).connect(alarm);o.start(at);o.stop(at+.12)
    }
   },
   // Cut thunder short, for a restart.

@@ -15,7 +15,7 @@
 <div id="loading">Preparing your sail…</div><canvas id="scene" role="img" aria-label="View of the boat and the lake. Drag to look around."></canvas><canvas id="lens" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <button id="nextMark" title="Look at next waypoint" hidden><b></b><i></i></button>
-<header role="button" tabindex="0" title="Choose a lake and boat" aria-label="Choose a lake and boat"><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div><span id="lakeTitle">Apostle Islands</span> <span class="down">⌄</span><small id="vesselTitle"></small></div></header>
+<header role="button" tabindex="0" title="Choose a lake and boat" aria-label="Choose a lake and boat"><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div><span id="lakeTitle">Apostle Islands</span> <span class="down">⌄</span><small id="vesselTitle">Joy</small></div></header>
 <div id="compass"><canvas id="tape" width="880" height="120" aria-hidden="true"></canvas><b id="course">000°</b></div>
 <nav>
 <button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="motor" title="Start the motor" aria-pressed="false"></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
@@ -107,7 +107,7 @@
 <p>Use binoculars (B) to sight a bearing. Tap the sun or moon readout to look in its direction. Mark saves a line on the chart.</p>
 <button id="howTo" class="action">How to sail</button>
 <button class="action reset">Restart sail</button></div>
-<div id="guide"><small id="boatName">Island Packet 38 · Cutter</small><h2>How to sail</h2>
+<div id="guide"><small id="boatName">Joy · Island Packet 38</small><h2>How to sail</h2>
 <button id="lessonGuide" class="action">Start the guided first sail</button>
 <h3>Steer</h3>
 <p id="steerHelp">Drag the helm dial or the wooden wheel in cockpit view. Release to center. Steering needs water flowing past the rudder and reverses when backing up.</p>
@@ -154,6 +154,7 @@
 <button id="journalDone" class="action">Back to sailing</button></div>
 <div id="atlas">
 <small id="position">LAKE SUPERIOR</small><h2>Chart plotter</h2>
+<div id="chartAlert" class="line plot-tools" hidden><strong id="chartWarning" role="alert"></strong><button id="chartSilence" hidden>Silence</button></div>
 <div id="moveControls" hidden>
  <div class="line"><strong>Move boat</strong><button id="cancelMove">Cancel</button></div>
  <div class="line"><select id="moveTarget" aria-label="Choose where to move"></select><button id="jump" disabled>Move here</button></div>
@@ -165,6 +166,7 @@
 </div>
 <div id="routeBook" hidden>
  <div class="line"><strong id="routeBookName">Saved routes</strong><span class="plot-tools"><button id="saveRoute">Save this route</button><button id="closeRoutes">Done</button></span></div>
+ <div id="routeNotice" role="alert"></div>
  <ol id="routeList"></ol>
 </div>
 <div id="routeOffer" hidden>

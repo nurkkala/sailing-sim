@@ -1,3 +1,4 @@
+import {obstructed} from './obstacles.js'
 // Boat physics with no DOM or globals, so it can be stepped and tested in Node.
 // state: {x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative,rate,auto}
 // power is each sail's share of full drive, 0 to 1. ideal is the trim that gives 1.
@@ -115,18 +116,8 @@ export function sail(state,controls,env,dt){
  const X=x+sin(h)*distance+cos(h)*drift,Z=z-cos(h)*distance+sin(h)*drift
  const next=gap(X,Z),current=gap(x,z)
  // Inland docks stand at the shore. A harbor's piers stand out in open water, so there they are always checked.
- if(env.docks&&(next<40||env.open)){
-  for(const [u,v,U,V] of env.docks){
-   const dx=U-u,dz=V-v
-   function separation(X,Z){
-    const f=clamp(((X-u)*dx+(Z-v)*dz)/(dx*dx+dz*dz),0,1)
-    return Math.hypot(X-u-dx*f,Z-v-dz*f)
-   }
-   const d=separation(X,Z)
-   if(d<(small?3:7)&&d<separation(x,z)){
-    s.speed=0;s.notice='Dock · Steer clear';return s
-   }
-  }
+ if((next<40||env.open)&&obstructed(env.docks,small?3:7,x,z,X,Z)){
+  s.speed=0;s.notice='Dock · Steer clear';return s
  }
  const below=env.sound(X,Z)
  if(next<40&&next<current)s.notice='Close to shore · Turn away'

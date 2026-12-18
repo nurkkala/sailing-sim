@@ -103,4 +103,26 @@ assert.ok(Math.abs(ss-161)<1.5&&sv>200&&!onLand(sx,sz),'start '+[ss,sv])
 assert.ok(Math.abs(Math.sin(sh*Math.PI/180)+B.along[0])<.02&&Math.abs(-Math.cos(sh*Math.PI/180)+B.along[1])<.02)
 // The shore's trees: untouched away from town, gone from the waterfront, thinned among the houses.
 assert.equal(B.wooded(0,0),1);assert.equal(B.wooded(-6950,30290),0);assert.equal(B.wooded(-7300,30300),1);assert.equal(B.wooded(...B.at(-20,0)),0);assert.ok(B.wooded(...B.at(-400,0))<.3)
+
+// A single accelerated step can traverse a whole berth. Test the actual Hobie
+// approach at 60×, plus a pier end, reverse, and sailing out of the margin.
+import {step} from '../sailing.js'
+import {obstructed} from '../obstacles.js'
+const hobie={drive:[.73,.27],draft:.6,limit:17,motor:5,small:true,maxTrim:[87,76,67],cat:{pace:.8,close:7,stiff:128,crew:1.38}}
+const env={boat:hobie,wind:20,direction:90,inland:false,feetWarning:5,gap:shore,sound:B.dredged,inBounds:()=>true,docks:B.hazards,open:true}
+const helm={rudder:0,manual:[0,0],auto:true,rate:60,raised:[true,true],crew:1}
+const boat={x:-6500,z:30050,a:0,speed:16.74,heel:17,turn:0,rudder:0,depth:3.6,trims:[30,20],angles:[0,0],loose:[0,0],power:[0,0],hoist:[1,1],notice:'',relative:0}
+const hit=step(boat,helm,env,.032)
+assert.equal(hit.speed,0)
+assert.equal(hit.z,boat.z)
+assert.match(hit.notice,/Dock/)
+assert.ok(obstructed(B.hazards,5,...B.ferry.at))
+assert.ok(obstructed(B.hazards,5,-6500,30030))
+assert.ok(!obstructed(B.hazards,12,sx,sz))
+const line=[[0,0,0,50]]
+assert.ok(obstructed(line,3,10,25,-10,25))
+assert.ok(obstructed(line,3,-10,-2,10,-2))
+assert.ok(!obstructed(line,3,-10,-4,10,-4))
+assert.ok(!obstructed(line,3,2,25,5,25))
+assert.ok(obstructed(line,3,2,25,-6,25))
 console.log('Bayfield passed:',buildings.length,'buildings,',B.boats.length,'boats in slips,',B.docks.length,'berths')

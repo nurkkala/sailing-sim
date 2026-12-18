@@ -102,5 +102,15 @@ with sync_playwright() as p:
  log()
  assert el('journalList').locator('li').count()==0
  assert not errors,errors
+ # Settings must archive a qualifying trip before clearing its slot.
+ click('journalDone')
+ page.evaluate("k=>sessionStorage.removeItem('again')",key)
+ page.reload();page.wait_for_function(ready)
+ click('settings')
+ with page.expect_navigation():click('launch')
+ page.wait_for_function(ready)
+ saved=page.evaluate("JSON.parse(localStorage.getItem('sailing-sim:v1:log'))")
+ assert len(saved)==1 and saved[0]['metres']>=160 and saved[0]['boat']=='Sunfish',saved
+ assert not errors,errors
  print('Logbook passed')
  b.close()

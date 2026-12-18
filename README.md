@@ -8,7 +8,7 @@ Choose any boat on any of three lakes. Tap the lake name or settings gear, selec
 
 | Quick start | Rig and controls |
 | --- | --- |
-| [Apostle Islands, Lake Superior](https://nurkkala.github.io/sailing-sim/) | Island Packet 38 cutter with a wheel, main, jib and staysail |
+| [Apostle Islands, Lake Superior](https://nurkkala.github.io/sailing-sim/) | **Joy**, an Island Packet 38 cutter with a wheel, main, jib and staysail |
 | [Lake Harriet, Minneapolis](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop) | 12-foot training sloop with a tiller, main and jib |
 | [Dowling Lake, Douglas County, Wisconsin](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sunfish) | Sunfish with a tiller and a single lateen sail |
 | [Bayfield harbor, Apostle Islands](https://nurkkala.github.io/sailing-sim/) | Choose **Bayfield • off the City Dock** in the chart plotter's start list. The town climbs the hill behind the City Dock, the marina and the Madeline Island ferry. Hold your heading, slow down and **Tie up** along the dock head |
@@ -36,7 +36,7 @@ The wind setting describes exposed water. Land and trees shelter the boat and be
 
 Slow to **1 kn or less**. Use **Drop anchor** above the instruments, on the chart, or press **K**. The plotter shows the rode length and swing circle. Watch for dragging in high winds. Choose **Weigh anchor** to leave.
 
-Approach a modeled pier on Harriet or Dowling nearly parallel at the same low speed and choose **Tie up**. A hard impact stops the boat and delays tying up. **Cast off** before using sail or motor to leave. Your saved sail remembers an anchor or dock lines.
+Approach a modeled pier on Harriet or Dowling, or the City Dock at Bayfield, nearly parallel at the same low speed and choose **Tie up**. A hard impact stops the boat and delays tying up. **Cast off** before using sail or motor to leave. Your saved sail remembers an anchor or dock lines.
 
 ## Sail
 
@@ -62,7 +62,7 @@ Aground, the boat stops and will not move toward shallower water or the shore. H
 
 ## Shallow-water alarm
 
-The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.
+The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. With **Sail with chart open** active, the plotter shows the clearance and a **Silence** button. Pausing the chart also pauses the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.
 
 ## Guided first sail
 
@@ -70,11 +70,11 @@ A first visit offers **Take the first-sail lesson**. It walks through seven step
 
 ## Target speed and polar
 
-Under sail the speed label reads **SPEED / 6.7**: the second number is the speed this boat should settle at on the present wind angle with the sails now set. Tap the speed readout for the polar: the curve of target speed against wind angle, your present speed as an orange dot, and the best angles for making ground upwind and downwind. The polar is worked out by running the simulator's own physics to a steady speed on each heading, so it changes with the wind and when a sail is doused. The target is hidden under power and with no sail set.
+Under sail the speed label reads **SPEED / 6.7**: the second number is the speed this boat should settle at on the present wind angle with the sails now set. Tap the speed readout for the polar: the curve of target speed against wind angle, your present speed as an orange dot, and the best angles for making ground upwind and downwind. The polar is worked out by running the simulator's own physics to a steady speed on each heading, so it changes with the wind and when a sail is doused. On the Hobie 16, the target and polar also change when you move the crew. The target is hidden under power and with no sail set.
 
 ## Captain's log
 
-Pause, then **Captain's log**. The top box shows the sail in progress: time under way, distance, average and top speed, weather and wind. A sail is written into the log when you restart, if it lasted at least a minute and covered 50 m, or when you press **Log this sail**. Time paused, at anchor or alongside is left out, and moving the boat adds no distance. Entries are kept in the browser across reloads, for every lake and boat together, and each can be deleted.
+Pause, then **Captain's log**. The top box shows the sail in progress: time under way, distance, average and top speed, weather and wind. After at least one minute and 50 m, you can press **Log this sail**. Restarting or selecting **Start new sail** also logs a qualifying trip before replacing it. Starting a different boat or lake keeps the previous combination resumable. Time paused, at anchor or alongside is left out, and moving the boat adds no distance. Entries are kept in the browser across reloads, for every lake and boat together, and each can be deleted.
 
 ## Units
 
@@ -108,6 +108,7 @@ After dark the instruments, chart and radar switch to dim red so they do not dro
 
 * **Next waypoint.** Look for the pink **WP** diamond in cockpit and exterior views. An edge arrow points toward a waypoint outside your view. Tap either to look toward it. You still steer. The helm shows true bearing, nautical miles and ETA. A second line gives cross-track error (**XTE**), how far you have slid to port or starboard of the straight line to the mark, and **VMG**, your speed toward it. ETA uses VMG, so it shows a dash while the mark is getting farther away.
 * **Edit the route.** On the chart, tap a numbered mark to move or delete it. The other marks keep their order.
+* **Saved routes.** Keep up to 30 named routes per lake. At the limit, choose an existing name to replace with confirmation, or delete a route first.
 * **Move boat.** Pick a waypoint or tap open water, then confirm with **Move here**. Choosing a waypoint advances the route through it. Tapping water keeps your route. Both moves clear the old track and keep your heading.
 
 ## Build and publish

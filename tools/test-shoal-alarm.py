@@ -73,6 +73,23 @@ with sync_playwright() as p:
  page.wait_for_function(ready)
  assert page.locator('#alarmDepth').input_value()=='50'
  page.wait_for_function("document.querySelector('#sounder').classList.contains('alarm')")
+ assert 'Shoal water' in status(),status()
+ # With the chart paused the sound stops. Underway it can be acknowledged there.
+ page.locator('#sound').click()
+ page.keyboard.press('m')
+ quiet=page.evaluate('window.pips')
+ page.wait_for_timeout(1500)
+ assert page.evaluate('window.pips')==quiet
+ page.locator('#underway').click()
+ page.locator('#chartSilence').wait_for(state='visible')
+ assert 'under keel' in page.locator('#chartWarning').inner_text()
+ page.wait_for_function('n=>window.pips>n',arg=quiet)
+ page.locator('#chartSilence').click()
+ page.locator('#chartSilence').wait_for(state='hidden')
+ quiet=page.evaluate('window.pips')
+ page.wait_for_timeout(1600)
+ assert page.evaluate('window.pips')==quiet and has('shallow') and not has('alarm')
+ page.keyboard.press('m')
  page.goto(url+'?lake=harriet&boat=sloop&weather=clear')
  page.wait_for_function(ready)
  assert page.locator('#alarmDepth').input_value()=='5'

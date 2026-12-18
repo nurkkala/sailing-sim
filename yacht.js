@@ -1,7 +1,7 @@
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
 import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,rng} from './world.js'
-import {small,vesselId} from './voyage.js'
+import {small,vesselId,vessel} from './voyage.js'
 import {catamaran} from './hobie.js'
 import {dinghy} from './dinghy.js'
 export const {boat,rig,wheel}=vesselId==='hobie'?catamaran():small?dinghy():cutter()
@@ -56,7 +56,7 @@ for(let side of [-1,1]){
 surface(boat,20,50,(u,t)=>[(2*u-1)*width(t),height(t),t*11.6-6,u,t],deck)
 surface(boat,20,12,(s,v)=>[(s*2-1)*width(1)*(1-.34*v*v),height(1)-1.6*v,5.6-.52*v,s,1-v],paint(canvasMap(1024,512,c=>{
  c.fillStyle='#faedce';c.fillRect(0,0,1024,512);line(c,0,0,'#122d4c',64);line(c,82,0,'#112c47',8);line(c,390,0,'#173453',122)
- c.fillStyle='#102a46';c.textAlign='center';c.font='bold 104px Georgia';c.fillText('A U R O R A',512,235);c.font='42px sans-serif';c.fillText('B A Y F I E L D',512,305)
+ c.fillStyle='#102a46';c.textAlign='center';c.font='bold 156px Georgia, serif';c.fillText(vessel.name.toUpperCase().split('').join(' '),512,239);c.font='42px sans-serif';c.fillText('B A Y F I E L D',512,305)
 })))
 // Raised coachroof, bronze-trimmed ports and teak handrails.
 box(boat,ivory,0,1.34,-.72,2.4,.64,4.56)

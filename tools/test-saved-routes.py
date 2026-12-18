@@ -104,6 +104,13 @@ with sync_playwright() as p:
  page.reload();page.wait_for_function(ready)
  click('map');el('chart').wait_for(state='visible');click('openRoutes')
  assert names()==['Hop'] and 'Dowling Lake' in el('routeBookName').text_content()
+ # A quota error must leave the list and storage unchanged.
+ page.evaluate("""()=>{const write=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+ if(k==='sailing-sim:v1:routes')throw new DOMException('Full','QuotaExceededError')
+ return write.call(this,k,v)}}""")
+ answers[:]=['Lost'];el('routeList').locator('li').first.get_by_text('Rename').tap()
+ assert 'Could not save' in el('routeNotice').inner_text() and names()==['Hop']
+ assert book()['dowling'][0]['name']=='Hop'
  page.goto(url+'?lake=harriet&boat=sloop&weather=clear');page.wait_for_function(ready)
  click('map');el('chart').wait_for(state='visible');click('openRoutes')
  assert el('routeList').locator('li').count()==0 and 'Lake Harriet' in el('routeBookName').text_content()

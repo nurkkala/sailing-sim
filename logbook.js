@@ -10,7 +10,7 @@ function read(key){
  }catch{remove(key);return null}
 }
 function write(key,text){
- try{localStorage.setItem(key,text)}catch{}
+ try{localStorage.setItem(key,text);return true}catch{return false}
 }
 function remove(key){
  try{localStorage.removeItem(key)}catch{}
@@ -41,12 +41,12 @@ export function loadSettings(){
 }
 // The captain's logbook of finished sails. Its entries are checked by the caller.
 export function loadPassages(){return read(root+'log')}
-export function savePassages(list){write(root+'log',JSON.stringify(list))}
+export function savePassages(list){return write(root+'log',JSON.stringify(list))}
 // Saved routes by lake. Checked by the caller.
 export function loadRoutes(){return read(root+'routes')}
-export function saveRoutes(book){write(root+'routes',JSON.stringify(book))}
+export function saveRoutes(book){return write(root+'routes',JSON.stringify(book))}
 export function saveSettings(settings){
- write(root+'settings',JSON.stringify(settings))
+ return write(root+'settings',JSON.stringify(settings))
 }
 // The track is stored as decimetre steps from point to point, a third the size of coordinate pairs.
 function pack(track,stride){
@@ -75,8 +75,7 @@ export function saveSail(lake,boat,sail){
  for(let stride=1;stride<64;stride*=2){
   const text=JSON.stringify({...rest,track:pack(track,stride)})
   if(text.length<150000){
-   write(sailKey(lake,boat),text)
-   return
+   return write(sailKey(lake,boat),text)
   }
  }
 }
@@ -106,6 +105,7 @@ function valid(d){
   strength:num(d.strength,0,40)?d.strength:undefined,
   direction:num(d.direction,0,359)?d.direction:undefined,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,
+  weather:typeof d.weather==='string'&&d.weather.length<60?d.weather:undefined,
   totals:isObject(d.totals)?d.totals:null,
   leg:Array.isArray(d.leg)&&d.leg.length===2&&point(d.leg[0],d.leg[1])?d.leg.slice():null,
   // Sails are up and the motor off in a record saved before these were kept.

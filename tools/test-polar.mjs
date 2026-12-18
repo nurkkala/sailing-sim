@@ -39,4 +39,13 @@ const of=polars(cutter),first=of(12.1,up(3))
 assert.equal(of(12.2,up(3)),first)
 assert.notEqual(of(14,up(3)),first)
 assert.notEqual(of(12.1,[true,false,true]),first)
+
+// The crew must move in the polar model and on the boat at the same time.
+const hobie={...boats.sloop,drive:[.73,.27],limit:17,cat:{pace:.8,close:7,stiff:128,crew:1.38}}
+const curveFor=polars(hobie)
+for(const [crew,expected] of [[0,7.53],[.5,11.79],[1,16.74]]){
+ const target=targetSpeed(hobie,20,90,up(2),crew)
+ assert.ok(Math.abs(target-expected)<.02,'crew '+crew+' produced '+target)
+ assert.equal(lookup(curveFor(20,up(2),crew),90),target)
+}
 console.log('Polars passed')

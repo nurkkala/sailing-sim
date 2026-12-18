@@ -318,3 +318,6 @@ dialog{zoom:var(--text,1);width:min(430px,calc(95vw/var(--text,1)));max-height:c
 #crewControl{flex:.7}#crewControl[hidden]{display:none}#crew{width:100%;height:100%;border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 #crew span{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#b9cdd9}#crew b{font-size:15px}
 @media(max-width:740px){#crew span{font-size:9px}#crew b{font-size:13px}}
+#chartAlert{position:sticky;top:0;z-index:3;background:#742914;color:#fff5df;border:1px solid #ffb47c;border-radius:10px;padding:6px 10px;font-size:13px;justify-content:space-between}
+#routeNotice:not(:empty){color:#ffd295;font-size:14px;padding:6px 0}
+#atlas #chartWarning{font-size:13px;line-height:1.35}
