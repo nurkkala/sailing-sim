@@ -1,5 +1,5 @@
 """Permission, touch controls, camera motion and haptic output on an emulated phone."""
-import os
+import os,time
 from playwright.sync_api import sync_playwright
 from browser import chromium
 
@@ -98,8 +98,13 @@ with sync_playwright() as p:
    assert abs(diff-15)<.01,diff
    tap('fix')
    assert page.evaluate('viewState().fix.az===viewState().sightYaw')
-   page.touchscreen.tap(150,290)
-   page.touchscreen.tap(150,290)
+   # Slow software rendering can put two Playwright taps half a second
+   # apart. Give Chromium the actual timing of a quick double-tap.
+   session=page.context.new_cdp_session(page)
+   now=time.time()-.3
+   for at in (now,now+.16):
+    session.send('Input.dispatchTouchEvent',dict(type='touchStart',timestamp=at,touchPoints=[dict(x=150,y=290,id=1)]))
+    session.send('Input.dispatchTouchEvent',dict(type='touchEnd',timestamp=at+.05,touchPoints=[]))
    assert page.evaluate('viewState().sightAlt===0'),page.evaluate('viewState()')
    tap('exitSight')
    tap('settings')
