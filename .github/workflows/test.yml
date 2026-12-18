@@ -6,6 +6,12 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      destination:
+        description: Publish after tests (stable requires main)
+        type: choice
+        default: tests-only
+        options: [tests-only, preview, stable]
   schedule:
     - cron: '17 8 * * *'
 permissions:
@@ -28,7 +34,7 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Six machines share the suite. Running tests side by side on one machine starved the software renderer and broke their timing.
+    # Eight machines share the suite. Running tests side by side on one machine starved the software renderer and broke their timing.
     strategy:
       fail-fast: false
       matrix:
@@ -51,3 +57,33 @@ jobs:
           CHROMIUM: ''
           KIND: browser
           SHARD: ${{ matrix.shard }}/8
+  publish:
+    needs: [logic, browser]
+    if: github.event_name == 'workflow_dispatch' && (inputs.destination == 'preview' || (inputs.destination == 'stable' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: sailing-pages
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the tested docs tree and preserve the other site
+        env:
+          DESTINATION: ${{ inputs.destination }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin gh-pages
+          base=$(git rev-parse FETCH_HEAD)
+          tree=$(bash tools/pages-tree.sh "$DESTINATION" "$base" HEAD:docs)
+          if [[ "$tree" == "$(git rev-parse "$base^{tree}")" ]]; then
+            echo "Already published"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          release=$(git commit-tree "$tree" -p "$base" -m "Publish $DESTINATION from $GITHUB_SHA")
+          git push origin "$release:refs/heads/gh-pages"
+          # GITHUB_TOKEN pushes do not automatically request a branch-based Pages build.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

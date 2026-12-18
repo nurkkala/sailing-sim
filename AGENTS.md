@@ -10,7 +10,7 @@ A Three.js sailing simulator built with Vite, plain ES modules, no framework. Fo
 
 ## Standing rules
 
-1. **Develop on `claude/overnight`.** Do not commit to `main` directly.
+1. **Create a short-lived branch from the latest `main` for each change.** Do not commit to `main` directly.
 2. **Publish new work only under `/preview/`.** The standard URL and `main` change only when the owner explicitly says so, each time. A yes for one release does not cover the next.
 3. **No private addresses or personal location data** in code, data, tickets or commit messages. Do not re-add custom property markers to Dowling Lake.
 4. **Tickets move, they do not close.** When work is built, label it `status: testing` and add a comment: commit, what changed, tests, what was not checked, decisions made. The owner closes tickets.
@@ -41,28 +41,12 @@ VERBOSE=1 npm test -- ashore.py    # show a test's output
 
 ## Publishing
 
-`docs/` on a branch is that branch's build. `gh-pages` is assembled by hand from two builds:
-
-- root = `main:docs`
-- `preview/` = `claude/overnight:docs`
-
-To refresh the preview without touching the root (the pattern the cloud session used):
-
-```
-git fetch origin gh-pages && base=$(git rev-parse FETCH_HEAD)
-export GIT_INDEX_FILE=/tmp/pages.index; rm -f $GIT_INDEX_FILE
-git read-tree $base && git rm -rq --cached preview
-git read-tree --prefix=preview/ claude/overnight:docs
-tree=$(git write-tree); unset GIT_INDEX_FILE
-git push origin $(git commit-tree $tree -p $base -m "Preview under preview/"):refs/heads/gh-pages
-```
-
-For a release, start the index from `main:docs` instead of `$base` and add the preview back with `--prefix=preview/`. Before pushing, check that only the intended half changed: `git diff --name-only $base <new commit>`. Ticket #55 would replace all of this with a workflow.
+See README.md for the manual destination selector. A push to main runs tests only. Use the tested branch for preview. Only publish stable on explicit instruction from the owner. Never replace the entire gh-pages tree with the build from one branch.
 
 ## Code conventions
 
 - Terse style: 1-space indent, no semicolons, short names. Comments explain why, not what.
-- Pure logic lives in modules with no DOM, WebGL or audio, each with a `tools/test-*.mjs` test. `main.js` wires everything together and is too big (#56).
+- Pure logic lives in modules with no DOM, WebGL or audio, each with a `tools/test-*.mjs` test. `main.js` wires everything together.
 - `restart()` runs while `main.js` is still loading. Any state it touches must be declared near the top of the file.
 - Settings persist in `localStorage` under `sailing-sim:v1:*` (`logbook.js`). A new setting needs a default that is safe when the key is absent.
 - Timed notices wait until the status line is empty, so they never cover a warning.

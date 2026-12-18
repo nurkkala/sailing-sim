@@ -127,7 +127,7 @@ After dark the instruments, chart and radar switch to dim red so they do not dro
 | `src/world/` | Scenery and conditions: water, sky, shoreline, weather, wake, lights, other vessels |
 | `src/places/` | The waters themselves: geography, depths, the voyage set-up, Bayfield's plan, harbor and walking |
 | `src/audio/` | Sound |
-| `src/ui/` | Chart input, radar, saved settings and logs |
+| `src/ui/` | Helm controls, instruments, chart plotter, radar, saved settings and logs |
 | `data/` | Generated chart, depth and lake data. `tools/*.py` rebuild it |
 | `public/` | Images and the home-screen manifest, copied as they are |
 | `tools/` | Tests and data generators |
@@ -143,14 +143,13 @@ Use Node.js 22.12 or newer. Run `npm ci` and `npm run dev` for local development
 
 GitHub Pages serves the root of the `gh-pages` branch. The source and a copy of the built site live on `main`. After changing the source, run `npm run pages`, test the build and commit the updated `docs/` directory along with the source. Push `main` first.
 
-To publish the committed build from `main`, run the following in a POSIX shell. The publishing commit contains exactly the files from `docs/` and preserves the previous Pages history.
+Pushing to `main` runs tests and leaves both sites unchanged. To publish, use **Actions → Test → Run workflow**. Select the source branch and a destination. After tests pass, the workflow publishes that commit’s `docs/` and preserves the other site.
 
-```sh
-git fetch origin gh-pages &&
-site=$(git rev-parse main:docs) &&
-release=$(git commit-tree "$site" -p origin/gh-pages -m "Publish $(git rev-parse --short main)") &&
-git push origin "$release:refs/heads/gh-pages"
-```
+| Destination | Result |
+|---|---|
+| `tests-only` (default) | No deployment |
+| `preview` | [Preview](https://nurkkala.github.io/sailing-sim/preview/) |
+| `stable` (main only) | [Stable](https://nurkkala.github.io/sailing-sim/) |
 
 Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all four.
 
