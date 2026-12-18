@@ -1,5 +1,6 @@
+import {season} from './season.js'
 import {wakeTrail} from './wake.js'
-import {shore,addShore} from './shoreline.js'
+import {shore,addShore,hardwoods,leaves} from './shoreline.js'
 import {addSkyline} from './skyline.js'
 import {inland,lakeId,small,vessel,vesselId} from '../places/voyage.js'
 import {land,lights,segments,distanceTo,onLand} from '../places/geography.js'
@@ -225,6 +226,8 @@ for(const {verts,faces,edge,surround} of land){
   return [x,t?h:-3,z,i*.4,t,t?.8:.22]
  },inland?soil:rock)
 }
+let treeSeed=103
+const broadleaf=hardwoods(()=>((treeSeed=(Math.imul(treeSeed,1664525)+1013904223)>>>0)/4294967296))
 const near=new Map(),rocks=new T.MeshLambertMaterial({map:stone,color:0xaf9890})
 function landscape(segment){
  let {x,z,h,H,dx,dz,len,distance,name}=segment
@@ -241,7 +244,7 @@ function landscape(segment){
   let off=(inland?.34:1)*(1-t**12)*(1.35+.23*sin(y*3.1+.65*sin(d*.13))+.44*sin(y*1.3)+.36*sin(d*.76)+rand()*.48+1.55*cave)
   return [x+dx*s+nx*off,y,z+dz*s+nz*off,d/10,y/5,.97*(1-cave*.99)*(.7+rand()*.45)*(y<.8?.34:y<1.6?.72:1)]
  },inland?soil:rock)
- let vertices=[],uv=[],colors=[],idx=[]
+ let vertices=[],uv=[],colors=[],idx=[],hard=[]
  const cuts=[0,382,690,1060,1460,1774]
  const density=lakeId==='portage'?(Math.abs(x)<1700?.035:.28):shore&&name!=='Island'?0:.84
  for(let j=0;j<len*density;j++){
@@ -253,6 +256,12 @@ function landscape(segment){
   if(!inland&&!name){const keep=wooded(X,Z);if(keep<1&&((X*7.31+Z*3.17)%1+1)%1>=keep)continue}
   if(lights.some(([a,b])=>Math.hypot(a-X,b-Z)<25 || (name==="Devils" && Z<10 && Math.abs(X+1.22*Z)<31)))continue
   let size=(inland?9+rand()*17:8+rand()*13)*(name==='Long'?.53:1),kind=Math.floor(rand()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=.19+rand()*.59
+  const deciduous=kind<2
+  if(deciduous){
+   const species=Math.floor(s*3)
+   u0=(species*256+4)/768
+   u1=((species+1)*256-4)/768
+  }
   let angle=Math.atan2(dz,dx)+rand()-.5
   for(let m=0;m<2;m++){
    let b=vertices.length/3
@@ -261,12 +270,16 @@ function landscape(segment){
     vertices.push(X+cos(angle)*off,Y+v*size,Z+sin(angle)*off)
     uv.push(p?u1:u0,v);colors.push(c*(v?.72:.22),c*(v?.86:.27),c*(v?.92:.4))
    }
-   idx.push(b,b+1,b+2,b+1,b+3,b+2);angle+=PI/2
+   const indices=deciduous?hard:idx
+   indices.push(b,b+1,b+2,b+1,b+3,b+2);angle+=PI/2
   }
  }
  let g=new T.BufferGeometry()
  for(let [k,arr,size] of [['position',vertices,3],['color',colors,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(arr,size))
- g.setIndex(idx);mesh(group,g,treeMat)
+ g.setIndex(idx.concat(hard))
+ if(idx.length)g.addGroup(0,idx.length,0)
+ if(hard.length)g.addGroup(idx.length,hard.length,1)
+ group.add(new T.Mesh(g,[treeMat,broadleaf]))
  let debris=[]
  for(let j=0;j<len*.22;j++){
   let s=rand(),r=rand()*(inland?.6:4),b=(rand()**3*2.1+.32)*(inland?.18:1)
@@ -356,7 +369,14 @@ let drops=new T.LineSegments(particles,new T.ShaderMaterial({
 }))
 drops.frustumCulled=false;scene.add(drops)
 let lastField=-Infinity,lastWeather
-export function environment(wx,sky,t,x,z){
+let lastHour
+export function environment(wx,sky,t,x,z,time){
+ const hour=Math.floor(time/3600000)
+ if(hour!==lastHour){
+  const {spring,fall,bare}=season(time,lakeId)
+  leaves.value.set(spring,fall,bare)
+  lastHour=hour
+ }
  const {day,sun:solar,moon}=sky
  const {wet,dark,cover,flash}=wx
  if(lastWeather!==wx||wx.time-lastField>3){

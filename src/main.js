@@ -643,7 +643,7 @@ function draw(){
  const wave=seaMotion(t,x,z,a*rad,wx.local.waveFrom,wx.local.waves,wx.local.waveLength,hullResponse(wx.local.waveLength,11.6*vessel.size))
  const apparent=apparentWind(relative,wind,speed)
  const air=vessel.drive.map((_,i)=>[apparent.angle,trims[i]-ideal[i],power[i],apparent.speed])
- const brightness=environment(wx,sky,t,x,z)
+ const brightness=environment(wx,sky,t,x,z,dateNow())
  for(const sail of sails)sail.color.setScalar(brightness)
  const night=lampsLit(sky.day,wx.visibility)
  if(port)harborNight(night)
