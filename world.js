@@ -2,7 +2,7 @@ import {wakeTrail} from './wake.js'
 import {shore,addShore} from './shoreline.js'
 import {addSkyline} from './skyline.js'
 import {inland,lakeId,small,vessel,vesselId} from './voyage.js'
-import {land,lights,segments,distanceTo} from './geography.js'
+import {land,lights,segments,distanceTo,onLand} from './geography.js'
 import {addHarbor} from './harbor.js'
 import {wooded} from './bayfield.js'
 import * as T from 'three'
@@ -243,10 +243,11 @@ function landscape(segment){
  },inland?soil:rock)
  let vertices=[],uv=[],colors=[],idx=[]
  const cuts=[0,382,690,1060,1460,1774]
- const density=shore&&name!=='Island'?0:.84
+ const density=lakeId==='portage'?(Math.abs(x)<1700?.035:.28):shore&&name!=='Island'?0:.84
  for(let j=0;j<len*density;j++){
   let s=rand(),dist=rand()**1.5*66+1
   let X=x+dx*s-nx*dist,Z=z+dz*s-nz*dist,Y=h+(H-h)*s-(inland?.72:2.1)
+  if(lakeId==='portage'&&(!onLand(X,Z)||Math.abs(X-.154*Z)<22))continue
   if(inland&&name==='Island'&&dist>6)continue
   // Bayfield's waterfront is open and the town keeps only a few of the shore's trees.
   if(!inland&&!name){const keep=wooded(X,Z);if(keep<1&&((X*7.31+Z*3.17)%1+1)%1>=keep)continue}

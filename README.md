@@ -4,7 +4,7 @@
 
 [**Launch the sailing simulator**](https://nurkkala.github.io/sailing-sim/)
 
-Choose any boat on any of three lakes. Tap the lake name or choose **Settings → Boat**, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
+Choose any boat on any of four sailing areas. Tap the lake name or choose **Settings → Boat**, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
 
 | Quick start | Rig and controls |
 | --- | --- |
@@ -117,6 +117,10 @@ After dark the instruments, chart and radar switch to dim red so they do not dro
 * **Saved routes.** Keep up to 30 named routes per lake. At the limit, choose an existing name to replace with confirmation, or delete a route first.
 * **Move boat.** Pick a waypoint or tap open water, then confirm with **Move here**. Choosing a waypoint advances the route through it. Tapping water keeps your route. Both moves clear the old track and keep your heading.
 
+## Portage Lake
+
+Select **Portage Lake · Houghton–Hancock, MI** in Boat settings or open `?lake=portage&boat=cutter`. Start on the west approach and stay between the tower piers. Joy automatically requests a lift within 175 m. Wait for the green light before entering. The smaller boats fit at the middle position. The chart offers five starts and **Bridge view**. Portage uses Eastern time. See [chart sources and limitations](CHARTS.md#portage-lake).
+
 ## Build and publish
 
 Use Node.js 22.12 or newer. Run `npm ci` and `npm run dev` for local development.
@@ -132,7 +136,7 @@ release=$(git commit-tree "$site" -p origin/gh-pages -m "Publish $(git rev-parse
 git push origin "$release:refs/heads/gh-pages"
 ```
 
-Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all three.
+Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all four.
 
 `KIND=unit npm test` runs only the logic tests, in a second or two with no browser. On GitHub those run on every push. The browser tests run on `main`, nightly, and on request for a branch from **Actions > Test > Run workflow**, split across six machines with `SHARD=1/6` to `SHARD=6/6`. A test may add `?warp=4` to the address to run the simulation clock four times faster while it waits for a boat to stop or a vessel to pass. `JOBS=2` runs tests side by side on one machine, but the browser tests are sensitive to a crowded machine. No test depends on the live weather or vessel feeds. Run `npm test` with Python 3, Python Playwright and Chromium to run every `tools/test-*.mjs` and `tools/test-*.py`. It builds the simulator into a temporary directory and serves it on port 3000 for the browser tests. `tools/test-pages.py` tests the committed `docs/` build instead. Set `CHROMIUM` to the browser's path when it is not `/usr/bin/chromium`. Without one, Playwright's own Chromium is used. `npm test -- pages` runs only the tests whose names contain `pages`. The live weather and AIS feeds need network access.
 

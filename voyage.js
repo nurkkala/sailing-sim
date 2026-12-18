@@ -1,6 +1,10 @@
 // A launch is encoded in the URL so a chosen lake and vessel can be bookmarked.
 export const waters={
  apostles:{name:'Apostle Islands',region:'Lake Superior',origin:[47.07945,-90.72804],scale:.0206,mini:.092,wind:13,defaultBoat:'cutter'},
+ portage:{name:'Portage Lake',region:'Houghton–Hancock, MI',scale:.105,mini:.47,wind:12,defaultBoat:'cutter',
+  bounds:[-4700,-2890,5050,2990],starts:[['Lift bridge · West approach',-208,35,81,175],['Lift bridge · East approach',270,-40,279,9],['Michigan Tech',2300,257,283,18],['West channel',-3000,-200,104,202],['East channel',4370,1050,295,35]],
+  routes:[[-2070,55,235,46,11,2],[1490,13,205,52,7,3],[3030,570,235,90,14,1]],
+  note:'NOAA Keweenaw Waterway · Interpolated depths. Steer between the towers. Joy triggers a simulated lift at 175 m. Wait for green. Smaller boats fit under the 35 ft span. Simulation only.'},
  harriet:{name:'Lake Harriet',region:'Minneapolis, MN',scale:.56,mini:.42,wind:9,defaultBoat:'sloop',
   bounds:[-730,-750,720,750],starts:[['Bandshell bay',-204,-490,112,205],['South basin',-180,390,15,110],['East shore',432,-210,213,307]],
   routes:[[80,30,255,345,15,.6],[-180,42,190,274,28,1.6],[68,-265,316,186,-20,3.6]],
@@ -28,8 +32,9 @@ export const lake=waters[lakeId]
 const fetched=(...files)=>Promise.all(files).then(all=>all.map(file=>file.default))
 const greatLake=lakeId==='apostles'
 export const [coast,superior]=greatLake?await fetched(import('./coast.json'),import('./depth.json')):[]
-const [lakes,scenery]=greatLake?[]:await fetched(import('./lakes.json'),lakeId==='harriet'?import('./harriet.json'):import('./dowling.json'))
-export const inland=lakes?.[lakeId],shore=scenery||null
+const portage=lakeId==='portage'
+const [lakes,scenery]=greatLake||portage?[]:await fetched(import('./lakes.json'),lakeId==='harriet'?import('./harriet.json'):import('./dowling.json'))
+export const inland=portage?(await import('./portage.json',{with:{type:'json'}})).default:lakes?.[lakeId],shore=scenery||null
 export const vesselId=Object.hasOwn(fleet,params.get('boat'))?params.get('boat'):lake.defaultBoat
 export const vessel=fleet[vesselId],small=vesselId!=='cutter'
 export const [lat0,lon0]=inland?.origin||lake.origin

@@ -125,6 +125,9 @@ export function sail(state,controls,env,dt){
  const x=s.x,z=s.z,h=s.a*rad
  const X=x+sin(h)*distance+cos(h)*drift,Z=z-cos(h)*distance+sin(h)*drift
  const next=gap(X,Z),current=gap(x,z)
+ if(env.bridge&&obstructed(env.bridge,small?3:7,x,z,X,Z)){
+  s.speed=0;s.notice=env.bridge.length>6?'Bridge · Wait for green':'Bridge pier · Steer between towers';return s
+ }
  // Inland docks stand at the shore. A harbor's piers stand out in open water, so there they are always checked.
  if((next<40||env.open)&&obstructed(env.docks,small?3:7,x,z,X,Z)){
   s.speed=0;s.notice='Dock · Steer clear';return s
