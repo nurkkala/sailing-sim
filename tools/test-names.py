@@ -20,7 +20,7 @@ unnamed="""()=>{
 }"""
 with sync_playwright() as p:
  b=chromium(p)
- for lake,boat in (('apostles','cutter'),('dowling','sunfish'),('harriet','sloop')):
+ for lake,boat in (('apostles','cutter'),('dowling','sunfish'),('harriet','sloop'),('dowling','hobie')):
   page=b.new_page(viewport={'width':1000,'height':720})
   page.set_default_timeout(90000)
   page.goto(url+'?lake=%s&boat=%s&weather=clear'%(lake,boat))

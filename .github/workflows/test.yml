@@ -1,6 +1,6 @@
 name: Test
 # Logic tests run on every push and pull request and take a few seconds.
-# The browser tests sail the real app and take about eight minutes across six machines, so they run
+# The browser tests sail the real app and take about eight minutes across eight machines, so they run
 # on main, every night, and whenever someone starts them by hand for a branch (Actions > Test > Run workflow).
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,4 +50,4 @@ jobs:
         env:
           CHROMIUM: ''
           KIND: browser
-          SHARD: ${{ matrix.shard }}/6
+          SHARD: ${{ matrix.shard }}/8

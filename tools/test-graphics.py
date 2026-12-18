@@ -19,7 +19,7 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e:errors.append(str(e)))
  click=lambda id:page.evaluate("id=>document.getElementById(id).click()",id)
  def choose(level):
-  click('settings');page.select_option('#graphics',level);note=page.locator('#frameNote').inner_text();click('close')
+  click('settings');page.locator('#tabDisplay').click();page.select_option('#graphics',level);note=page.locator('#frameNote').inner_text();click('close')
   return note
  # Pin the level first, so a slow test machine cannot change it under the checks.
  context.add_init_script("if(!localStorage.getItem('sailing-sim:v1:settings'))localStorage.setItem('sailing-sim:v1:settings',JSON.stringify({graphics:'balanced',lesson:true}))")
@@ -50,6 +50,7 @@ with sync_playwright() as p:
  assert page.evaluate(drawn)['ratio']==1
  # The frame time is shown, for comparing levels on a real device.
  click('settings')
+ page.locator('#tabDisplay').click()
  note=page.locator('#frameNote').inner_text()
  assert 'Now Low, lowered to keep sailing smooth' in note and ' ms a frame' in note,note
  click('close')

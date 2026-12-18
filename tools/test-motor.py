@@ -87,6 +87,7 @@ with sync_playwright() as p:
 
  # Beaufort force and the knots slider follow each other, and the wind follows both.
  page.locator('#settings').click()
+ page.locator('#tabWeather').click()
  page.select_option('#beaufort','6')
  assert page.locator('#strength').input_value()=='25'
  page.locator('#strength').fill('9')

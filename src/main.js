@@ -1,3 +1,4 @@
+import {sailPlan} from './ui/sail-plan.js'
 import {lakeConditions,windField,dropAnchor,dockNear,swing,hullResponse} from './world/lake-effects.js'
 import {soundscape} from './audio/soundscape.js'
 import {thunderQueue,halyards,sheets} from './audio/acoustics.js'
@@ -7,7 +8,6 @@ import {display as unit,setUnits,choices,clean as cleanUnits} from './sim/units.
 import {showWaypoint} from './sim/waypoint.js'
 import {shore,plotShore} from './world/shoreline.js'
 import {harborNight,plotHarbor,plotBasin,walkable,town} from './places/harbor.js'
-import {landing,stride,whereabouts,eye as eyeHeight} from './places/ashore.js'
 import * as bayfield from './places/bayfield.js'
 import {downtown} from './world/skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './places/voyage.js'
@@ -17,10 +17,12 @@ import {tally,entry,entries,duration} from './sim/passages.js'
 import {lesson} from './sim/lesson.js'
 import {polars,targetSpeed,lookup} from './sim/polar.js'
 import {droplets,strength} from './world/lens.js'
-import {starts,segments,distanceTo,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './places/geography.js'
+import {starts,segments,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './places/geography.js'
 import {sound,points} from './places/sounder.js'
+import {obstructed} from './sim/obstacles.js'
 import {steer,sail,apparentWind} from './sim/sailing.js'
-import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeBook,routeName,keepRoute,renameRoute,dropRoute} from './sim/route.js'
+import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeLimit,routeBook,routeName,keepRoute,renameRoute,dropRoute} from './sim/route.js'
+import {landing,stride,whereabouts,eye as eyeHeight} from './places/ashore.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
 import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,PI,rad,sin,cos,abs} from './world/world.js'
@@ -48,6 +50,11 @@ const power=[0,0,0]
 const ideal=[38,27,22]
 // Each sail is raised or doused on its own. hoist follows as the sail goes up or comes down.
 const raised=[true,true,true],hoist=[1,1,1]
+let reef=0,jibArea=1,heelTime=0
+const plan=sailPlan(vesselId,vessel.name,raised,()=>show('sailPlan'),()=>panel.close(),()=>{
+ aimed=-Infinity
+ saveLog(true)
+})
 const storm=thunderQueue(),rigging=halyards()
 // Sheets hiss as they run. Only the cutter has winches to click.
 const sheetWatch=sheets(vessel.drive.map(()=>!small))
@@ -62,6 +69,8 @@ const port=inland?null:bayfield,piers=shore?.docks||port?.docks||null
 // Someone walking ashore: where they stand and face, or null while everyone is aboard. feet: the walking keys held.
 let walker=null,walkSeconds=0
 const feet={a:0,d:0,w:0,s:0}
+const hazards=port?.hazards||piers,clearance=small?5:12
+const clearOfObstacles=(u,v)=>!obstructed(hazards,clearance,u,v)
 // The catamaran's crew: 0 sitting in on the trampoline, .5 hiked on the windward hull, 1 out on the trapeze.
 const crewPlaces=[[0,'In'],[.5,'Hiked'],[1,'Trapeze']]
 let crewPlace=1
@@ -94,11 +103,12 @@ import {lit as lampsLit} from './world/lights.js'
 import {radar,toggleRadar,resetTargets} from './ui/radar.js'
 const traffic=new Traffic()
 const sailsCount=vessel.drive.length
+const boatLabel=boat=>boat.model?boat.name+' · '+boat.model:boat.name
 document.title=lake.name+' · '+vessel.name+' · Sailing Sim'
 $('lakeTitle').textContent=lake.name
 $('vesselTitle').textContent=vessel.name
 $('pauseName').textContent=lake.name+' · '+vessel.name
-$('boatName').textContent=vessel.name
+$('boatName').textContent=boatLabel(vessel)
 if(inland){
  $('chartNote').textContent=lake.note
  $('sounder').title=lake.note
@@ -111,7 +121,7 @@ if(inland){
  }
 }
 if(small){
- $('steerHelp').textContent='Drag the tiller on the boat or on the round dial. Push left to turn the bow right. Release to center. Port and Stbd turn the bow when moving forward. Steering reverses when backing up.'
+ $('steerHelp').textContent='Drag the tiller on the boat or on the round dial. Push left to turn the bow right. Release to center. Steering reverses when backing up.'
  $('dial').title='Drag tiller opposite the desired turn'
  $('dial').setAttribute('aria-label',$('dial').title)
  $('stay').closest('.control').hidden=true
@@ -119,7 +129,7 @@ if(small){
  for(const el of document.querySelectorAll('[data-sail]'))el.hidden=+el.dataset.sail>=sailsCount
 }
 for(const [id,place] of Object.entries(waters))$('water').add(new Option(place.name+' · '+place.region,id))
-for(const [id,boat] of Object.entries(fleet))$('vessel').add(new Option(boat.name,id))
+for(const [id,boat] of Object.entries(fleet))$('vessel').add(new Option(boatLabel(boat),id))
 let choseBoat=false
 function updateLaunch(){
  $('boatInfo').textContent=fleet[$('vessel').value].description
@@ -134,9 +144,17 @@ $('launch').onclick=()=>{
  url.search=new URLSearchParams({lake:$('water').value,boat:$('vessel').value})
  if($('scenario').value!=='showers')url.searchParams.set('weather',$('scenario').value)
  if(traffic.mode!=='sim')url.searchParams.set('traffic',traffic.mode)
- clearSail($('water').value,$('vessel').value)
- // Leaving for the same lake and boat must not save the old sail on the way out.
- leaving=$('water').value===lakeId&&$('vessel').value===vesselId
+ const water=$('water').value,boatId=$('vessel').value
+ const same=water===lakeId&&boatId===vesselId
+ // Only the destination slot is replaced. Keep a different current sail resumable.
+ if(same&&!showcase){
+  if(!logSail())return
+ }else{
+  const prior=loadSail(water,boatId)
+  if(prior&&!recordTrip(tally(prior.totals),water,boatId,prior.weather||'Weather unknown'))return
+ }
+ clearSail(water,boatId)
+ leaving=same
  if(url.href===location.href)location.reload()
  else location.assign(url.href)
 }
@@ -277,16 +295,27 @@ function initialYaw(){
  if(!shore||locationId!==0)return .535
  return city?2.06:1.74
 }
-function logSail(){
- if(voyageLog.worth){
-  passages.unshift(entry(voyageLog.totals,{lake:lake.name,boat:vessel.name,weather:$('scenario').selectedOptions[0]?.textContent||'Weather',logged:Date.now()}))
-  passages=passages.slice(0,200);savePassages(passages)
+const weatherLabel=()=>$('scenario').selectedOptions[0]?.textContent||'Weather'
+function storeJournal(next){
+ if(!savePassages(next)){
+  alert('Could not update the captain’s log. Check browser storage and try again.')
+  return false
  }
+ passages=next
+ return true
+}
+function recordTrip(trip,water,boatId,weather){
+ if(!trip.worth)return true
+ const item=entry(trip.totals,{lake:waters[water].name,boat:fleet[boatId].name,weather,logged:Date.now()})
+ return storeJournal([item,...passages.slice(0,199)])
+}
+function logSail(){
+ if(!recordTrip(voyageLog,lakeId,vesselId,weatherLabel()))return false
  voyageLog.reset()
+ return true
 }
 function restart(){
- // A restart ends the sail in progress. It goes in the log if she went anywhere.
- logSail()
+ hail='';hailUntil=0
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
  mooring=null;hardContact=0;resetWake=resetSea=true
@@ -307,6 +336,7 @@ function restart(){
  trims.splice(0,3,38,27,22)
  for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
  raised.fill(true);hoist.fill(1);setMotor(false)
+ reef=heelTime=0;jibArea=1;plan.restore()
 }
 function setMotor(on,to=neutral){
  if(on&&mooring)return
@@ -323,10 +353,13 @@ $('motor').onclick=()=>setMotor(!motor)
 // Ahead and Astern each move the throttle one order, starting the motor if it is off.
 for(const el of document.querySelectorAll('[data-throttle]'))el.onclick=()=>setMotor(true,order+ +el.dataset.throttle)
 function setSail(i,up){
- if(i<sailsCount)raised[i]=up
+ if(i>=sailsCount)return
+ raised[i]=up
+ plan.sync();aimed=-Infinity;saveLog(true)
 }
 for(const el of document.querySelectorAll('.hoist')){
  const i=+el.dataset.hoist
+ plan.bind(el,i)
  el.onclick=()=>setSail(i,!raised[i])
  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();el.click()}}
 }
@@ -343,6 +376,8 @@ if(stored.rate)$('rate').value=inland&&+stored.rate>5?'5':stored.rate
 if(stored.weather)$('scenario').value=stored.weather
 if(stored.palette)$('palette').value=stored.palette
 // Off unless she has asked for them.
+$('heelAlert').checked=!!stored.heelAlert
+$('heelAlert').onchange=()=>saveLog()
 if(stored.lens===true)$('lensDrops').checked=true
 // Graphics quality. Automatic starts at Balanced, or at Low on a device that needed it before.
 if(stored.graphics)$('graphics').value=stored.graphics
@@ -404,7 +439,7 @@ for(const [k,id] of [['depth','unitDepth'],['distance','unitDistance'],['tempera
 }
 applyUnits()
 $('alarmDepth').onchange=()=>{alarmFeet=alarms[lakeId]=+$('alarmDepth').value;shoal.reset();alarmNote();saveLog()}
-$('sounder').onclick=()=>shoal.acknowledge()
+$('chartSilence').onclick=$('sounder').onclick=()=>shoal.acknowledge()
 $('sounder').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();shoal.acknowledge()}}
 if(stored.glow)$('glow').value=stored.glow
 // Night colours for the instruments, by choice or once the sun is well down.
@@ -422,7 +457,7 @@ for(const [id,event] of [['palette','change'],['glow','input']])$(id).addEventLi
 if(stored.clock){$('clockMode').value=stored.clock;$('dateTime').disabled=stored.clock==='now'}
 if(Array.from($('scenario').options).some(o=>o.value===params.get('weather')))$('scenario').value=params.get('weather')
 const loaded={auto:$('auto').checked,rate:$('rate').value,weather:$('scenario').value,clock:$('clockMode').value,palette:$('palette').value,glow:+$('glow').value,graphics:$('graphics').value}
-let hail='',hailUntil=0,lastSave=0,leaving=false,windEdited=false
+let storageWarning=false,hail='',hailUntil=0,lastSave=0,leaving=false,windEdited=false
 function saveLog(force=false){
  // Controls are read here because manual trim unticks the checkbox without a change event.
  // A value left as loaded keeps what was stored: a link's weather or an inland
@@ -438,12 +473,15 @@ function saveLog(force=false){
  if($('cues').checked)settings.cues=true
  if(neededLow)settings.slow=true
  if(Object.keys(winds).length)settings.wind=winds
+ if($('heelAlert').checked)settings.heelAlert=true
  if($('lensDrops').checked)settings.lens=true
  if($('textSize').value!=='1')settings.text=+$('textSize').value
- saveSettings(settings)
+ const preferencesSaved=saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
- saveSail(lakeId,vesselId,{x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ const storedTrip=saveSail(lakeId,vesselId,{weather:weatherLabel(),reef:plan.level,jibArea:plan.jib,x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ if((!preferencesSaved||!storedTrip)&&!storageWarning)say('Could not save progress · Check browser storage')
+ storageWarning=!preferencesSaved||!storedTrip
 }
 function resume(log){
  if(!log)return
@@ -457,6 +495,7 @@ function resume(log){
  // The saved leg start only fits if the route survived whole.
  legFrom=waypoints.length===log.waypoints.length?log.leg:null;overGround(x,z,simTime,true)
  for(let i=0;i<3;i++){trims[i]=clamp(log.trims[i],4,maxTrim[i]);raised[i]=log.raised[i];hoist[i]=+raised[i]}
+ plan.restore(log);reef=plan.level;jibArea=plan.jib
  if(log.mooring){
   const m=log.mooring
   if(m.dock?dockNear(piers,x,z,a,small)?.alongside:inBounds(m.x,m.z)&&!onLand(m.x,m.z)&&Math.hypot(m.x-x,m.z-z)<=m.radius+.01)mooring=m
@@ -475,9 +514,9 @@ function resume(log){
 let hailFrames=0
 function say(text){hail=text;hailUntil=0}
 function logbook(now){
- // A notice never covers a warning or advice. It waits for the status line to be empty, except on resuming a sail,
- // and gives way again if something needs saying.
- const free=notice===''&&!traffic.threat||hail.startsWith('Resumed')
+ // Resume may briefly replace trim advice, but warnings always take priority.
+ const free=!$('status').classList.contains('alert')&&(notice===''||hail.startsWith('Resumed'))
+ if(!free&&hail.startsWith('Resumed'))hail=''
  if(hail&&(hailUntil||free)){
   // The notice holds for a few seconds over the status the simulation writes each frame.
   // Four seconds, and at least a dozen frames, so a slow device still gets to show it.
@@ -518,8 +557,8 @@ function berth(){
  if(mooring)return {title:mooring.dock?'Cast off':'Weigh anchor',hint:mooring.dock?'Secured alongside':(notice==='Anchor dragging'?'Dragging · ':'')+mooring.rode+' m of rode',ok:true}
  if(pier)return {title:'Tie up',dock:true,ok:slow&&pier.alongside&&t>=hardContact,
   hint:t<hardContact?'Hard contact · Wait for boat to settle':!slow?'Slow to '+slowest():!pier.alongside?'Align alongside the pier':'Ready alongside'}
- const ok=slow&&depth!==null&&depth>vessel.draft
- return {title:'Drop anchor',ok,hint:!slow?'Slow to '+slowest()+' to anchor':!ok?'Find surveyed water above draft':dropAnchor(x,z,depth,small).rode+' m of rode'}
+ const ok=slow&&depth!==null&&depth>vessel.draft&&clearOfObstacles(x,z)
+ return {title:'Drop anchor',ok,hint:!slow?'Slow to '+slowest()+' to anchor':!ok?'Find deeper water clear of docks':dropAnchor(x,z,depth,small).rode+' m of rode'}
 }
 // Step onto the dock she is tied to, or come back aboard from wherever the walk has led.
 function setAshore(on){
@@ -553,15 +592,15 @@ function applyMooring(dt){
  if(mooring.dock){notice='Secured alongside';return}
  const p=swing(mooring,{x,z,a},dt,wind,wx.local.direction,small)
  const d=sound(p.x,p.z)
- const blocked=!inBounds(p.x,p.z)||d===null||d<vessel.draft||gap(p.x,p.z)<(small?4:10)||dockNear(piers,p.x,p.z,a,small)
+ const blocked=!inBounds(p.x,p.z)||d===null||d<vessel.draft||gap(p.x,p.z)<(small?4:10)||obstructed(hazards,clearance,x,z,p.x,p.z)
  if(!blocked){x=p.x;z=p.z;a=p.a;depth=d;mooring=p.anchor}
  notice=blocked?'Swing obstructed · Weigh anchor':p.dragging?'Anchor dragging':'At anchor · '+mooring.rode+' m rode'
 }
 function simulate(dt){
  t+=dt
- const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
- const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:port?port.hazards:shore&&shore.docks,open:!!port}
- let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative},controls,env,dt)
+ const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,reef:plan.level,jibArea:plan.jib,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
+ const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,balance:!!plan.max,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:hazards,open:!!port}
+ let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,reef,jibArea,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
  if($('scenario').value!=='live'||wx.observed)wx.advance(dt*s.rate,x,z,+$('direction').value,+$('strength').value)
@@ -575,14 +614,14 @@ function simulate(dt){
  else{
   if(s.notice.startsWith('Dock')&&approachSpeed>1)hardContact=t+4
   x=s.x;z=s.z;a=s.a;speed=s.speed;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice
-  if(notice.startsWith('Shoal water')){
-   // Say how much water is left under the keel, and how to quiet the alarm while it sounds.
-   notice=alarmFeet?'Shoal water · '+unit.depth(depth-vessel.draft)+' '+unit.depthUnit+' under keel'+(shoal.state==='alarm'?' · Tap depth to silence':''):''
-  }
+  if(!alarmFeet&&notice.startsWith('Shoal water'))notice=''
   if(t<hardContact)notice='Hard contact · Dock'
   voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
  }
- heel=s.heel;relative=s.relative
+ reef=s.reef;jibArea=s.jibArea;heel=s.heel;relative=s.relative
+ if(!plan.max||!$('heelAlert').checked||mooring||motor||!raised[0]||plan.level>=plan.max||abs(heel)<17)heelTime=0
+ else if(abs(heel)>20)heelTime+=dt
+ else if(heelTime<3)heelTime=0
  // Save code and the HUD hold these arrays, so they are filled in place.
  for(let i=0;i<3;i++){trims[i]=s.trims[i];angles[i]=s.angles[i];loose[i]=s.loose[i];power[i]=s.power[i];ideal[i]=s.ideal[i];hoist[i]=s.hoist[i]}
 }
@@ -622,7 +661,7 @@ function draw(){
  // A catamaran flying a hull turns about the hull still in the water, so she rises as she heels.
  boat.position.set(x,wave.y+(vessel.cat?hullOffset*abs(sin(heel*rad)):0),z)
  boat.rotation.set(wave.pitch,-h,roll,'YXZ')
- updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h,hoist,air)
+ updateLand(x,z);rig(t,angles.map(angle=>angle*rad),loose,rudder,h,hoist,air,reef,jibArea)
  if(walker){
   // Ashore she walks at her own pace whatever the passage rate, and the view is from her own eyes.
   if(!mooring?.dock)setAshore(false)
@@ -670,12 +709,12 @@ function loop(now){
    say('Graphics lowered to keep sailing smooth · Change in Settings')
   }
  }
- const movingChart=panel.open&&!$('atlas').hidden&&underway
+ const movingChart=chartRunning()
  if(!panel.open||movingChart){
  if(dt<=0&&!wx.local)simulate(0)
  while(dt>0){let s=Math.min(dt,.032);simulate(s);dt-=s}
  if(movingChart){
-  updateSky();traffic.update(simTime);navigation();instruments();chart(true)
+  updateSky();traffic.update(simTime);navigation();updateWatch();instruments();chart(true)
  }else draw()
  }
  logbook(now)
@@ -751,6 +790,7 @@ function compass(){
  for(let i=0;i<8;i++){path(g,[[0,-67],[0,-97]],i?'#d9e7ee':'#ffbb57',i?5:9);g.rotate(PI/4)}
  }
  $('dial').setAttribute('aria-valuenow',Math.round(35*rudder))
+ updateSteering()
 }
 function legSummary(){
  if(!waypoints.length)return 'Tap open water to add a waypoint'
@@ -854,6 +894,7 @@ $('underway').onclick=()=>{
  underway=!underway
  $('underway').textContent=underway?'Pause sailing':'Sail with chart open'
  $('underway').setAttribute('aria-pressed',underway)
+ volumeUpdate();updateWatch()
  chart(true)
 }
 $('undo').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints.pop();navigation();chart(true)}
@@ -904,8 +945,7 @@ $('moveBoat').onclick=()=>{setMove(true);chart(true)}
 $('cancelMove').onclick=()=>{setMove(false);chart(true)}
 function previewMove(point,index=-1){
  const [u,v]=point,d=sound(u,v)
- const nearDock=(port?.hazards||piers)?.some(([x,z,X,Z])=>distanceTo({x,z,dx:X-x,dz:Z-z,len:Math.hypot(X-x,Z-z)},u,v)<(small?5:12))
- const allowed=inBounds(u,v)&&!onLand(u,v)&&gap(u,v)>(small?5:12)&&!nearDock&&d!==null&&d>=vessel.draft+.1
+ const allowed=inBounds(u,v)&&!onLand(u,v)&&gap(u,v)>clearance&&clearOfObstacles(u,v)&&d!==null&&d>=vessel.draft+.1
  movePoint=allowed?point:null;moveIndex=index
  $('jump').disabled=!allowed
  const location=ll(u,v).map(n=>Math.abs(n).toFixed(5))
@@ -943,8 +983,17 @@ function plotWarning(message){
  plotWarningUntil=performance.now()+2500
  $('leg').textContent=message
 }
-const openWater=(u,v)=>inBounds(u,v)&&!onLand(u,v)&&gap(u,v)>=(small?4:10)
+const openWater=(u,v)=>inBounds(u,v)&&!onLand(u,v)&&gap(u,v)>=(small?4:10)&&clearOfObstacles(u,v)
 // Saved routes for this lake.
+function storeRoutes(next){
+ if(!saveRoutes(next)){
+  $('routeNotice').textContent='Could not save changes. Check browser storage and try again.'
+  return
+ }
+ saved=next
+ $('routeNotice').textContent=''
+ routeList()
+}
 function routeList(){
  const open=!$('routeBook').hidden
  $('openRoutes').setAttribute('aria-expanded',open)
@@ -959,8 +1008,8 @@ function routeList(){
     if(!next||next===route.name)return
     const book=renameRoute(saved,lakeId,i,next)
     if(book===saved){plotWarning('Another route here already has that name.');return}
-    saved=book;saveRoutes(saved);routeList()
-   }],['Delete',()=>{if(confirm('Delete the saved route "'+route.name+'"?')){saved=dropRoute(saved,lakeId,i);saveRoutes(saved);routeList()}}]]){
+    storeRoutes(book)
+   }],['Delete',()=>{if(confirm('Delete the saved route "'+route.name+'"?')){storeRoutes(dropRoute(saved,lakeId,i))}}]]){
    const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label+' '+route.name);b.onclick=act;buttons.append(b)
   }
   row.append(name,buttons)
@@ -968,6 +1017,7 @@ function routeList(){
  }))
 }
 function showRoutes(on){
+ $('routeNotice').textContent=''
  $('routeBook').hidden=!on
  if(on){pick(-1);setAim(false)}
  routeList()
@@ -979,7 +1029,12 @@ $('saveRoute').onclick=()=>{
  const name=routeName(prompt('Name this route',lake.name+' route '+((saved[lakeId]||[]).length+1)))
  if(!name)return
  if((saved[lakeId]||[]).some(r=>r.name.toLowerCase()===name.toLowerCase())&&!confirm('Replace the saved route "'+name+'"?'))return
- saved=keepRoute(saved,lakeId,name,waypoints);saveRoutes(saved);routeList()
+ const next=keepRoute(saved,lakeId,name,waypoints)
+ if(next===saved){
+  $('routeNotice').textContent='This lake has '+routeLimit+' saved routes. Replace one by name or delete one first.'
+  return
+ }
+ storeRoutes(next)
 }
 // Show a saved route on the chart and wait for a yes before it replaces the working route.
 function offerRoute(route){
@@ -1022,7 +1077,7 @@ function markTools(){
  const place=([u,v])=>{const [lat,lon]=ll(u,v);return lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W'}
  $('markInfo').textContent=!shifting?place([u,v])+' · Move it, delete it or tap elsewhere to close.':
   !shiftTo?'Tap the new position. The mark stays put until you confirm.':
-  shiftTo[2]?place(shiftTo)+' · Move here to confirm.':'Choose open water away from shore.'
+  shiftTo[2]?place(shiftTo)+' · Move here to confirm.':'Choose open water clear of shore and docks.'
 }
 $('markMove').onclick=()=>{shifting=true;shiftTo=null;markTools();chart(true)}
 $('markCancel').onclick=()=>{pick(picked);chart(true)}
@@ -1041,7 +1096,7 @@ $('markDelete').onclick=()=>{
 }
 function placeWaypoint(u,v){
  if(!openWater(u,v)){
-  plotWarning('Choose open water away from shore.');return
+  plotWarning('Choose open water clear of shore and docks.');return
  }
  const last=waypoints.at(-1)
  if(last&&Math.hypot(last[0]-u,last[1]-v)<1){
@@ -1051,6 +1106,7 @@ function placeWaypoint(u,v){
   plotWarning('Already at this spot. Choose a point farther from the boat.');return
  }
  plotWarningUntil=0
+ if(waypoints.length>=500){plotWarning('Route full · 500 waypoints');return}
  waypoints.push([u,v,(last?.[2]||0)+1])
  navigation();chart(true)
 }
@@ -1181,13 +1237,14 @@ function chart(big=false){
   g.fillStyle='#092332d9';g.fillRect(-585,421,dx+46,65)
   path(g,[[-562,461],[-562,470],[-562+dx,470],[-562+dx,461]],'white',3)
   g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+(inland?' m':' NM'),-562+dx/2,445)
-  $('position').textContent=(inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in feet':'North up')
+  $('position').textContent=(inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in '+(unit.depthUnit==='ft'?'feet':'metres'):'North up')
   $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=maxZoom
  }
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
 $('go').onclick=()=>{
  if(waypoints.length&&!confirm('Restart at the selected location and clear your route?'))return
+ if(!logSail())return
  locationId=+$('start').value
  $('direction').value=starts[locationId][4];$('direction').oninput()
  clearSail(lakeId,vesselId);restart();panel.close()
@@ -1228,6 +1285,12 @@ function updateUI(){
   if(gauge.down!==down){gauge.down=down;gauge.bar.parentElement.classList.toggle('doused',down);gauge.hoist.setAttribute('aria-pressed',!down)}
   if(gauge.want!==want){gauge.want=want;gauge.tighten.classList.toggle('want',want>0);gauge.ease.classList.toggle('want',want<0)}
  }
+ $('heel').textContent=Math.round(abs(heel))+'°'
+ navigation();updateWatch()
+ compass();chart();instruments();teach();showTarget();drawLens()
+}
+function chartRunning(){return panel.open&&!$('atlas').hidden&&underway}
+function updateWatch(){
  $('depth').textContent=depth===null?'—':unit.depth(depth)
  const watch=shoal.update(performance.now()/1000,depth,alarmFeet*.3048),sounder=$('sounder')
  if(sounder.dataset.watch!==watch){
@@ -1238,15 +1301,28 @@ function updateUI(){
   $('depthLabel').textContent=watch==='unknown'?'No sounding':watch==='clear'?'Depth':'Shallow'
   sounder.setAttribute('aria-label',watch==='alarm'?'Shallow water alarm. Press to silence.':'Depth')
  }
- if(watch==='alarm'&&enabled&&!panel.open&&performance.now()-pipped>1300){pipped=performance.now();ambience.pips()}
- $('heel').textContent=Math.round(abs(heel))+'°'
+ if(watch==='alarm'&&enabled&&(!panel.open||chartRunning())&&performance.now()-pipped>1300){pipped=performance.now();ambience.pips()}
  // A close approach outranks trim advice but not grounding, shore, dock or mooring warnings.
- const urgent=/^(Shoal|Close to shore|Dock|Chart limit|Hard contact|Anchor dragging|Swing obstructed|Aground)/.test(notice)
- const text=traffic.threat&&!urgent?'Close approach · '+traffic.threat.text:notice
+ const urgent=/^(Hull flying high|Shoal|Close to shore|Dock|Chart limit|Hard contact|Anchor dragging|Swing obstructed|Aground)/.test(notice)
+ const collision=traffic.threat&&!urgent
+ const shallow=watch==='alarm'||watch==='silenced'
+ const margin=depth===null?'Shallow water':'Shoal water · '+unit.depth(depth-vessel.draft)+' '+unit.depthUnit+' under keel'
+ const shoaling=notice.startsWith('Shoal water')
+ const advice=heelTime>=3?'High heel · Take reef '+(plan.level+1):''
+ const text=collision?'Close approach · '+traffic.threat.text:
+  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||notice
+ const banner=$('chartAlert')
+ const warning=urgent&&!shoaling||collision?text:advice
+ const sounding=shallow?margin:watch==='unknown'?'No sounding':''
+ const message=[warning,sounding].filter(Boolean).join(' · ')
+ banner.hidden=!chartRunning()||!message
+ if(!banner.hidden){
+  if($('chartWarning').textContent!==message)$('chartWarning').textContent=message
+  $('chartSilence').hidden=watch!=='alarm'
+ }
  if($('status').textContent!==text)$('status').textContent=text
- $('status').classList.toggle('danger',text!==notice)
- $('status').classList.toggle('alert',urgent||text!==notice)
- compass();chart();instruments();navigation();teach();showTarget();drawLens()
+ $('status').classList.toggle('danger',!!collision)
+ $('status').classList.toggle('alert',!!(urgent||collision||advice||watch==='alarm'))
 }
 function shoreView(){
  view=3;document.body.classList.remove('cockpit')
@@ -1266,7 +1342,7 @@ function changeCamera(){
 let audio,volume,engine,ambience,enabled=false
 function volumeUpdate(){
  if(audio){
-  ambience.enable(enabled&&!panel.open)
+  ambience.enable(enabled&&!panel.open,enabled&&(!panel.open||chartRunning()))
   volume.gain.setTargetAtTime(enabled&&!panel.open?.32:0,audio.currentTime,.12)
   engine.gain.setTargetAtTime(enabled&&motor&&!panel.open?.035+.05*abs(orders[order][0]):0,audio.currentTime,.12)
  }
@@ -1301,7 +1377,7 @@ $('sound').onclick=()=>{
 function show(id){
  if(panel.open){panel.close();return}
  resetInput();toggleRadar(false)
- for(let k of ['break','prefs','atlas','guide','journal','polarView'])$(k).hidden=k!==id
+ for(let k of ['break','prefs','atlas','guide','journal','polarView','sailPlan'])$(k).hidden=k!==id
  if(id==='prefs'){
   frameNote()
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
@@ -1309,7 +1385,7 @@ function show(id){
  if(id==='atlas'){
   setAim(false);plotWarningUntil=0
   setMove(false)
-  underway=false;$('underway').textContent='Sail with chart open';$('underway').setAttribute('aria-pressed','false')
+  underway=false;$('chartAlert').hidden=true;$('underway').textContent='Sail with chart open';$('underway').setAttribute('aria-pressed','false')
   chart(true)
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
@@ -1317,16 +1393,38 @@ function show(id){
 panel.onclose=()=>{pick(-1);if(offered)offerRoute(null);resetPlotInput();volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
+const settingsTabs=[...$('prefs').querySelectorAll('[role=tab]')]
+function selectSettingsTab(tab){
+ for(const item of settingsTabs){
+  const selected=item===tab
+  item.setAttribute('aria-selected',selected)
+  item.tabIndex=selected?0:-1
+  $(item.getAttribute('aria-controls')).hidden=!selected
+ }
+}
+for(const [i,tab] of settingsTabs.entries()){
+ tab.onclick=()=>selectSettingsTab(tab)
+ tab.onkeydown=e=>{
+  const count=settingsTabs.length
+  const index={ArrowLeft:(i+count-1)%count,ArrowRight:(i+1)%count,Home:0,End:count-1}[e.key]
+  if(index===undefined)return
+  e.preventDefault()
+  e.stopPropagation()
+  selectSettingsTab(settingsTabs[index])
+  settingsTabs[index].focus()
+ }
+}
+selectSettingsTab($('tabBoat'))
 $('settings').onclick=()=>show('prefs')
 $('howTo').onclick=()=>{panel.close();show('guide')}
 $('guideDone').onclick=()=>panel.close()
 // Target speed and polar, both from the physics model.
-const hull={drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,cat:vessel.cat},curveFor=polars(hull)
+const hull={drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,balance:!!plan.max,cat:vessel.cat},curveFor=polars(hull)
 let aim=null,aimed=0
 // The speed she should reach on this wind angle with the sails now set, or null under power or bare poles.
 function targetNow(){
  if(motor||mooring||!raised.some((up,i)=>up&&i<sailsCount)||wind<.5)return null
- return targetSpeed(hull,wind,abs(relative),raised)
+ return targetSpeed(hull,wind,abs(relative),raised,crewPlaces[crewPlace][0],plan.level,plan.jib)
 }
 function showTarget(){
  // Settling the model costs a little, so refresh a few times a second rather than every frame.
@@ -1335,7 +1433,7 @@ function showTarget(){
  if($('speedTarget').textContent!==text)$('speedTarget').textContent=text
 }
 function drawPolar(){
- const g=$('polar').getContext('2d'),curve=curveFor(wind,raised),now=targetNow()
+ const g=$('polar').getContext('2d'),curve=curveFor(wind,raised,crewPlaces[crewPlace][0],plan.level,plan.jib),now=targetNow()
  const top=Math.max(1,Math.ceil(Math.max(curve.top,abs(speed))*+unit.speed(1,4))),scale=270/top*+unit.speed(1,4)
  const at=(angle,knots)=>[40+sin(angle*rad)*knots*scale,320-cos(angle*rad)*knots*scale]
  g.clearRect(0,0,480,640);g.lineWidth=1.5;g.font='500 20px Inter Variable';g.textBaseline='middle'
@@ -1366,7 +1464,7 @@ function drawPolar(){
  const [u,v]=at(abs(relative),abs(speed))
  path(g,[[40,320],at(abs(relative),top/+unit.speed(1,4))],'#ffb15c88',2)
  g.beginPath();g.arc(u,v,9,0,PI*2);g.fillStyle='#ff8e3a';g.fill();g.strokeStyle='white';g.lineWidth=2.5;g.stroke()
- $('polarName').textContent=vessel.name+' · '+unit.speed(wind,0)+' '+unit.speedUnit+' wind'
+ $('polarName').textContent=boatLabel(vessel)+plan.summary()+' · '+unit.speed(wind,0)+' '+unit.speedUnit+' wind'
  const made=unit.speed(abs(speed))+' '+unit.speedUnit
  $('polarNow').textContent=motor?'Under power: no sailing target. Making '+made+'.':now===null?'No sail set, so no target.':
   'Wind '+Math.round(abs(relative))+'° off the bow · Target '+unit.speed(now)+' '+unit.speedUnit+' · Making '+made+(now>.3?' ('+Math.round(100*abs(speed)/now)+'%)':'')
@@ -1401,7 +1499,7 @@ function moveCrew(to){
  crewPlace=(to+crewPlaces.length)%crewPlaces.length
  $('crewAt').textContent=crewPlaces[crewPlace][1]
  $('crew').setAttribute('aria-label','Crew '+crewPlaces[crewPlace][1].toLowerCase()+'. Press to move them.')
- setCrew(crewPlaces[crewPlace][0])
+ setCrew(crewPlaces[crewPlace][0]);aimed=-Infinity
 }
 if(vessel.cat){
  $('crewControl').hidden=false
@@ -1472,22 +1570,22 @@ function journal(){
   title.textContent=e.lake+' · '+e.boat+(e.started?' · '+new Date(e.started).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'')
   detail.textContent=sailLine(e)
   remove.textContent='Delete';remove.setAttribute('aria-label','Delete the entry for '+title.textContent)
-  remove.onclick=()=>{if(confirm('Delete this log entry?')){passages.splice(i,1);savePassages(passages);journal()}}
+  remove.onclick=()=>{if(confirm('Delete this log entry?')){if(storeJournal(passages.filter((_,j)=>j!==i)))journal()}}
   text.append(title,detail);row.append(text,remove)
   return row
  }))
 }
 $('openLog').onclick=()=>{panel.close();show('journal');journal()}
-$('journalClose').onclick=()=>{logSail();saveLog(true);journal()}
+$('journalClose').onclick=()=>{if(logSail()){saveLog(true);journal()}}
 $('journalDone').onclick=()=>panel.close()
 const brand=document.querySelector('header')
-brand.onclick=$('settings').onclick
+brand.onclick=()=>{selectSettingsTab($('tabBoat'));show('prefs');$('prefsBoat').scrollTop=0}
 brand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();brand.click()}}
 if(inland)for(const o of Array.from($('rate').options))if(+o.value>5)o.remove()
 $('map').onclick=()=>show('atlas')
 $('close').onclick=$('resume').onclick=()=>panel.close()
 panel.onclick=e=>{if(e.target===panel&&!panel.matches(':hover'))panel.close()}
-for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
+for(let el of document.querySelectorAll('.reset'))el.onclick=()=>{if(!logSail())return;clearSail(lakeId,vesselId);restart();updateUI();panel.close()}
 for(let el of document.querySelectorAll('#strength,#direction')){
  el.oninput=e=>{
   if(e){windEdited=true;if(el.id==='strength')winds[lakeId]=+el.value}
@@ -1524,6 +1622,7 @@ window.onkeydown=e=>{
  if(k==='h')document.body.classList.toggle('clean')
  if(k==='k')secure()
  if(k==='o'&&!$('quickAshore').hidden)setAshore(!walker)
+ if(k==='z')plan.step(e.shiftKey?-1:1)
  if(k==='t'&&vessel.cat)moveCrew(crewPlace+1)
  if(k==='e')setMotor(true,order+1)
  if(k==='q')setMotor(true,order-1)
@@ -1559,6 +1658,45 @@ function touchPoint(e){
 function span(p,q){
  return Math.max(8,Math.hypot(p.x-q.x,p.y-q.y))
 }
+// Quadratic travel gives the middle half of the track to gentle turns.
+const steering=$('steering')
+function updateSteering(){
+ const value=helm?.slider?helm.value:rudder
+ const degrees=Math.round(35*value)
+ const position=50+50*Math.sign(value)*Math.sqrt(Math.abs(value))
+ steering.style.setProperty('--position',position.toFixed(1)+'%')
+ if(steering.getAttribute('aria-valuenow')!==String(degrees)){
+  steering.setAttribute('aria-valuenow',degrees)
+  steering.setAttribute('aria-valuetext',degrees?Math.abs(degrees)+' degrees '+(degrees<0?'port':'starboard'):'Centered')
+  $('deflection').textContent=Math.abs(degrees)+'°'
+ }
+}
+function slide(e){
+ if(!helm?.slider||helm.id!==e.pointerId)return
+ const track=steering.querySelector('i').getBoundingClientRect()
+ const x=clamp(2*(e.clientX-track.left)/track.width-1,-1,1)
+ helm.value=x*Math.abs(x)
+ updateSteering()
+}
+steering.onpointerdown=e=>{
+ if(e.button!==0||helm)return
+ steering.setPointerCapture(e.pointerId)
+ helm={slider:true,id:e.pointerId,value:0}
+ slide(e)
+}
+steering.onpointermove=slide
+steering.oncontextmenu=e=>e.preventDefault()
+steering.onpointerup=steering.onpointercancel=steering.onlostpointercapture=e=>{
+ if(helm?.slider&&helm.id===e.pointerId)helm=null
+}
+steering.onkeydown=e=>{
+ const sign={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key]
+ if(!sign||helm&&!helm.keyboard)return
+ e.preventDefault();e.stopPropagation()
+ const value=clamp((helm?.value??0)+sign/35,-1,1)
+ helm={slider:true,keyboard:true,value}
+}
+steering.onkeyup=steering.onblur=()=>{if(helm?.keyboard)helm=null}
 function helmAtScreen(pointer){
  const project=p=>{
   p.applyMatrix4(wheel.matrixWorld).project(cam)

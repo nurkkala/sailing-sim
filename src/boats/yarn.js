@@ -17,8 +17,8 @@ export function sailFlow(sail,span,reverse=false,flying=false){
   yarns.push({side,row,yarn})
  }
  const root=new T.Vector3(),end=new T.Vector3()
- return (t,angle,flutter,windFrom,error,flow,air)=>{
-  const visible=sail.visible&&sail.scale.y>.65
+ return (t,angle,flutter,windFrom,error,flow,air,exposed=1)=>{
+  const visible=sail.visible&&sail.scale.y>.5
   const scale=sail.scale.x
   // Bake the varying draft into the mesh so a flat luffing sail can
   // still ripple across its plane. Keep the attached edges fixed.
@@ -27,7 +27,7 @@ export function sailFlow(sail,span,reverse=false,flying=false){
    for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
     const k=idx(i,j),s=i/n,v=j/m
     const wave=sin(13*s+5*v-19*t)+.44*sin(27*s-11*v-31*t)
-    const amp=flutter*span*.048*s*(1-v)*min(1,v*10)
+    const amp=flutter*span*exposed*.048*s*(1-v)*min(1,v*10)
     pos.setX(k,(flying?pos.getX(k):rest[k*3]*scale)+wave*amp)
    }
    pos.needsUpdate=true
@@ -42,10 +42,10 @@ export function sailFlow(sail,span,reverse=false,flying=false){
    const windward=side*windFrom>0
    const lift=min(1,max(0,(windward?error:-error)/19))
    const stall=max(1-flow,lift)
-   const length=span*.225,slack=max(0,1-air/2)
+   const length=span*exposed*.225,slack=max(0,1-air/2)
    const buf=yarn.geometry.attributes.position
    yarn.position.copy(sail.position)
-   yarn.scale.y=sail.scale.y
+   yarn.scale.y=sail.scale.y;yarn.scale.z=sail.scale.z
    // Turn the ribbon across its line of travel even when it lifts vertically.
    const slope=Math.atan2((1-slack)*stall*.68-slack,(1-.65*stall)*(1-.88*slack))
    const along=-sin(slope),up=Math.cos(slope)

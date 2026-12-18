@@ -4,11 +4,11 @@
 
 [**Launch the sailing simulator**](https://nurkkala.github.io/sailing-sim/)
 
-Choose any boat on any of three lakes. Tap the lake name or settings gear, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
+Choose any boat on any of three lakes. Tap the lake name or choose **Settings → Boat**, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
 
 | Quick start | Rig and controls |
 | --- | --- |
-| [Apostle Islands, Lake Superior](https://nurkkala.github.io/sailing-sim/) | Island Packet 38 cutter with a wheel, main, jib and staysail |
+| [Apostle Islands, Lake Superior](https://nurkkala.github.io/sailing-sim/) | **Joy**, an Island Packet 38 cutter with a wheel, main, jib and staysail |
 | [Lake Harriet, Minneapolis](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop) | 12-foot training sloop with a tiller, main and jib |
 | [Dowling Lake, Douglas County, Wisconsin](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sunfish) | Sunfish with a tiller and a single lateen sail |
 | [Bayfield harbor, Apostle Islands](https://nurkkala.github.io/sailing-sim/) | Choose **Bayfield • off the City Dock** in the chart plotter's start list. The town climbs the hill behind the City Dock, the marina and the Madeline Island ferry. Hold your heading, slow down and **Tie up** along the dock head. Going ashore is unfinished and hidden: add `&ashore=1` to the address and, once tied up, **Go ashore** (`O`) lets you walk the streets with the walking pad or `W A S D`, dragging to look around; **Back aboard** returns you to the boat from anywhere |
@@ -26,7 +26,13 @@ Drag a tiller to the left to turn the bow right. Drag right to turn left. You ca
 
 The wind instrument and orange arrow show true wind. Trim hints, automatic trim and heel respond to apparent wind, which changes as the boat moves. Expect a little sideways drift to leeward. A hard turn costs speed, so build up speed before tacking. If you stall head to wind, use the motor to regain steerage.
 
-The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All three boats use approximate performance curves for simulation.
+The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All four boats use approximate performance curves for simulation.
+
+The settings gear reopens your last tab during a session. **Boat** has the launch controls and sailing guide. **Sail** holds trim, reefing, passage speed and the shallow alarm. **Weather** includes wind and the local clock. **Display** holds graphics, night lighting and accessibility options. **Units** controls instrument measurements.
+
+On **Joy** and the **training sloop**, hold the Main label or open **Settings → Sail** to choose a reef. **Z** takes in one reef and **Shift+Z** shakes one out. Tap the label to douse or raise the sail without losing your selection. Joy carries 75%, 50% or 30% of full mainsail area at reefs 1–3. The sloop has the first two. Settings can suggest reefing after sustained heel above 20°.
+
+Hold **Jib** on Joy to choose how much sail to expose in 25% steps, including fully furled. The staysail works independently. Sail area and balance are estimates that affect drive, heel, helm and target speed. The trim bar measures how well the remaining sail draws. Saved sails remember the selections.
 
 Watch the red port and green starboard telltales on each sail. Both stream aft when the sail draws. Trim in if the windward yarn lifts, ease if the leeward one lifts. Turn on sound to hear the sail flutter, water against the hull and occasional local wildlife. In a thunderstorm, count the seconds from a flash to its thunder and divide by three for the distance in kilometres. Under bare poles in a breeze the halyards tap the mast, faster as the wind rises. A sheet hisses while it runs, and on the cutter the winch clicks as you grind one in. Both stop when the sheet reaches the end of its travel.
 
@@ -36,11 +42,11 @@ The wind setting describes exposed water. Land and trees shelter the boat and be
 
 Slow to **1 kn or less**. Use **Drop anchor** above the instruments, on the chart, or press **K**. The plotter shows the rode length and swing circle. Watch for dragging in high winds. Choose **Weigh anchor** to leave.
 
-Approach a modeled pier on Harriet or Dowling nearly parallel at the same low speed and choose **Tie up**. A hard impact stops the boat and delays tying up. **Cast off** before using sail or motor to leave. Your saved sail remembers an anchor or dock lines.
+Approach a modeled pier on Harriet or Dowling, or the City Dock at Bayfield, nearly parallel at the same low speed and choose **Tie up**. A hard impact stops the boat and delays tying up. **Cast off** before using sail or motor to leave. Your saved sail remembers an anchor or dock lines.
 
 ## Sail
 
-Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the helm or hold Port or Stbd. Tap the round chart, then tap blue water to add each waypoint. For finer control, select **Add waypoints**, drag the chart under the crosshair and press **Drop waypoint**. Choose **Back to helm** to keep sailing with the route. The Radar panel controls weather and vessel sources independently.
+Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the dashboard slider toward Port or Stbd. The center gives fine control and the ends give full rudder. Release to center. With the slider focused, hold an arrow key to build up rudder in one-degree steps. Tap the round chart, then tap blue water to add each waypoint. For finer control, select **Add waypoints**, drag the chart under the crosshair and press **Drop waypoint**. Choose **Back to helm** to keep sailing with the route. The Radar panel controls weather and vessel sources independently.
 
 On a keyboard, use A and D to steer, C for the camera, M for the chart, B for binoculars and V for radar. Escape closes the binoculars or radar. 1, 2 and 3 douse or raise each sail. E and Q step the motor ahead and astern and X stops it. Space pauses the simulation. Press ? for the full list. Scroll over the chart to zoom.
 
@@ -62,7 +68,7 @@ Aground, the boat stops and will not move toward shallower water or the shore. H
 
 ## Shallow-water alarm
 
-The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.
+The depth readout flashes and, with sound on, pips when the water is shallower than the alarm depth. The status line shows how much water is left under the keel. Tap the depth readout to silence the alarm. With **Sail with chart open** active, the plotter shows the clearance and a **Silence** button. Pausing the chart also pauses the alarm. It stays marked **Shallow** until you reach clearly deeper water, then re-arms. Set the alarm depth, or turn it off, under **Shallow alarm** in Settings. The setting is kept separately for each lake. Where the chart has no soundings the readout says **No sounding** instead of warning.
 
 ## Guided first sail
 
@@ -70,15 +76,15 @@ A first visit offers **Take the first-sail lesson**. It walks through seven step
 
 ## Target speed and polar
 
-Under sail the speed label reads **SPEED / 6.7**: the second number is the speed this boat should settle at on the present wind angle with the sails now set. Tap the speed readout for the polar: the curve of target speed against wind angle, your present speed as an orange dot, and the best angles for making ground upwind and downwind. The polar is worked out by running the simulator's own physics to a steady speed on each heading, so it changes with the wind and when a sail is doused. The target is hidden under power and with no sail set.
+Under sail the speed label reads **SPEED / 6.7**: the second number is the speed this boat should settle at on the present wind angle with the sails now set. Tap the speed readout for the polar: the curve of target speed against wind angle, your present speed as an orange dot, and the best angles for making ground upwind and downwind. The polar is worked out by running the simulator's own physics to a steady speed on each heading, so it changes with the wind and when a sail is doused. On the Hobie 16, the target and polar also change when you move the crew. The target is hidden under power and with no sail set.
 
 ## Captain's log
 
-Pause, then **Captain's log**. The top box shows the sail in progress: time under way, distance, average and top speed, weather and wind. A sail is written into the log when you restart, if it lasted at least a minute and covered 50 m, or when you press **Log this sail**. Time paused, at anchor or alongside is left out, and moving the boat adds no distance. Entries are kept in the browser across reloads, for every lake and boat together, and each can be deleted.
+Pause, then **Captain's log**. The top box shows the sail in progress: time under way, distance, average and top speed, weather and wind. After at least one minute and 50 m, you can press **Log this sail**. Restarting or selecting **Start new sail** also logs a qualifying trip before replacing it. Starting a different boat or lake keeps the previous combination resumable. Time paused, at anchor or alongside is left out, and moving the boat adds no distance. Entries are kept in the browser across reloads, for every lake and boat together, and each can be deleted.
 
 ## Units
 
-Settings has a **Units** section: depth in feet or metres, speed and distance in knots and nautical miles, km/h and kilometres, or mph and miles, temperature in Fahrenheit or Celsius, and pressure in inches of mercury or hectopascals. The choice applies to the instruments, chart soundings, the shallow alarm and its depth list, waypoint and close-approach readouts and the guide, and is remembered. Radar range rings, the chart scale bar, anchor rode and the wind setting stay in nautical miles, metres and knots.
+The **Units** tab in Settings lets you choose depth in feet or metres, speed and distance in knots and nautical miles, km/h and kilometres, or mph and miles, temperature in Fahrenheit or Celsius, and pressure in inches of mercury or hectopascals. The choice applies to the instruments, chart soundings, the shallow alarm and its depth list, waypoint and close-approach readouts and the guide, and is remembered. Radar range rings, the chart scale bar, anchor rode and the wind setting stay in nautical miles, metres and knots.
 
 ## Close approaches
 
@@ -90,15 +96,15 @@ From dusk to dawn, and in visibility under a mile, every vessel shows the lights
 
 ## Raindrops
 
-Off by default. Turn on **Raindrops on the lens** in Settings and, in rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Reduce wake and spray** halves them. The **Reduce motion** setting keeps them few and still.
+Off by default. Turn on **Raindrops on the lens** in **Settings → Display** and, in rain, drops gather on the camera lens, more of them in heavier rain, and dry off when it stops. They sit under every control and never take a touch. **Reduce wake and spray** halves them. The **Reduce motion** setting keeps them few and still.
 
 ## Graphics quality
 
-**Graphics** in Settings chooses High, Balanced or Low. High draws up to two device pixels per point. Balanced is the look the simulator has always had. Low draws one pixel per point, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
+**Graphics** in **Settings → Display** chooses High, Balanced or Low. High draws up to two device pixels per point. Balanced is the look the simulator has always had. Low draws one pixel per point, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
 
 ## Access
 
-**Text size** in Settings enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard helm key and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
+**Text size** in **Settings → Display** enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard track and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
 
 ## Night instruments
 
@@ -108,6 +114,7 @@ After dark the instruments, chart and radar switch to dim red so they do not dro
 
 * **Next waypoint.** Look for the pink **WP** diamond in cockpit and exterior views. An edge arrow points toward a waypoint outside your view. Tap either to look toward it. You still steer. The helm shows true bearing, nautical miles and ETA. A second line gives cross-track error (**XTE**), how far you have slid to port or starboard of the straight line to the mark, and **VMG**, your speed toward it. ETA uses VMG, so it shows a dash while the mark is getting farther away.
 * **Edit the route.** On the chart, tap a numbered mark to move or delete it. The other marks keep their order.
+* **Saved routes.** Keep up to 30 named routes per lake. At the limit, choose an existing name to replace with confirmation, or delete a route first.
 * **Move boat.** Pick a waypoint or tap open water, then confirm with **Move here**. Choosing a waypoint advances the route through it. Tapping water keeps your route. Both moves clear the old track and keep your heading.
 
 ## Layout
@@ -143,6 +150,6 @@ git push origin "$release:refs/heads/gh-pages"
 
 Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all three.
 
-`KIND=unit npm test` runs only the logic tests, in a second or two with no browser. On GitHub those run on every push. The browser tests run on `main`, nightly, and on request for a branch from **Actions > Test > Run workflow**, split across six machines with `SHARD=1/6` to `SHARD=6/6`. A test may add `?warp=4` to the address to run the simulation clock four times faster while it waits for a boat to stop or a vessel to pass. `JOBS=2` runs tests side by side on one machine, but the browser tests are sensitive to a crowded machine. No test depends on the live weather or vessel feeds. Run `npm test` with Python 3, Python Playwright and Chromium to run every `tools/test-*.mjs` and `tools/test-*.py`. It builds the simulator into a temporary directory and serves it on port 3000 for the browser tests. `tools/test-pages.py` tests the committed `docs/` build instead. Set `CHROMIUM` to the browser's path when it is not `/usr/bin/chromium`. Without one, Playwright's own Chromium is used. `npm test -- pages` runs only the tests whose names contain `pages`. The live weather and AIS feeds need network access.
+`KIND=unit npm test` runs only the logic tests, in a second or two with no browser. On GitHub those run on every push. The browser tests run on `main`, nightly, and on request for a branch from **Actions > Test > Run workflow**, split across eight machines with `SHARD=1/8` to `SHARD=8/8`. A test may add `?warp=4` to the address to run the simulation clock four times faster while it waits for a boat to stop or a vessel to pass. `JOBS=2` runs tests side by side on one machine, but the browser tests are sensitive to a crowded machine. No test depends on the live weather or vessel feeds. Run `npm test` with Python 3, Python Playwright and Chromium to run every `tools/test-*.mjs` and `tools/test-*.py`. It builds the simulator into a temporary directory and serves it on port 3000 for the browser tests. `tools/test-pages.py` tests the committed `docs/` build instead. Set `CHROMIUM` to the browser's path when it is not `/usr/bin/chromium`. Without one, Playwright's own Chromium is used. `npm test -- pages` runs only the tests whose names contain `pages`. The live weather and AIS feeds need network access.
 
 [Third-party notices](public/THIRD_PARTY_NOTICES.txt)

@@ -12,7 +12,7 @@ export const waters={
 }
 // motor is the speed under power in knots. Every boat has one, even where the real boat would not.
 export const fleet={
- cutter:{name:'Island Packet 38',description:'38 ft cutter · Wheel · Main, jib and staysail',drive:[.51,.32,.17],draft:1.37,limit:8.3,motor:6.4,zoom:33.8,focus:6.38,eye:[0,2.82,5.73],size:1},
+ cutter:{name:'Joy',model:'Island Packet 38',description:'38 ft cutter · Wheel · Main, jib and staysail',drive:[.51,.32,.17],draft:1.37,limit:8.3,motor:6.4,zoom:33.8,focus:6.38,eye:[0,2.82,5.73],size:1},
  sloop:{name:'Training sloop',description:'12 ft · Tiller · Main and jib',drive:[.69,.31],draft:.86,limit:5.6,motor:4.4,zoom:11.2,focus:2.02,eye:[.26,1.34,2.32],size:.324},
  // cat: pace is speed as a share of the wind, close how much wider her no-go zone is in degrees,
  // stiff the wind load that lifts the windward hull with the crew in, and crew how much their weight out adds to it.

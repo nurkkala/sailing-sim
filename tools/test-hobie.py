@@ -27,7 +27,7 @@ with sync_playwright() as p:
  page.keyboard.press('t');assert read('crewAt')=='In'
  assert 'in' in page.locator('#crew').get_attribute('aria-label').lower()
  # A fresh breeze on the beam with the crew sitting in: the windward hull lifts and she says so.
- page.evaluate("document.getElementById('settings').click()");page.select_option('#beaufort','5');page.keyboard.press('Escape')
+ page.evaluate("document.getElementById('settings').click()");page.locator('#tabWeather').click();page.select_option('#beaufort','5');page.keyboard.press('Escape')
  page.wait_for_function("parseInt(document.querySelector('#heel').textContent)>=8",timeout=120000)
  high=heel();print('Crew in, heel',high,'·',read('status'))
  page.wait_for_function("document.querySelector('#status').textContent.includes('Hull flying high')||parseInt(document.querySelector('#heel').textContent)>=12")

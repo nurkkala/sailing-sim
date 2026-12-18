@@ -27,6 +27,7 @@ with sync_playwright() as p:
  fahrenheit=int(text('temp')[:-2]);inches=float(text('pressure').split()[0]);knots=float(text('wind'))
  def choose(**units):
   click('settings')
+  page.locator('#tabUnits').click()
   for id,value in units.items():page.select_option('#'+id,value)
   click('close')
   # Two frames, however long they take on this machine.
@@ -40,6 +41,7 @@ with sync_playwright() as p:
  assert abs(float(text('wind'))-knots*1.852)<4,(text('wind'),knots)
  # The alarm list is in metres, keeps roughly the depth it had (4 ft), and its note follows.
  click('settings')
+ page.locator('#tabSail').click()
  options=el('alarmDepth').locator('option').all_text_contents()
  assert options[:3]==['Off','1 m','1.5 m'],options
  assert el('alarmDepth').locator('option:checked').text_content()=='1 m'

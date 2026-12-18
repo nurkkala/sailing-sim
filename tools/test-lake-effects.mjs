@@ -140,3 +140,16 @@ console.log('Hull audio, sail flutter, mute, calls and foghorn passed')
  assert.ok(out.waveLength<long&&out.waveLength>long*.8)
  console.log('Wavelength and hull response passed: cutter rolls %s° at 13 kn and %s° at 25 kn, Sunfish %s° at 13 kn',roll(moderate,cutter).toFixed(1),roll(fresh,cutter).toFixed(1),roll(moderate,sunfish,true).toFixed(1))
 }
+
+// Luffing displaces the free cloth, then stops when trim recovers.
+sail.visible=true
+const cloth=sail.geometry.attributes.position
+const tipX=()=>cloth.getX(10*21+20)
+flow(1,0,1,60,30,0,14)
+const looseX=tipX()
+flow(1.1,0,1,60,30,0,14)
+assert.notEqual(tipX(),looseX)
+flow(2,0,0,60,0,1,14)
+assert.equal(tipX(),.5)
+flow(3,0,0,0,0,0,0)
+assert.equal(tipX(),.5)

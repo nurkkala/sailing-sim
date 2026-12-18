@@ -1,6 +1,6 @@
 // Cross-track error and waypoint VMG: node tools/test-route.mjs
 import assert from 'node:assert/strict'
-import {legProgress,groundTrack} from '../src/sim/route.js'
+import {legProgress,groundTrack,keepRoute} from '../src/sim/route.js'
 const near=(a,b,tol=1e-6)=>assert.ok(Math.abs(a-b)<=tol,a+' is not '+b)
 const kn=.51444
 // A leg running due north for a kilometre. North is negative z.
@@ -64,7 +64,7 @@ v=track(0,0,0,true);near(v[0],0);near(v[1],0)
 }
 // Saved routes by lake.
 {
- const {routeBook,routeName,keepRoute,renameRoute,dropRoute}=await import('../src/sim/route.js')
+ const {routeBook,routeName,renameRoute,dropRoute}=await import('../src/sim/route.js')
  let book=routeBook(null)
  assert.deepEqual(book,{})
  book=keepRoute(book,'dowling','Island loop',[[0,0,1],[100,0,2]])
@@ -98,4 +98,13 @@ v=track(0,0,0,true);near(v[0],0);near(v[1],0)
  assert.equal(routeName('  Evening   loop  '),'Evening loop');assert.equal(routeName('   '),'');assert.equal(routeName(null),'')
  assert.equal(routeName('x'.repeat(60)).length,40)
 }
+
+// At capacity only an explicit replacement is allowed. Never evict a trip.
+let full={}
+for(let i=0;i<30;i++)full=keepRoute(full,'dowling','Trip '+i,[[i,0,1]])
+assert.equal(keepRoute(full,'dowling','One more',[[7,4,1]]),full)
+assert.equal(full.dowling.at(-1).name,'Trip 0')
+const updated=keepRoute(full,'dowling','trip 0',[[9,4,1]])
+assert.deepEqual(updated.dowling.at(-1).points,[[9,4]])
+assert.equal(updated.dowling.length,30)
 console.log('Cross-track error, waypoint VMG and ground track passed')

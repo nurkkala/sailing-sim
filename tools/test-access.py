@@ -24,9 +24,10 @@ with sync_playwright() as p:
  small=el('status').bounding_box()['height']
  # Largest text: the notice grows, and it and the settings panel still fit the screen.
  click('settings')
- before=page.evaluate("document.querySelector('#prefs label').getBoundingClientRect().height")
+ page.locator('#tabDisplay').click()
+ before=page.evaluate("document.querySelector('#prefsDisplay label').getBoundingClientRect().height")
  page.select_option('#textSize','1.3')
- assert abs(page.evaluate("document.querySelector('#prefs label').getBoundingClientRect().height")/before-1.3)<.06
+ assert abs(page.evaluate("document.querySelector('#prefsDisplay label').getBoundingClientRect().height")/before-1.3)<.06
  assert inside('panel')
  if os.environ.get('SHOTS'):page.screenshot(path=os.environ['SHOTS']+'/large-text.png')
  click('close')
@@ -49,21 +50,21 @@ with sync_playwright() as p:
  page.wait_for_timeout(300)
  page.reload();page.wait_for_function(ready)
  assert el('textSize').input_value()=='1.3'
- click('settings');page.select_option('#textSize','1');click('close')
+ click('settings');page.locator('#tabDisplay').click();page.select_option('#textSize','1');click('close')
  page.wait_for_timeout(300)
  assert 'text' not in page.evaluate("localStorage.getItem('sailing-sim:v1:settings')")
  # Cues beyond colour are an option, off to begin with: plain underlines, a solid bar, no underlined sheet.
  weak="()=>{const bar=document.querySelector('.power');bar.classList.add('weak');const s=String(getComputedStyle(bar).backgroundImage);bar.classList.remove('weak');return s}"
- assert page.evaluate("getComputedStyle(document.querySelector('.helm button+button')).borderBottomStyle")=='solid'
+ assert page.evaluate("getComputedStyle(document.querySelector('.helm u+u')).borderBottomStyle")=='solid'
  assert not page.evaluate(weak).startswith('repeating-linear-gradient')
  assert not el('cues').is_checked()
- click('settings');el('cues').check();click('close')
- # Switched on, and remembered. The starboard helm key has a broken underline, low power is striped, and the sheet to haul is underlined and bold.
+ click('settings');page.locator('#tabDisplay').click();el('cues').check();click('close')
+ # Switched on, and remembered. The starboard track has a broken underline, low power is striped, and the sheet to haul is underlined and bold.
  page.wait_for_timeout(300)
  page.reload();page.wait_for_function(ready)
  assert el('cues').is_checked()
- assert page.evaluate("getComputedStyle(document.querySelector('.helm button+button')).borderBottomStyle")=='dashed'
- assert page.evaluate("getComputedStyle(document.querySelector('.helm button')).borderBottomStyle")=='solid'
+ assert page.evaluate("getComputedStyle(document.querySelector('.helm u+u')).borderBottomStyle")=='dashed'
+ assert page.evaluate("getComputedStyle(document.querySelector('.helm u')).borderBottomStyle")=='solid'
  assert page.evaluate("""()=>{const bar=document.querySelector('.power');bar.classList.add('weak');const s=String(getComputedStyle(bar).backgroundImage);bar.classList.remove('weak');return s}""").startswith('repeating-linear-gradient')
  assert page.evaluate("""()=>{const key=document.querySelector('[data-key=w]');key.classList.add('want');const out=getComputedStyle(key).textDecorationLine+' '+getComputedStyle(key).fontWeight;key.classList.remove('want');return out}""")=='underline 700'
  assert not errors,errors
@@ -78,7 +79,7 @@ with sync_playwright() as p:
   if reduce:
    assert page.evaluate("getComputedStyle(document.querySelector('.power')).transitionDuration") in ('0s','0s, 0s')
    assert page.evaluate("getComputedStyle(document.querySelector('button')).transitionDuration")=='0s'
-  page.evaluate("document.getElementById('settings').click()");page.select_option('#beaufort','6');page.keyboard.press('Escape')
+  page.evaluate("document.getElementById('settings').click()");page.locator('#tabWeather').click();page.select_option('#beaufort','6');page.keyboard.press('Escape')
   for key in '123':page.keyboard.press(key)
   page.evaluate("document.getElementById('camera').click()")
   # Let the sea build, then watch the horizon tilt from the helm.

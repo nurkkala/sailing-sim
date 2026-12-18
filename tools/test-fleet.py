@@ -26,7 +26,10 @@ with sync_playwright() as p:
   assert read('depth')!='—'
   assert page.locator('.keys .control:visible').count()==sails+1
   shot(lake)
-  if lake=='apostles':break
+  if lake=='apostles':
+   assert read('vesselTitle')=='Joy'
+   assert page.locator('#vessel option[value=cutter]').text_content()=='Joy · Island Packet 38'
+   break
   click('camera')
   shot(lake+'-helm')
   if boat=='sloop':

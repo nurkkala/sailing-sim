@@ -10,18 +10,12 @@ function project(cam,x,y,z,margin){
  const px=(1+target.x)*w/2,py=(1-target.y)*h/2
  const off=behind||px<margin||px>w-margin
  const left=behind?!right:px<w/2
- // Leave the instrument rows and touch controls clear, including the
- // relocated compass and mini chart in portrait cockpit view.
- const cockpit=document.body.classList.contains('cockpit')
- const compact=h<=540,phone=w<=740
- const hud=compact?108:phone?(cockpit?128+w*.23:186):cockpit?287:w<=920?173:141
- const bottom=h-(compact?143:phone?(cockpit?156:161+Math.min(w*.28,140)):cockpit?24:207)
- const top=hud+(compact?41:56)
  return {x:off?(left?margin:w-margin):px,
-  y:Math.max(top,Math.min(bottom,off?h*.46:py)),edge:off?(left?'left':'right'):''}
+  y:off?h*.46:py,edge:off?(left?'left':'right'):''}
 }
 function position(el,p){
- el.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px)'
+ el.style.transform='translateX('+Math.round(p.x)+'px)'
+ el.style.setProperty('--mark-y',Math.round(p.y)+'px')
  el.dataset.edge=p.edge
 }
 export function showWaypoint(wp,cam){

@@ -41,6 +41,7 @@ class Sail:
     def stored(self,key):return self.js('localStorage.getItem(%s)'%json.dumps(key))
     def setting(self,id,value):
         self.el('settings').click()
+        self.el('tabSail' if id=='rate' else 'tabWeather').click()
         self.el(id).select_option(value)
         self.el('close').click()
     def close(self):
@@ -88,8 +89,11 @@ def voyage(browser,lake,boat,otherBoat,otherLake,fast):
     assert s.el('routeCount').text_content()=='2 waypoints',s.el('leg').text_content()
     s.chart(False)
     s.el('settings').click()
+    s.page.locator('#tabSail').click()
     s.el('rate').select_option('1')
+    s.page.locator('#tabWeather').click()
     s.el('wxSetting').select_option('fog')
+    s.page.locator('#tabSail').click()
     s.el('auto').set_checked(not auto)
     s.el('close').click()
     before=s.where()
@@ -113,7 +117,7 @@ def voyage(browser,lake,boat,otherBoat,otherLake,fast):
     s.setting('clockMode','now')
 
     # A trim key unticks automatic trim without a change event. It must still be remembered.
-    s.el('settings').click();s.el('auto').set_checked(True);s.el('close').click()
+    s.el('settings').click();s.page.locator('#tabSail').click();s.el('auto').set_checked(True);s.el('close').click()
     s.page.keyboard.press('w')
     assert not s.el('auto').is_checked()
     s.reload()
@@ -180,6 +184,7 @@ def voyage(browser,lake,boat,otherBoat,otherLake,fast):
     # Start new sail for the same lake and boat.
     underway()
     s.el('settings').click()
+    s.page.locator('#tabBoat').click()
     with s.page.expect_navigation():s.el('launch').click()
     s.page.wait_for_function(ready)
     assert not s.notice() and at_start(s,start)
@@ -188,6 +193,7 @@ def voyage(browser,lake,boat,otherBoat,otherLake,fast):
     # The address now matches the launch settings, so this launch is a plain reload.
     underway()
     s.el('settings').click()
+    s.page.locator('#tabBoat').click()
     address=s.page.url
     with s.page.expect_navigation():s.el('launch').click()
     s.page.wait_for_function(ready)
@@ -200,6 +206,7 @@ def wind_settings(browser):
     s.open('?lake=dowling&boat=sloop&weather=clear')
     for force,knots,direction in [('0','0','180'),('5','19','0')]:
         s.el('settings').click()
+        s.page.locator('#tabWeather').click()
         s.el('beaufort').select_option(force)
         s.el('direction').fill(direction)
         s.el('close').click()
