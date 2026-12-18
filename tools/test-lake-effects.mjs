@@ -24,6 +24,18 @@ for(const [id,x,z,sign] of [['dowling',212,-115,-1],['harriet',-204,-490,-1],['a
  assert.ok(sheltered.loss>exposed.loss+.1&&sheltered.loss>reversed.loss+.1)
  assert.ok(sheltered.fetch<exposed.fetch&&Math.abs(sheltered.bend)>0)
 }
+// A taller bank casts a longer shadow. Cross its edge without a step
+// change in either the speed or the bearing felt aboard.
+const bank=h=>windField([{x:0,z:-50,dx:100,dz:0,h,H:h}])
+const high=bank(30),low=bank(1)
+assert.ok(high(5,0,0).loss>low(5,0,0).loss)
+assert.ok(high(5,0,0).loss>high(5,100,0).loss)
+const crossing=lakeConditions(high)
+const clear=crossing(0,-30,0,20,0,true),edge=crossing(.1,5,0,20,0),lee=crossing(10,5,0,20,0)
+assert.ok(clear.wind>edge.wind&&edge.wind>lee.wind)
+const bend=s=>Math.min(s.direction,360-s.direction)
+assert.ok(bend(clear)<bend(edge)&&bend(edge)<bend(lee))
+
 const conditions=fetch=>lakeConditions(()=>({loss:0,bend:0,fetch}))
 const sea=conditions(30000),pond=conditions(500)
 assert.equal(sea(0,0,0,0,0,true).waves,0)
@@ -61,12 +73,38 @@ move(12,2,-39,0,-2)
 assert.ok(strip.visible&&path.getZ(1)<-39)
 move(13,3,-39,0,-2,false,true)
 assert.ok(!strip.visible)
+// A jump without an explicit reset must also break the strip.
+move(14,3,-38,0,-2)
+assert.ok(strip.visible)
+move(15,200,-38,0,-2)
+assert.ok(!strip.visible)
+move(16,200,-37,0,-2)
+const opacity=()=>strip.geometry.attributes.color.getW(7)
+const fresh=opacity()
+move(24,200,-37,0,-.01)
+assert.ok(opacity()>0&&opacity()<fresh)
+move(36,200,-37,0,-.01)
+assert.ok(!strip.visible)
+function drops(size,speed,chop){
+ const scene=new T.Scene()
+ wakeTrail(scene,size)(.2,0,0,0,speed,chop,()=>0,false,false)
+ const spray=scene.children[1]
+ return {count:spray.geometry.drawRange.count,bow:-spray.geometry.attributes.position.getZ(0)}
+}
+assert.ok(drops(1,6,1).bow>drops(.36,6,1).bow)
+assert.ok(drops(1,6,1).count>drops(1,3,1).count)
+assert.ok(drops(1,6,1).count>drops(1,6,0).count)
+
 const sail=new T.Mesh(new T.PlaneGeometry(1,1,20,20))
 const group=new T.Group()
 group.add(sail)
 const flow=sailFlow(sail,2),[,port,,starboard]=group.children
 const tip=y=>y.geometry.attributes.position.getY(10)
 for(const sign of [-1,1]){
+ flow(1,0,0,90*sign,0,1,10)
+ const streaming=[tip(port),tip(starboard)]
+ flow(1,0,1,15*sign,0,0,10)
+ assert.ok(tip(port)>streaming[0]+.1&&tip(starboard)>streaming[1]+.1)
  flow(1,0,0,90*sign,20,.95,10)
  assert.ok((tip(starboard)-tip(port))*sign>0)
  flow(1,0,0,90*sign,-20,.95,10)
@@ -80,13 +118,13 @@ console.log('Wind, wave growth, mooring, wake and telltales passed')
 // Inspect the Web Audio automation without requiring audio hardware.
 import {soundscape} from '../src/audio/soundscape.js'
 function audioTest(lake){
- const levels=[],notes=[]
- const param=()=>({setTargetAtTime(v){this.target=v},setValueAtTime(){},linearRampToValueAtTime(){}})
+ const levels=[],notes=[],pans=[]
+ const param=()=>({setTargetAtTime(v,t,tau){this.target=v;this.fade=tau},setValueAtTime(){},linearRampToValueAtTime(){}})
  const node=()=>({start(){},stop(){},connect(other){return other}})
  const sound=soundscape({
   currentTime:0,createBufferSource:node,createBiquadFilter:()=>({...node(),frequency:{}}),
   createGain:()=>{const gain=param();levels.push(gain);return {...node(),gain}},
-  createStereoPanner:()=>({...node(),pan:{}}),
+  createStereoPanner:()=>{const pan={};pans.push(pan);return {...node(),pan}},
   createOscillator:()=>({...node(),frequency:{setValueAtTime(hz){notes.push(hz)},exponentialRampToValueAtTime(){}}})
  },{duration:1},lake,[[20,0]])
  sound.enable(true)
@@ -99,13 +137,27 @@ function audioTest(lake){
  assert.ok(lap.target<stationary&&wash.target>0&&flap.target>0)
  sound.mix(10,0,0,0,0,0,0,10)
  assert.ok(!notes.includes(146)&&impact.target===0)
- sound.mix(11,0,0,0,0,0,0,.5)
+ sound.mix(11,0,0,0,5000,0,0,.5)
+ assert.ok(!notes.includes(146),'horn far from lights')
+ const first=notes.slice()
+ sound.mix(44,0,0,0,0,0,0,.5)
+ if(lake==='apostles'){
+  assert.equal(notes.at(-1),146)
+  assert.equal(pans.at(-1).value,1)
+  sound.mix(77,0,0,0,0,0,Math.PI,.5)
+  assert.equal(notes.at(-1),146)
+  assert.equal(pans.at(-1).value,-1)
+ }
  sound.enable(false)
  assert.equal(master.target,0)
- return notes
+ assert.ok(master.fade>0)
+ sound.enable(true)
+ assert.ok(master.target===1&&master.fade>0)
+ assert.equal(notes.filter(n=>n===146).length,lake==='apostles'?2:0)
+ return first
 }
 assert.deepEqual(audioTest('dowling'),[510])
-assert.deepEqual(audioTest('apostles'),[940,146])
+assert.deepEqual(audioTest('apostles'),[940])
 assert.deepEqual(audioTest('harriet'),[])
 console.log('Hull audio, sail flutter, mute, calls and foghorn passed')
 
