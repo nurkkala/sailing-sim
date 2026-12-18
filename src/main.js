@@ -1,3 +1,4 @@
+import {saloon} from './boats/saloon.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -41,13 +42,23 @@ const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,powerPrefer
 // The most device pixels drawn for each CSS pixel. The graphics quality setting moves it.
 let pixelCap=1.6
 function resize(){
- cam.aspect=innerWidth/innerHeight;cam.fov=sight?60/magnification:walker?(cam.aspect<.7?78:66):view===1?(cam.aspect<.7?75:68):cam.aspect<.9?61:49
+ cam.aspect=innerWidth/innerHeight;cam.fov=sight?60/magnification:walker?(cam.aspect<.7?78:66):view===4?(cam.aspect<.7?86:68):view===1?(cam.aspect<.7?75:68):cam.aspect<.9?61:49
  cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(pixelCap,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
 }
 window.onresize=resize
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
 let x,z,a,speed,heel,t,view,yaw,elev,zoom,turn,wind,relative,notice,depth
 const city=lakeId==='harriet',skylineStart=city&&params.get('view')==='skyline'
+let cabin
+$('below').hidden=vesselId!=='cutter'
+$('below').onclick=()=>{
+ panel.close()
+ if(view===4){changeCamera();return}
+ cabin??=saloon(scene)
+ view=4;yaw=0;elev=-.18
+ document.body.classList.remove('cockpit')
+ resize()
+}
 let keys={},panel=$('panel'),rudder=0,helm=null,locationId=skylineStart?1:0
 const trims=[38,27,22],angles=[0,0,0],loose=[0,0,0],sailKeys=['ws','rf','tg']
 const power=[0,0,0]
@@ -643,7 +654,8 @@ function draw(){
  const wave=seaMotion(t,x,z,a*rad,wx.local.waveFrom,wx.local.waves,wx.local.waveLength,hullResponse(wx.local.waveLength,11.6*vessel.size))
  const apparent=apparentWind(relative,wind,speed)
  const air=vessel.drive.map((_,i)=>[apparent.angle,trims[i]-ideal[i],power[i],apparent.speed])
- const brightness=environment(wx,sky,t,x,z)
+ const below=view===4&&!walker&&!sight
+ const brightness=environment(wx,sky,t,x,z,below)
  for(const sail of sails)sail.color.setScalar(brightness)
  const night=lampsLit(sky.day,wx.visibility)
  if(port)harborNight(night)
@@ -664,7 +676,12 @@ function draw(){
    notice=whereabouts(port,town.buildings,walker)||'Ashore in Bayfield'
   }
  }
- if(walker){
+ boat.visible=!below&&!sight
+ if(cabin)cabin.room.visible=below
+ if(below){
+  cabin.view(boat,cam,yaw,elev)
+  cabin.paint(performance.now(),$('mini'),[['HEADING',bearing(a)],['SPEED',unit.speed(abs(speed))+' '+unit.speedUnit],['DEPTH',depth===null?'—':unit.depth(depth)+' '+unit.depthUnit]])
+ }else if(walker){
   cam.position.set(walker.x,walker.y+eyeHeight,walker.z)
   cam.rotation.set(sight?sightAlt*rad:-walker.pitch,-(sight?sightYaw:walker.a)*rad,0,'YXZ')
  }else if(sight){
@@ -1125,6 +1142,7 @@ function show(id){
  resetInput();toggleRadar(false)
  for(let k of ['break','prefs','atlas','guide','journal','polarView','sailPlan'])$(k).hidden=k!==id
  if(id==='prefs'){
+  $('below').textContent=view===4?'Back on deck':'Go below · Chart table'
   frameNote()
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
@@ -1224,7 +1242,7 @@ let rainAt=0,rainShown=false
 function drawLens(){
  const now=performance.now(),dt=Math.min(.1,(now-rainAt)/1000),canvas=$('lens')
  rainAt=now
- const drops=rain.step(dt,$('lensDrops').checked&&view!==3?wx.wet:0,$('reduced').checked||quality.few)
+ const drops=rain.step(dt,$('lensDrops').checked&&view!==3&&view!==4?wx.wet:0,$('reduced').checked||quality.few)
  if(!drops.length&&!rainShown)return
  const w=Math.ceil(innerWidth/2),h=Math.ceil(innerHeight/2)
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}

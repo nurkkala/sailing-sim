@@ -125,7 +125,7 @@ function helmAtScreen(pointer){
 function startDrag(e){
  const dial=e.currentTarget===$('dial')
  // Ashore, a drag anywhere on the scene looks around.
- if(state.walker&&!dial){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+ if((state.walker||state.view===4)&&!dial){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
  if(!dial&&state.view===3&&!state.sight&&e.pointerType==='touch'){
   // Reserve touches on the shore scene for the camera, even over the boat.
   if(drag?.second)return
@@ -169,7 +169,7 @@ function move(e){
    drag.x=e.clientX;drag.y=e.clientY;return
   }
   state.yaw+=(e.clientX-drag.x)*.006
-  state.elev=clamp(state.elev+(e.clientY-drag.y)*.004,state.view===1?-.89:.075,1.48)
+  state.elev=clamp(state.elev+(e.clientY-drag.y)*.004,state.view===1||state.view===4?-.89:.075,1.48)
   drag.x=e.clientX;drag.y=e.clientY
  }
 }

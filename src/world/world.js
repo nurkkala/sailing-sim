@@ -340,15 +340,15 @@ for(let i=0;i<particleCount;i++){
 particles.setAttribute('position',new T.Float32BufferAttribute(posRain,3))
 particles.setAttribute('tail',new T.Float32BufferAttribute(tails,1))
 let drops=new T.LineSegments(particles,new T.ShaderMaterial({
- uniforms:{rainTime:{value:0},travel:{value:vec()},fall:{value:vec()},snow:{value:0},alpha:{value:0}},
+ uniforms:{shelter:{value:0},rainTime:{value:0},travel:{value:vec()},fall:{value:vec()},snow:{value:0},alpha:{value:0}},
  transparent:true,depthWrite:false,
- vertexShader:`uniform float rainTime,snow;
+ vertexShader:`uniform float rainTime,snow,shelter;
  uniform vec3 fall,travel;attribute float tail;varying float opacity;
  void main(){
  vec3 p=mod(position*34.+travel,34.)-17.;
  p+=tail*fall*mix(.033,.014,snow);
  p.x+=snow*.31*sin(1.7*rainTime+position.y*50.);
- opacity=(.15+.85*tail)*smoothstep(.6,2.,length(p))*(1.-smoothstep(11.,17.,length(p)));
+ opacity=(.15+.85*tail)*smoothstep(.6+shelter,2.+shelter,length(p))*(1.-smoothstep(11.,17.,length(p)));
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
  fragmentShader:`uniform float alpha;varying float opacity;
@@ -356,7 +356,7 @@ let drops=new T.LineSegments(particles,new T.ShaderMaterial({
 }))
 drops.frustumCulled=false;scene.add(drops)
 let lastField=-Infinity,lastWeather
-export function environment(wx,sky,t,x,z){
+export function environment(wx,sky,t,x,z,below=false){
  const {day,sun:solar,moon}=sky
  const {wet,dark,cover,flash}=wx
  if(lastWeather!==wx||wx.time-lastField>3){
@@ -386,6 +386,7 @@ export function environment(wx,sky,t,x,z){
  u.daylight.value=Math.max(.08,gloom)
  const speed=wx.local.wind*.5144,angle=wx.local.direction*rad
  const rain=drops.material.uniforms
+ rain.shelter.value=below?3:0
  drops.position.copy(cam.position)
  drops.visible=wx.mm>.01
  particles.setDrawRange(0,2*Math.floor((.12+.88*wet)*particleCount))
