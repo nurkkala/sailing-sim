@@ -60,6 +60,8 @@ The simulator starts with simulated weather and vessels. Current weather and AIS
 
 The installed app keeps its own saved sails and settings, separate from Safari's, so a sail in progress in Safari does not carry over. It still needs a connection to load. On Android, Chrome offers **Install app** from its menu.
 
+Launching from the home screen reopens the last saved lake and boat for that installation. Links with an explicit lake or boat keep their own launch settings.
+
 To test an installation: add it to the home screen, start a sail, drop a waypoint, close the app from the app switcher and relaunch it. It should reopen inside the app, not Safari, with the sail resumed. Then choose another lake from the title menu and confirm it stays full screen.
 
 ## Running aground
