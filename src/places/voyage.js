@@ -34,7 +34,11 @@ const greatLake=lakeId==='apostles'
 export const [coast,superior]=greatLake?await fetched(import('../../data/coast.json'),import('../../data/depth.json')):[]
 const portage=lakeId==='portage'
 const [lakes,scenery]=greatLake||portage?[]:await fetched(import('../../data/lakes.json'),lakeId==='harriet'?import('../../data/harriet.json'):import('../../data/dowling.json'))
-export const inland=portage?(await import('../../data/portage.json',{with:{type:'json'}})).default:lakes?.[lakeId],shore=scenery||null
+// Vite serves JSON as JavaScript modules. Only direct Node tests need a JSON import attribute.
+const loadPortage=()=>import.meta.env
+ ?import('../../data/portage.json')
+ :import('../../data/portage.json',{with:{type:'json'}})
+export const inland=portage?(await loadPortage()).default:lakes?.[lakeId],shore=scenery||null
 export const vesselId=Object.hasOwn(fleet,params.get('boat'))?params.get('boat'):lake.defaultBoat
 export const vessel=fleet[vesselId],small=vesselId!=='cutter'
 export const [lat0,lon0]=inland?.origin||lake.origin
