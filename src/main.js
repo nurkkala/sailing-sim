@@ -68,7 +68,7 @@ const tutor=lesson()
 // Bayfield's harbor is the Apostles' port. piers: where a boat can lie alongside, on whichever water this is.
 const port=inland?null:bayfield,piers=shore?.docks||port?.docks||null
 // Someone walking ashore: where they stand and face, or null while everyone is aboard. feet: the walking keys held.
-let walker=null,walkSeconds=0
+let walker=null
 const feet={a:0,d:0,w:0,s:0}
 const lift=lakeId==='portage'?liftBridge(!small):null
 const moveSpan=lift?buildPortage(scene,inland):null
@@ -605,6 +605,8 @@ function frameSettings(){
  return {auto:$('auto').checked,rate:+$('rate').value,live:$('scenario').value==='live',direction:+$('direction').value,strength:+$('strength').value,heelAlert:$('heelAlert').checked}
 }
 function simulate(dt,settings){
+ // Walk in bounded steps even on slow displays. Passage speed only affects the boat.
+ if(walker)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a},dt,walkable)
  t+=dt
  const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:settings.auto,rate:settings.rate,reef:plan.level,jibArea:plan.jib,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
  const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,balance:!!plan.max,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:hazards,open:!!port}
@@ -659,7 +661,6 @@ function draw(){
   // Ashore she walks at her own pace whatever the passage rate, and the view is from her own eyes.
   if(!mooring?.dock)setAshore(false)
   else{
-   walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a},walkSeconds,walkable)
    notice=whereabouts(port,town.buildings,walker)||'Ashore in Bayfield'
   }
  }
@@ -692,7 +693,6 @@ let previous=0
 function loop(now){
  const frame=(now-previous)/1000
  let dt=Math.min(.32,frame)*warp;previous=now
- walkSeconds=frame>0&&frame<1?Math.min(.3,frame):0
  if(!panel.open&&frame>0&&frame<1){
   frameMs=frameMs?frameMs+(frame*1000-frameMs)*.05:frame*1000
   // On Automatic, step down once frames have stayed slow, and say so the one time.

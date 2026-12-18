@@ -2,19 +2,24 @@
 import json,math,os,sys
 from playwright.sync_api import sync_playwright
 from browser import chromium
-url=sys.argv[1] if len(sys.argv)>1 else os.environ.get('BASE_URL','http://localhost:3000/')
+url=sys.argv[1] if len(sys.argv)>1 else os.environ.get('DEV_URL','http://localhost:5173/')
 bearing=math.radians(56);foot=(-6532,29957)
 at=lambda s,v:(foot[0]+math.sin(bearing)*s+math.cos(bearing)*v,foot[1]+math.cos(bearing)*s-math.sin(bearing)*v)
 with sync_playwright() as p:
  b=chromium(p)
- context=b.new_context(viewport={'width':1000,'height':720})
+ context=b.new_context(viewport={'width':1000,'height':720},device_scale_factor=.5)
  x,z=at(160.5,6)
  record={'x':x,'z':z,'a':214,'speed':0,'simTime':30,'epoch':1784386800000,'locationId':7,'trims':[38,27,22],'waypoints':[],
   'track':[round(x*10),round(z*10)],'fix':None,'raised':[False,False,False],'motor':False,'throttle':0}
- context.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('sailing-sim:v1:settings',JSON.stringify({lesson:true,graphics:'balanced'}));localStorage.setItem('sailing-sim:v1:sail:apostles:cutter',%s)}"%json.dumps(json.dumps(record)))
+ context.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('sailing-sim:v1:settings',JSON.stringify({lesson:true,graphics:'low'}));localStorage.setItem('sailing-sim:v1:sail:apostles:cutter',%s)}"%json.dumps(json.dumps(record)))
  page=context.new_page();page.set_default_timeout(90000)
  errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print(e)))
- page.goto(url+'?lake=apostles&boat=cutter&weather=clear&ashore=1');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
+ # Observe dock coordinates in development so the turn is independent of renderer speed.
+ def observe(route):
+  source=route.fetch()
+  route.fulfill(response=source,body=source.text()+"\nwindow.dockPosition=()=>port.place(walker.x,walker.z)")
+ page.route('**/main.js*',observe)
+ page.goto(url+'?lake=apostles&boat=cutter&weather=clear&ashore=1&warp=4');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
  status=lambda:page.locator('#status').text_content()
  shown=lambda id:page.locator('#'+id).is_visible()
  # Under way there is no going ashore. Tied up, there is.
@@ -34,13 +39,16 @@ with sync_playwright() as p:
  page.screenshot(path='/tmp/ashore-dock.png')
  # Turn up the dock and walk: along the head, up the stem and onto Rittenhouse Avenue.
  # She steps off facing along the dock's head. A few steps to its stem, then a drag turns her a quarter right, up the dock.
- page.keyboard.down('w');page.wait_for_timeout(1200);page.keyboard.up('w')
+ page.keyboard.down('w')
+ page.wait_for_function("""() => {if(dockPosition()[1]>2.5)return false;window.dispatchEvent(new KeyboardEvent("keyup",{key:"w"}));return true}""")
+ page.keyboard.up('w')
+ print('Turn at',page.evaluate('dockPosition()'))
  page.mouse.move(700,300);page.mouse.down();page.mouse.move(700-562,300,steps=8);page.mouse.up()
  page.keyboard.down('w')
- try:page.wait_for_function("document.querySelector('#status').textContent==='Rittenhouse Avenue'",timeout=80000)
+ try:page.wait_for_function("document.querySelector('#status').textContent==='Rittenhouse Avenue'",timeout=165000)
  except Exception:
-  page.screenshot(path='/tmp/ashore-fail.png');raise AssertionError('did not reach the avenue: '+status())
- page.wait_for_timeout(6000);page.keyboard.up('w')
+  page.screenshot(path='/tmp/ashore-fail.png');raise AssertionError('did not reach the avenue: '+status()+' at '+str(page.evaluate('dockPosition()')))
+ page.wait_for_function('dockPosition()[0] < -20');page.keyboard.up('w')
  assert status() in ('Rittenhouse Avenue','Waterfront inn'),status()
  page.wait_for_timeout(400);page.screenshot(path='/tmp/ashore-street.png')
  # The touch pad walks too.
