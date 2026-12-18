@@ -367,3 +367,7 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 .clean #walkPad{display:none}
 @media(max-width:740px){#quickAshore{bottom:200px;height:36px;font-size:12px}#walkPad{bottom:8px}#walkPad button{height:52px}.ashore #quickAshore{bottom:72px}}
 @media(max-height:540px){#quickAshore{bottom:164px}#walkPad button{height:42px}.ashore #quickAshore{bottom:58px}}
+
+.visualFix :is(#mini,#expand,#weatherUI,#marked,#fix,#navLeg,#nextMark,#boatCoords,#leg,#berth,#routeTools,#routeStatus,#restartTools,#atlas .line:has(#center),#atlas p:has(#underway)){display:none!important}
+.visualFix #map:after{content:'Plot fix';font:600 14px 'Inter Variable',sans-serif;color:#a2efec}
+#visualTools p{margin:8px 0 12px;color:#b6ecf0}

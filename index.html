@@ -107,6 +107,8 @@
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
 <label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
 <p id="alarmNote"></p>
+<button class="action" id="fixPractice">Practice a visual fix</button>
+<p>Use binoculars to sight landmarks. Open the chart and tap your estimated position to submit a fix.</p>
 </div>
 <div role="tabpanel" id="prefsWeather" aria-labelledby="tabWeather" hidden>
 <label>Weather<select id="wxSetting"></select></label>
@@ -211,6 +213,10 @@
 </div>
 <div class="line plot-tools" id="aimTools" hidden>
  <button id="drop">Drop waypoint</button><span>Drag water under the crosshair</span>
+</div>
+<div id="visualTools" hidden>
+ <div class="line plot-tools"><button id="submitFix" disabled>Submit fix</button><button id="exitFix">End practice</button></div>
+ <p role="status" id="fixResult"></p>
 </div>
 <div id="chartFrame">
  <canvas id="chart" width="1200" height="1000" aria-label="Tap open water to add waypoints"></canvas>

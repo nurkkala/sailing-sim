@@ -168,6 +168,7 @@ const conditions=lakeConditions(windField(segments,shore?.trees,shore?.terrain.v
 let resetWake=true,resetSea=true,mooring=null,hardContact=0
 $('reduced').checked=matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
+let drill=null
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
 let zoomLevel=0,panX=0,panZ=0
 const maxZoom=lift?6:inland?4:8
@@ -289,7 +290,7 @@ function instruments(){
   }
   $('skyTime').textContent=localTime(now)+(lift?' ET':' CT')+' · Moon '+Math.round(100*sky.phase)+'% lit · Drag to scan'
  }
- radar(wx,traffic,x,z,a,t,liveStatus)
+ if(!drill)radar(wx,traffic,x,z,a,t,liveStatus)
 }
 
 function initialYaw(){
@@ -319,6 +320,7 @@ function logSail(){
  return true
 }
 function restart(){
+ if(drill)practice(false)
  hail='';hailUntil=0
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
@@ -685,7 +687,7 @@ function draw(){
  water(t,x,z,h,speed,$('reduced').checked||quality.few,resetWake);resetWake=false;soar(t)
  renderer.render(scene,cam)
  updateUI()
- showWaypoint(waypoints[0],cam)
+ showWaypoint(!drill&&waypoints[0],cam)
 }
 const sails=new Set()
 boat.traverse(o=>{if(o.material?.isMeshBasicMaterial&&o.material.map)sails.add(o.material)})
@@ -746,7 +748,7 @@ function navigation(){
   legFrom||=[x,z]
   progress=legProgress(legFrom,waypoints[0],[x,z],velocity)
  }
- $('navLeg').hidden=!waypoints.length
+ $('navLeg').hidden=!!drill||!waypoints.length
  $('navLeg').textContent=legSummary()
 }
 $('underway').onclick=()=>{
@@ -766,8 +768,8 @@ const plotter=$('chart')
 function centerMap(u,v,level){
  zoomLevel=level
  const wide=!inland&&level===1
- panX=u-(wide?clamp(x,-15000,17000):x)
- panZ=v-(wide?clamp(z,8900,31800):z)
+ panX=u-(drill?(inland?0:850):wide?clamp(x,-15000,17000):x)
+ panZ=v-(drill?(inland?0:20550):wide?clamp(z,8900,31800):z)
  chart(true)
 }
 $('nextMark').onclick=()=>{if(waypoints.length)lookToward(waypoints[0][0],waypoints[0][1],0)}
@@ -985,6 +987,13 @@ const resetPlotInput=bindChartInput(plotter,{
   const point=chartPoint(clientX,clientY)
   if(!point)return
   const [u,v]=point
+  if(drill){
+   drill.pin=point
+   $('submitFix').disabled=false
+   $('fixResult').textContent='Tap again to adjust your estimate.'
+   chart(true)
+   return
+  }
   if(moving){
    $('moveTarget').value='tap'
    previewMove([u,v]);return
@@ -1008,8 +1017,35 @@ const resetPlotInput=bindChartInput(plotter,{
   if(anchor){plotWarningUntil=0;zoomChart(steps,anchor)}
  }
 })
+function practice(on){
+ if(on){
+  drill={zoomLevel,panX,panZ,pin:null}
+  zoomLevel=panX=panZ=0
+  toggleRadar(false)
+  $('submitFix').disabled=true
+  $('fixResult').textContent='Tap the chart where you think you are.'
+  panel.close()
+ }else{
+  ;({zoomLevel,panX,panZ}=drill)
+  drill=null
+ }
+ document.body.classList.toggle('visualFix',on)
+ $('visualTools').hidden=!on
+ $('fixPractice').textContent=on?'End visual fix practice':'Practice a visual fix'
+ plotter.setAttribute('aria-label',on?'Tap to estimate your position':'Tap open water to add waypoints')
+ $('navLeg').hidden=on||!waypoints.length
+ $('nextMark').hidden=true
+ if(!on){chart();chart(true)}
+}
+$('fixPractice').onclick=()=>practice(!drill)
+$('exitFix').onclick=()=>practice(false)
+$('submitFix').onclick=()=>{
+ const [u,v]=drill.pin
+ $('fixResult').textContent='Position error · '+unit.distance(Math.hypot(x-u,z-v))+' · Tap to try again.'
+}
 function chart(big=false){
- const transform=drawChart(big,{x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
+ if(drill&&!big)return
+ const transform=drawChart(big,{drill,x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
  if(big)chartTransform=transform
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
