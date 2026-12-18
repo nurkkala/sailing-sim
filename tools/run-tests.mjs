@@ -11,15 +11,53 @@ const root=dirname(dirname(fileURLToPath(import.meta.url)))
 process.chdir(root)
 const only=process.argv.slice(2)
 // A long test that takes its sections as arguments runs as several entries, so workers can share it.
-const parts={'test-persistence.py':[['apostles'],['harriet'],['wind','speed','corrupt','unavailable']]}
+const parts={'test-persistence.py':[['apostles'],['harriet'],['wind','speed'],['corrupt','unavailable']]}
 // KIND=unit runs only the logic tests, which need no browser or server and finish in a second or two. KIND=browser runs the rest.
 const kind=process.env.KIND||'all'
 let tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))&&(kind==='all'||(kind==='unit')===f.endsWith('.mjs'))).sort()
  .flatMap(f=>(parts[f]||[[]]).map(args=>[f,...args]))
 // SHARD=2/6 runs the second of six roughly equal shares, so several machines can split the suite.
 // Rough seconds on a hosted runner for the slow ones. Anything else counts as half a minute.
-const cost={'test-persistence.py wind speed corrupt unavailable':300,'test-first-sail.py':300,'test-persistence.py apostles':130,'test-persistence.py harriet':120,'test-motor.py':100,
- 'test-shelter.py':90,'test-nav-lights.py':200,'test-landscape.py':200,'test-access.py':210,'test-logbook.py':55,'test-raindrops.py':60,'test-graphics.py':90,'test-polar.py':40,'test-bayfield.py':60,'test-hobie.py':70,'test-close-approach.py':50,'test-track-error.py':90,'test-mooring.py':75,'test-sounds.py':70,'test-shoal-alarm.py':60,'test-fleet.py':50,'test-pinch.py':45}
+const cost={
+ 'test-access.py':160,
+ 'test-bayfield.py':41,
+ 'test-close-approach.py':104,
+ 'test-depths.py':38,
+ 'test-dowling.py':53,
+ 'test-edit-route.py':26,
+ 'test-first-sail.py':198,
+ 'test-fleet.py':64,
+ 'test-graphics.py':77,
+ 'test-harriet.py':30,
+ 'test-hobie.py':32,
+ 'test-install.py':0,
+ 'test-landscape.py':129,
+ 'test-logbook.py':57,
+ 'test-mooring.py':75,
+ 'test-motor.py':72,
+ 'test-names.py':30,
+ 'test-nav-lights.py':98,
+ 'test-night.py':45,
+ 'test-pages.py':8,
+ 'test-persistence.py apostles':188,
+ 'test-persistence.py corrupt unavailable':151,
+ 'test-persistence.py harriet':286,
+ 'test-persistence.py wind speed':110,
+ 'test-pinch.py':41,
+ 'test-polar.py':19,
+ 'test-raindrops.py':80,
+ 'test-reef.py':93,
+ 'test-sailing.py':22,
+ 'test-saved-routes.py':25,
+ 'test-settings.py':28,
+ 'test-shelter.py':77,
+ 'test-shoal-alarm.py':87,
+ 'test-sounds.py':74,
+ 'test-track-error.py':117,
+ 'test-units.py':45,
+ 'test-waypoints.py':26,
+ 'test-weather.py':29,
+}
 const [share,shares]=(process.env.SHARD||'1/1').split('/').map(Number)
 if(shares>1){
  const bins=Array.from({length:shares},()=>({load:0,tests:[]}))
