@@ -165,7 +165,8 @@ $('launch').onclick=()=>{
 $('direction').value=starts[locationId][4]
 $('strength').value=lake.wind
 
-const conditions=lakeConditions(windField(segments,shore?.trees,shore?.terrain.verts))
+const field=windField(segments,shore?.trees,shore?.terrain.verts)
+const conditions=lakeConditions(field)
 let resetWake=true,resetSea=true,mooring=null,hardContact=0
 $('reduced').checked=matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
@@ -177,7 +178,7 @@ let moving=false,movePoint=null,moveIndex=-1
 let picked=-1,shifting=false,shiftTo=null
 // Routes kept by lake, and one of them being looked at before it replaces the working route.
 let saved=routeBook(loadRoutes()),offered=null
-const racingUI=racing(scene,(u,v)=>openWater(u,v)&&sound(u,v)>vessel.draft,()=>({x,z,time:simTime}),()=>chart(true),()=>panel.close())
+const racingUI=racing(scene,(u,v)=>openWater(u,v)&&sound(u,v)>vessel.draft,()=>({x,z,time:simTime}),()=>chart(true),()=>panel.close(),()=>lakeConditions(field))
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 // legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
 let legFrom=null,progress=null
@@ -241,8 +242,9 @@ function setWeather(mode){
 function setTraffic(mode){
  resetTargets()
  $('feedRow').hidden=mode!=='hub'
+ racingUI.mode(mode)
  traffic.set(mode,$('feed').value)
- traffic.update(simTime)
+ traffic.update(simTime,racingUI.fleet)
 }
 $('traffic').onchange=()=>{setTraffic($('traffic').value);$('traffic').blur()}
 $('connect').onclick=()=>setTraffic('hub')
@@ -336,7 +338,7 @@ function restart(){
  panX=panZ=zoomLevel=0
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
  legFrom=progress=null;overGround(x,z,0,true)
- setWeather($('scenario').value);updateSky();traffic.update(simTime)
+ setWeather($('scenario').value);updateSky();traffic.update(simTime,racingUI.fleet)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
  relative=wrap(+$('direction').value-a+180)-180
  view=0;yaw=initialYaw();elev=vesselId==='sunfish'?.32:.256;zoom=vessel.zoom;notice='';depth=sound(x,z)
@@ -515,7 +517,7 @@ function resume(log){
  depth=sound(x,z);yaw=initialYaw();lift?.step(x,z,0,true)
  if(fix)$('marked').textContent='Marked '+bearing(fix.brg)+' T on chart'
  // Weather is rebuilt around the boat's restored position.
- setWeather($('scenario').value);updateSky();traffic.update(simTime)
+ setWeather($('scenario').value);updateSky();traffic.update(simTime,racingUI.fleet)
  hail='Resumed your last sail'
 }
 // A notice that holds for a few seconds over the status line.
@@ -632,7 +634,7 @@ function simulate(dt,settings){
   if(t<hardContact)notice='Hard contact · Dock'
   voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
  }
- racingUI.step(x,z,simTime)
+ racingUI.step(x,z,simTime,dt*s.rate,wx)
  reef=s.reef;jibArea=s.jibArea;heel=s.heel;relative=s.relative
  if(!plan.max||!settings.heelAlert||mooring||motor||!raised[0]||plan.level>=plan.max||abs(heel)<17)heelTime=0
  else if(abs(heel)>20)heelTime+=dt
@@ -651,7 +653,7 @@ function draw(){
  for(const sail of sails)sail.color.setScalar(brightness)
  const night=lampsLit(sky.day,wx.visibility)
  if(port)harborNight(night)
- drawTraffic(traffic.update(simTime),x,z,t,night,cam.position)
+ drawTraffic(traffic.update(simTime,racingUI.fleet),x,z,t,night,cam.position)
  mixer.frame({wx,t,speed,loose,x,z,a,wind,heel,wave,hoist,trims,motor,throttle:orders[order][0],paused:panel.open})
  // With reduced motion asked for, the sea still moves the boat a little but no longer rocks the view.
  const sway=calm.matches?.2:1
@@ -713,7 +715,7 @@ function loop(now){
  while(dt>0){let s=Math.min(dt,.032);simulate(s,settings);dt-=s}
  if(!settings.auto)$('auto').checked=false
  if(movingChart){
-  updateSky();traffic.update(simTime);navigation();updateWatch();instruments();chart(true)
+  updateSky();traffic.update(simTime,racingUI.fleet);navigation();updateWatch();instruments();chart(true)
  }else draw()
  }
  logbook(now)
@@ -1017,6 +1019,7 @@ const resetPlotInput=bindChartInput(plotter,{
  }
 })
 function chart(big=false){
+ if(big)racingUI.report()
  const transform=drawChart(big,{course:racingUI.course,x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
  if(big)chartTransform=transform
 }
