@@ -1,3 +1,5 @@
+import {homeSail} from '../ui/logbook.js'
+
 // A launch is encoded in the URL so a chosen lake and vessel can be bookmarked.
 export const waters={
  apostles:{name:'Apostle Islands',region:'Lake Superior',origin:[47.07945,-90.72804],scale:.0206,mini:.092,wind:13,defaultBoat:'cutter'},
@@ -25,6 +27,28 @@ export const fleet={
  sunfish:{name:'Sunfish',description:'13 ft 9 in · Tiller · One lateen sail',drive:[1],draft:.83,limit:6.4,motor:4,zoom:11.7,focus:1.87,eye:[.26,1.23,2.5],size:.36}
 }
 export const params=new URLSearchParams(location.search)
+// The manifest starts without a query. An explicit bookmark always wins.
+const fallback=params.get('offlineHome')==='1'
+const last=!location.search||fallback?homeSail():null
+if(last&&Object.hasOwn(waters,last.lake)&&Object.hasOwn(fleet,last.boat)){
+ if(fallback&&last.lake!==params.get('lake')){
+  // Downloaded lakes can come from different builds. Load the saved
+  // lake's own HTML and chunks together, or keep the playable fallback.
+  const base=new URL('./',location.href).href
+  try{
+   const directory=await caches.open('sailing-sim:offline:'+base)
+   if(await directory.match(base+'saved/'+last.lake)){
+    location.replace('?'+new URLSearchParams({lake:last.lake,boat:last.boat}))
+    // Avoid starting a second sail during navigation. If navigation is
+    // cancelled, let the available download start instead.
+    await new Promise(done=>setTimeout(done,5000))
+   }
+  }catch{}
+ }else{
+  params.set('lake',last.lake)
+  params.set('boat',last.boat)
+ }
+}
 export const lakeId=Object.hasOwn(waters,params.get('lake'))?params.get('lake'):'apostles'
 export const lake=waters[lakeId]
 // Each location's survey data is a separate download, fetched only for the

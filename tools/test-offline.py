@@ -22,10 +22,11 @@ with tempfile.TemporaryDirectory() as root,tempfile.TemporaryDirectory() as prof
  url=f'http://127.0.0.1:{server.server_port}/preview/'
  threading.Thread(target=server.serve_forever,daemon=True).start()
  errors=[]
- def open_app(offline):
+ def open_app(offline,installed=False):
   context=chromium(p,profile=profile)
   context.set_offline(offline)
   page=context.pages[0]
+  if installed:page.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
   page.set_default_timeout(60000)
   page.set_viewport_size({'width':390,'height':700})
   page.on('pageerror',lambda e:errors.append(str(e)))
@@ -101,5 +102,42 @@ with tempfile.TemporaryDirectory() as root,tempfile.TemporaryDirectory() as prof
  sail('?lake=dowling')
  assert page.locator('#traffic').input_value()=='public'
  assert page.goto(url+'?lake=portage').status==503
+ context.close()
+ # Simulate the installed app with no connection and a different default download.
+ context,page=open_app(True,True)
+ sail('')
+ fallback=page.evaluate("new URL(location.href).searchParams.get('lake')")
+ target='harriet' if fallback=='dowling' else 'dowling'
+ def save_waypoint(lake):
+  sail('?lake='+lake+'&boat=sunfish')
+  page.click('#map')
+  r=page.locator('#chart').bounding_box()
+  page.mouse.click(r['x']+r['width']*.5,r['y']+r['height']*.5)
+  page.wait_for_function("lake=>JSON.parse(localStorage.getItem('sailing-sim:v1:sail:'+lake+':sunfish'))?.waypoints.length===1",arg=lake)
+ save_waypoint(target)
+ context.close()
+ context,page=open_app(True,True)
+ page.goto(url,wait_until='commit')
+ page.wait_for_url('**/?lake='+target+'&boat=sunfish')
+ page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
+ assert page.text_content('#vesselTitle')=='Sunfish'
+ page.click('#map')
+ assert page.text_content('#routeCount')=='1 waypoint'
+ page.click('#close')
+ packages()
+ button(target,'Remove').click()
+ button(target,'Download').wait_for()
+ context.close()
+ context,page=open_app(True,True)
+ sail('')
+ assert page.evaluate("new URL(location.href).searchParams.get('lake')")==fallback
+ # Same lake, non-default boat. No second navigation is needed.
+ save_waypoint(fallback)
+ context.close()
+ context,page=open_app(True,True)
+ sail('')
+ assert page.text_content('#vesselTitle')=='Sunfish'
+ page.click('#map')
+ assert page.text_content('#routeCount')=='1 waypoint'
  assert not errors,errors
  context.close()

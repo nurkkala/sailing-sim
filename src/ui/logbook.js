@@ -81,13 +81,23 @@ function unpack(steps){
  }
  return out
 }
+// Safari signals a home-screen launch through navigator.standalone.
+const installed=()=>globalThis.navigator?.standalone||globalThis.matchMedia?.('(display-mode: standalone)').matches
+const homeKey=()=>root+'home:'+new URL('./',location.href).pathname
+export function homeSail(){
+ if(!installed())return null
+ const last=read(homeKey())
+ if(typeof last?.lake==='string'&&typeof last.boat==='string'&&loadSail(last.lake,last.boat))return last
+ return null
+}
 export function saveSail(lake,boat,sail){
  const {track,...rest}=sail
  // Halve the track's detail until the record is comfortably small.
  for(let stride=1;stride<64;stride*=2){
   const text=JSON.stringify({...rest,track:pack(track,stride)})
   if(text.length<150000){
-   return write(sailKey(lake,boat),text)
+   if(!write(sailKey(lake,boat),text))return false
+   return !installed()||write(homeKey(),JSON.stringify({lake,boat}))
   }
  }
 }
