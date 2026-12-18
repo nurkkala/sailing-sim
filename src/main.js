@@ -1,3 +1,4 @@
+import {offlineLakes} from './ui/offline.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -133,8 +134,10 @@ if(small){
 }
 for(const [id,place] of Object.entries(waters))$('water').add(new Option(place.name+' · '+place.region,id))
 for(const [id,boat] of Object.entries(fleet))$('vessel').add(new Option(boatLabel(boat),id))
+offlineLakes(waters)
 let choseBoat=false
 function updateLaunch(){
+ $('launch').disabled=$('water').selectedOptions[0]?.disabled||false
  $('boatInfo').textContent=fleet[$('vessel').value].description
 }
 $('water').onchange=()=>{
@@ -242,7 +245,14 @@ function setTraffic(mode){
  traffic.set(mode,$('feed').value)
  traffic.update(simTime)
 }
-$('traffic').onchange=()=>{setTraffic($('traffic').value);$('traffic').blur()}
+$('traffic').onchange=()=>{
+ setTraffic($('traffic').value)
+ const url=new URL(location.href)
+ url.searchParams.set('traffic',traffic.mode)
+ if(location.protocol!=='file:')history.replaceState(null,'',url)
+ saveLog()
+ $('traffic').blur()
+}
 $('connect').onclick=()=>setTraffic('hub')
 $('dateTime').onchange=()=>{epoch=lakeEpoch()-simTime*1000;updateSky()}
 $('clockMode').onchange=()=>{savedClock=null;$('dateTime').disabled=$('clockMode').value==='now';$('dateTime').onchange()}
@@ -279,7 +289,7 @@ function instruments(){
  $('rh').textContent=Math.round(wx.humidity)+'% RH'
  $('pressure').textContent=unit.pressure(wx.pressure)
  $('clock').textContent=localTime(now)
- $('condition').textContent=(live?(weatherFailed?'Offline · ':wx.observed?'Current · ':'Loading · '):'')+wx.condition+(traffic.mode!=='sim'?' · AIS':'')
+ $('condition').textContent=(live?(weatherFailed?'Offline · ':wx.observed?'Current · ':'Loading · '):'')+wx.condition+(traffic.mode!=='sim'?' · '+traffic.message:'')
  if(sight){
   $('bearing').textContent=bearing(sightYaw+sky.gridAngle)+' T'
   for(const body of ['sun','moon']){
@@ -475,6 +485,7 @@ function saveLog(force=false){
  }
  if(Object.keys(alarms).length)settings.alarm=alarms
  if(lessonSeen)settings.lesson=true
+ if(traffic.mode!=='sim')settings.traffic=traffic.mode
  if($('cues').checked)settings.cues=true
  if(neededLow)settings.slow=true
  if(Object.keys(winds).length)settings.wind=winds
@@ -537,8 +548,9 @@ addEventListener('pagehide',saveLog)
 addEventListener('pageshow',()=>leaving=false)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveLog()})
 panel.addEventListener('close',saveLog)
-if(['hub','public'].includes(params.get('traffic'))){
- $('traffic').value=params.get('traffic')
+const trafficMode=params.get('traffic')??stored.traffic
+if(['hub','public'].includes(trafficMode)){
+ $('traffic').value=trafficMode
  setTraffic($('traffic').value)
 }
 fitLamps(boat,11.6*vessel.size,15.6*vessel.size)

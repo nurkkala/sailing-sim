@@ -58,9 +58,18 @@ The simulator starts with simulated weather and vessels. Current weather and AIS
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
 3. Launch **Sailing** from the home screen. It opens full screen without Safari's toolbars.
 
-The installed app keeps its own saved sails and settings, separate from Safari's, so a sail in progress in Safari does not carry over. It still needs a connection to load. On Android, Chrome offers **Install app** from its menu.
+The installed app keeps its own saved sails and settings, separate from Safari's, so a sail in progress in Safari does not carry over. Download lakes inside the installed app before disconnecting. On Android, Chrome offers **Install app** from its menu.
 
 To test an installation: add it to the home screen, start a sail, drop a waypoint, close the app from the app switcher and relaunch it. It should reopen inside the app, not Safari, with the sail resumed. Then choose another lake from the title menu and confirm it stays full screen.
+
+## Download lakes for offline sailing
+
+On the hosted site, open **Settings → Boat → Offline lakes** while connected. Download the lakes you want and wait for **Downloaded**. Each size is the uncompressed package, including the simulator, textures and fonts. Use **Update** to replace a package when online or **Remove** to free space without deleting saved sails. A failed update leaves the previous copy available. The browser can evict site data when storage runs low.
+
+Relaunch from the home screen or a bookmark for a saved lake. If you launch without specifying a lake and the Apostles are unavailable, the app opens a downloaded lake. The location picker disables lakes you haven't downloaded while offline. Preview and stable downloads are separate.
+
+Weather and AIS reports require a connection. With a live source selected the radar explains a service outage. Check the indicated weather source before using displayed conditions. The app remembers the selected vessel source and leaves unavailable AIS traffic empty. It never saves a custom feed URL. Select **Simulated vessels** explicitly to sail with simulated traffic again.
+
 
 ## Running aground
 
