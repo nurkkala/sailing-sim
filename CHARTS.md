@@ -110,3 +110,33 @@ The local chart covers the Houghton–Hancock reach of the Keweenaw Waterway, ex
 - [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2024/ROADS/tl_2024_26061_roads.zip) guide the streets and illustrative building placement. Building shapes and heights are procedural. Terrain uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) in Terrarium format, elevation data from USGS, adjusted at the waterfront.
 
 To regenerate, unpack the three NOAA zip files from https://www.charts.noaa.gov/ENCs/ into a cache retaining ENC_ROOT. Save the Census zip as roads.zip. Download https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/{x}/{y}.png for x 1039–1041 and y 1437–1439 as {x}-{y}.png. Run `python tools/portage.py /path/to/cache` with Fiona (S-57 support), Shapely 2.1+, NumPy, SciPy, Pillow and pyproj installed. Chart editions can change.
+
+## Apostle Islands circuit
+
+Open the Apostle Islands chart, expand **Apostle Islands circuit** and select **Show circuit**. Start south of the Bayfield start and cross northbound. Each numbered gate is 320 m wide. Cross from the previous gate's side. The marked route is about 86 nautical miles in the simulator.
+
+1. Bayfield start
+2. Basswood west
+3. East Channel
+4. Oak west
+5. Raspberry Channel
+6. York south
+7. Sand southeast
+8. Sand Passage
+9. Sand west
+10. Sand north
+11. Devils northwest
+12. Devils northeast
+13. North Twin north
+14. Outer north
+15. Outer east
+16. Gull east
+17. Michigan south
+18. Madeline southeast
+19. Long Island channel
+20. Madeline southwest
+21. Bayfield finish
+
+The active sail stores gate progress. Using **Move boat** after the start flags a jump and earns no gate or distance credit. The finish shows the gate count, simulated sailing time, distance and any jumps.
+
+The browser test samples the simulated depth and shore clearance every 10 m along each gate and at most every 25 m along each connecting leg. These checks use the game's approximate chart. This course is for the simulator only.

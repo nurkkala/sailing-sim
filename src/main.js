@@ -1,3 +1,4 @@
+import {passage,gates,sailLeg} from './sim/circuit.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -176,6 +177,7 @@ let moving=false,movePoint=null,moveIndex=-1
 let picked=-1,shifting=false,shiftTo=null
 // Routes kept by lake, and one of them being looked at before it replaces the working route.
 let saved=routeBook(loadRoutes()),offered=null
+let circuit=null
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 // legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
 let legFrom=null,progress=null
@@ -319,6 +321,7 @@ function logSail(){
  return true
 }
 function restart(){
+ circuit=null
  hail='';hailUntil=0
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
@@ -484,7 +487,7 @@ function saveLog(force=false){
  const preferencesSaved=saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
- const storedTrip=saveSail(lakeId,vesselId,{weather:weatherLabel(),reef:plan.level,jibArea:plan.jib,x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ const storedTrip=saveSail(lakeId,vesselId,{circuit,weather:weatherLabel(),reef:plan.level,jibArea:plan.jib,x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
  if((!preferencesSaved||!storedTrip)&&!storageWarning)say('Could not save progress · Check browser storage')
  storageWarning=!preferencesSaved||!storedTrip
 }
@@ -492,6 +495,7 @@ function resume(log){
  if(!log)return
  if(!starts[log.locationId]||!inBounds(log.x,log.z)||onLand(log.x,log.z)||sound(log.x,log.z)===null){clearSail(lakeId,vesselId);return}
  locationId=log.locationId
+ if(!inland)circuit=log.circuit
  $('direction').value=log.direction??starts[locationId][4]
  $('strength').value=winds[lakeId]??log.strength??lake.wind
  ;({x,z,a,speed,simTime,epoch,track,fix}=log)
@@ -624,10 +628,12 @@ function simulate(dt,settings){
  if(mooring){applyMooring(dt*s.rate);voyageLog.jump()}
  else{
   if(s.notice.startsWith('Dock')&&approachSpeed>1)hardContact=t+4
+  const crossed=circuit&&sailLeg(circuit,x,z,s.x,s.z,dt*s.rate)
   x=s.x;z=s.z;a=s.a;speed=s.speed;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice
   if(!alarmFeet&&notice.startsWith('Shoal water'))notice=''
   if(t<hardContact)notice='Hard contact · Dock'
   voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
+  if(crossed)saveLog(true)
  }
  reef=s.reef;jibArea=s.jibArea;heel=s.heel;relative=s.relative
  if(!plan.max||!settings.heelAlert||mooring||motor||!raised[0]||plan.level>=plan.max||abs(heel)<17)heelTime=0
@@ -746,8 +752,8 @@ function navigation(){
   legFrom||=[x,z]
   progress=legProgress(legFrom,waypoints[0],[x,z],velocity)
  }
- $('navLeg').hidden=!waypoints.length
- $('navLeg').textContent=legSummary()
+ $('navLeg').hidden=!waypoints.length&&!circuit
+ $('navLeg').textContent=circuit?circuitText():legSummary()
 }
 $('underway').onclick=()=>{
  underway=!underway
@@ -823,6 +829,7 @@ $('moveTarget').onchange=()=>{
 $('jump').onclick=()=>{
  if(!movePoint)return
  mooring=null;resetWake=resetSea=true;hardContact=0
+ if(circuit)sailLeg(circuit,x,z,movePoint[0],movePoint[1],-1)
  x=movePoint[0];z=movePoint[1];lift?.step(x,z,0,true)
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
  legFrom=null;overGround(x,z,simTime,true)
@@ -1008,8 +1015,31 @@ const resetPlotInput=bindChartInput(plotter,{
   if(anchor){plotWarningUntil=0;zoomChart(steps,anchor)}
  }
 })
+$('circuit').hidden=!!inland
+for(const gate of gates){
+ const item=document.createElement('li')
+ item.textContent=gate.name
+ $('gateList').append(item)
+}
+$('circuit').ontoggle=()=>{if($('circuit').open)chart(true)}
+$('circuitToggle').onclick=()=>{
+ circuit=circuit?null:passage()
+ saveLog(true)
+ chart(true)
+}
+function circuitText(){
+ const {next,metres,seconds,jumps}=circuit,g=gates[next]
+ const flag=jumps?' · '+jumps+' jump'+(jumps===1?'':'s'):''
+ if(!g)return 'Finished · '+next+'/'+gates.length+' gates · '+duration(seconds)+' · '+unit.range(metres)+flag
+ return (next+1)+' · '+g.name+' · '+bearing(Math.atan2(g.x-x,z-g.z)/rad+sky.gridAngle)+' T · '+unit.range(Math.hypot(g.x-x,g.z-z))+flag
+}
 function chart(big=false){
- const transform=drawChart(big,{x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
+ if(big&&!inland){
+  $('circuitToggle').textContent=circuit?'End circuit and clear progress':'Show circuit'
+  $('circuitProgress').textContent=circuit?circuitText():''
+  if($('circuit').open)for(const [i,el] of [...$('gateList').children].entries())el.classList.toggle('passed',!!circuit&&i<circuit.next)
+ }
+ const transform=drawChart(big,{circuit,x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
  if(big)chartTransform=transform
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))

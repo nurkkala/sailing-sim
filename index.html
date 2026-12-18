@@ -212,6 +212,13 @@
 <div class="line plot-tools" id="aimTools" hidden>
  <button id="drop">Drop waypoint</button><span>Drag water under the crosshair</span>
 </div>
+<details id="circuit" hidden>
+ <summary>Apostle Islands circuit</summary>
+ <p>Cross the Bayfield start northbound, then sail through each numbered gate in order. The course is about 86 NM. Move boat can take you to Bayfield before starting. Jumps after the start flag the result.</p>
+ <button class="action" id="circuitToggle">Show circuit</button>
+ <p id="circuitProgress" role="status"></p>
+ <ol id="gateList"></ol>
+</details>
 <div id="chartFrame">
  <canvas id="chart" width="1200" height="1000" aria-label="Tap open water to add waypoints"></canvas>
  <span id="aim" hidden aria-hidden="true"></span>

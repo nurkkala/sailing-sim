@@ -1,3 +1,4 @@
+import {gates} from '../sim/circuit.js'
 import {chartBridge} from '../places/portage.js'
 import {ctx,path} from './instruments.js'
 import {display as unit} from '../sim/units.js'
@@ -56,6 +57,23 @@ function plotOverlays(g,X,Z,sc,cx,cz,big,state){
   g.save();g.setLineDash([10,8]);if(marks.length>1)path(g,marks,'#ffe27a',3);g.setLineDash([])
   g.font=innerWidth<700?'bold 26px sans-serif':'bold 18px sans-serif'
   marks.forEach(([u,v],i)=>{g.beginPath();g.arc(u,v,r,0,PI*2);g.fillStyle='#3d3a1ccc';g.fill();g.strokeStyle='#ffe27a';g.lineWidth=3;g.stroke();g.fillStyle='#ffe27a';g.fillText(i+1,u,v)})
+  g.restore()
+ }
+ if(state.circuit){
+  const next=state.circuit.next
+  g.save()
+  g.setLineDash([7,8])
+  path(g,gates.map(({x,z})=>screen([x,z])),'#f9d16a',3)
+  g.setLineDash([])
+  for(const [i,{x,z,left,right}] of gates.entries()){
+   const color=i===next?'#fff68d':i<next?'#86d7ac':'#ffb553'
+   path(g,[screen(left),screen(right)],color,6)
+   if(big||i===next){
+    g.beginPath();g.arc(X(x),Z(z),i===next?20:15,0,2*PI)
+    g.fillStyle=color;g.fill()
+    g.font='bold 20px sans-serif';g.fillStyle='#112e45';g.fillText(i+1,X(x),Z(z))
+   }
+  }
   g.restore()
  }
  if(!waypoints.length)return

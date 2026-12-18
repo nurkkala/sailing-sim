@@ -367,3 +367,7 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 .clean #walkPad{display:none}
 @media(max-width:740px){#quickAshore{bottom:200px;height:36px;font-size:12px}#walkPad{bottom:8px}#walkPad button{height:52px}.ashore #quickAshore{bottom:72px}}
 @media(max-height:540px){#quickAshore{bottom:164px}#walkPad button{height:42px}.ashore #quickAshore{bottom:58px}}
+
+#circuit summary{cursor:pointer;padding:10px 0;color:#a6e4ef;font-weight:600}
+#gateList{columns:2;font-size:12px;line-height:1.6;padding-left:22px}
+#gateList .passed{color:#89d7ac;text-decoration:line-through}

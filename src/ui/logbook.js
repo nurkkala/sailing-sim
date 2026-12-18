@@ -1,3 +1,4 @@
+import {passage} from '../sim/circuit.js'
 // Remembers settings and the sail in progress across reloads. Storage can be
 // missing or throw (private mode, full quota), so every access is guarded and
 // anything unreadable is discarded: the app then starts as if nothing was saved.
@@ -103,7 +104,7 @@ function valid(d){
  let mooring=null
  if(m?.dock===true)mooring={dock:true}
  else if(m&&point(m.x,m.z)&&num(m.rode,1,2000)&&num(m.radius,0,m.rode))mooring={x:m.x,z:m.z,rode:m.rode,radius:m.radius}
- return {mooring,reef:savedReef(d.reef),jibArea:savedJib(d.jibArea),x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
+ return {circuit:isObject(d.circuit)?passage(d.circuit):null,mooring,reef:savedReef(d.reef),jibArea:savedJib(d.jibArea),x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
   strength:num(d.strength,0,40)?d.strength:undefined,
   direction:num(d.direction,0,359)?d.direction:undefined,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,
