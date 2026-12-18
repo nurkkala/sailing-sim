@@ -1,3 +1,5 @@
+import {sound} from '../places/sounder.js'
+import {bottomGrid} from './clarity.js'
 import {wakeTrail} from './wake.js'
 import {shore,addShore} from './shoreline.js'
 import {addSkyline} from './skyline.js'
@@ -125,6 +127,11 @@ export const sea=new Water(seaGeo,{waterNormals:tex("water.jpg",false),textureWi
 sea.rotation.x=-PI/2;sea.frustumCulled=false;scene.add(sea)
 const sm=sea.material,u=sm.uniforms
 u.rough={value:1};u.gray={value:0};u.daylight={value:1};u.size.value=13.1;u.boat={value:vec()};u.speed={value:1}
+const bed=bottomGrid(lakeId,sound)
+const transmission=new T.DataTexture(bed.data,bed.size,bed.size,T.RedFormat)
+transmission.minFilter=transmission.magFilter=T.LinearFilter
+u.bottomMap={value:transmission}
+u.bottomArea={value:vec()}
 const trail=wakeTrail(scene,vessel.size)
 const trains=[new T.Vector4(),new T.Vector4(),new T.Vector4()]
 u.trains={value:trains}
@@ -163,7 +170,7 @@ export function seaMotion(t,x,z,h,from,height,length=9.8,response=1){
  return {y:level(x,z),pitch:response*slope(sin(h),-cos(h),4*vessel.size),roll:response*slope(cos(h),sin(h),1.6*vessel.size)}
 }
 // Ripple, glint and aerated water around the moving hull.
-sm.fragmentShader='uniform float rough,gray,daylight;uniform vec3 boat;uniform float speed;\n'+sm.fragmentShader.replace('1.5, 1.0, 1.5','1.37+rough*.15, 1.0, 1.37+rough*.15').replace('100.0, 2.0, 0.5','380.0, 33.0, 0.05').replace('vec3 outgoingLight = albedo;',`
+sm.fragmentShader='uniform sampler2D bottomMap;uniform vec3 bottomArea;uniform float rough,gray,daylight;uniform vec3 boat;uniform float speed;\n'+sm.fragmentShader.replace('1.5, 1.0, 1.5','1.37+rough*.15, 1.0, 1.37+rough*.15').replace('100.0, 2.0, 0.5','380.0, 33.0, 0.05').replace('vec3 outgoingLight = albedo;',`
 vec2 d=worldPosition.xz-boat.xy;
 vec2 q=vec2(dot(d,vec2(cos(boat.z),sin(boat.z))),dot(d,vec2(-sin(boat.z),cos(boat.z))));
 float f=noise.x+noise.y;
@@ -184,12 +191,23 @@ albedo*=vec3(.33,.49,.61);
 albedo+=specularLight*.24;
 albedo+=vec3(.01,.04,.049)*max(0.,f);
 albedo+=vec3(.001,.024,.059)*(1.-reflectance);
+// Attenuate the sandy lake bed under deeper water and at grazing angles.
+vec2 bedUV=(worldPosition.xz-bottomArea.xy)/bottomArea.z;
+float through=texture2D(bottomMap,bedUV+.5).r*(1.-smoothstep(.33,.48,length(bedUV)));
+float sand=texture2D(normalSampler,worldPosition.xz*.027+noise.xy*.009).r;
+vec3 floorLight=mix(vec3(.08,.33,.24),vec3(.48,.43,.22),sand);
+albedo=mix(albedo,floorLight,through*(1.-reflectance)*.86);
 albedo*=.35+.65*smoothstep(1.4,3.,length(q*vec2(1.,.39)));
 albedo+=vec3(.68,.89,1.)*abs(speed)*(.16*sqrt(wake)+1.96*wake*bubbles*smoothstep(.22,.62,spray));
 albedo+=vec3(.46,.58,.6)*smoothstep(.44,.91,f)*smoothstep(1.1,3.4,rough);
 albedo=mix(albedo,vec3(.69,.85,.97)*dot(albedo,vec3(.22,.62,.16)),gray*.73);
 vec3 outgoingLight = albedo*(.14+.86*daylight);`)
 export function water(t,x,z,a,v,reduced,reset){
+ const area=bed.update(x,z)
+ if(area){
+  u.bottomArea.value.set(...area)
+  transmission.needsUpdate=true
+ }
  trail(t,x,z,a,v,u.rough.value,level,reduced,reset)
  sea.position.set(cam.position.x,0,cam.position.z)
  u.time.value=t;u.boat.value.set(x,z,a);u.speed.value=Math.sign(v)*Math.min(1,abs(v)/(small?5:6))
