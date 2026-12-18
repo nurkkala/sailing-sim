@@ -1,3 +1,4 @@
+import {setMainShape} from './reef.js'
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
 import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,vec,rad} from './world.js'
@@ -130,14 +131,16 @@ export function dinghy(){
   jibsheet=sheet(boat,blue)
  }
  const stream=sailFlow(main,fish?2.6:2),fore=fish?null:sailFlow(jibsail,1.57)
- const rig=(t,angles,loose,rudder,heading,hoist,air)=>{
+ const rig=(t,angles,loose,rudder,heading,hoist,air,reef=0)=>{
   wheel.rotation.y=rudder*35*rad
   const angle=angles[0]+loose[0]*.026*sin(17*t)
   rigGroup.rotation.y=angle
   main.scale.x=Math.tanh(angle*8)*(1-.9*loose[0])
   // The sloop's main drops onto its boom. The Sunfish lowers yard and sail together onto the boom.
-  const up=Math.max(.05,hoist[0]),lowered=fish?rigGroup:main
-  lowered.scale.y=up;lowered.position.y=tackY*(1-up);main.visible=hoist[0]>.03
+  if(fish){
+   const up=Math.max(.05,hoist[0])
+   rigGroup.scale.y=up;rigGroup.position.y=tackY*(1-up);main.visible=hoist[0]>.03
+  }else setMainShape(main,hoist[0],reef,tackY,foot)
   stream(t,angle,loose[0],...air[0])
   flag.scale.x=-Math.sign(angle)||1
   const sheetZ=fish?clew-.88:clew

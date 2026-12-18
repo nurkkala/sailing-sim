@@ -62,7 +62,7 @@
 <div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><span title="Lake local time"><i data-lucide="clock"></i><b id="clock"></b></span></div>
 <div class="keys">
 <div class="control helm"><button data-key="a" title="Port (A)">Port</button><button data-key="d" title="Starboard (D)">Stbd</button></div>
-<div class="control sail"><button data-key="w" title="Trim mainsail in (W)">In</button><span class="hoist" data-hoist="0" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the mainsail (1)">Main<b id="trim">38°</b></span><button data-key="s" title="Ease mainsail out (S)">Out</button><i class="power" title="Main power"></i></div>
+<div class="control sail"><button data-key="w" title="Trim mainsail in (W)">In</button><span class="hoist" data-hoist="0" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the mainsail (1)"><span id="mainLabel">Main</span><b id="trim">38°</b></span><button data-key="s" title="Ease mainsail out (S)">Out</button><i class="power" title="Main power"></i></div>
 <div class="control sail"><button data-key="r" title="Trim jib in (R)">In</button><span class="hoist" data-hoist="1" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the jib (2)">Jib<b id="jib">27°</b></span><button data-key="f" title="Ease jib out (F)">Out</button><i class="power" title="Jib power"></i></div>
 <div class="control sail"><button data-key="t" title="Trim staysail in (T)">In</button><span class="hoist" data-hoist="2" role="button" tabindex="0" aria-pressed="true" title="Douse or raise the staysail (3)">Staysail<b id="stay">22°</b></span><button data-key="g" title="Ease staysail out (G)">Out</button><i class="power" title="Staysail power"></i></div>
 <div class="control" id="crewControl" hidden><button id="crew" title="Move the crew in, onto the hull or out on the trapeze (T)"><span>Crew</span><b id="crewAt">Hiked</b></button></div>
@@ -83,6 +83,7 @@
 <label>Wind force<select id="beaufort" aria-label="Beaufort wind force"></select></label>
 <label>Base wind <output></output><input type="range" min="0" max="40" id="strength" value="13"></label>
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
+<label class="auto" id="reefControl" hidden>Reef mainsail<input type="checkbox" id="reef"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
 <label>Graphics<select id="graphics" aria-describedby="frameNote"><option value="auto">Automatic</option><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Low</option></select></label>
 <p id="frameNote"></p>
@@ -118,6 +119,7 @@
 <h3>Anchor and dock</h3>
 <p>Slow to <span id="guideSlow">1 kn</span> or less. Use the button above the instruments or press K to drop or weigh anchor. The chart shows the swing circle. At a dock, approach alongside to tie up. Cast off before getting underway.</p>
 <h3>Sails and motor</h3>
+<p id="reefGuide" hidden>In strong wind, check <b>Reef mainsail</b> in Settings or press Z. This shortens the main and reduces heel. Tap Reef to douse or raise the shortened sail. Uncheck the setting or press Z again for full canvas.</p>
 <p>Tap a sail's name to douse it, and again to raise it. Each sail goes up and down on its own. The fan button starts the motor, which every boat here carries, and shows its control. Tap <b>Ahead</b> or <b>Astern</b> to step the throttle from neutral up to full, either way. Under power the boat goes with the sails down and straight into the wind. Going astern the helm works in reverse.</p>
 <h3>Look and navigate</h3>
 <p>Drag the scene to look around. Scroll to zoom. Tap the camera to change views and the round chart to plan a route.</p>

@@ -1,3 +1,4 @@
+import {reefScale} from './reef.js'
 import {obstructed} from './obstacles.js'
 // Boat physics with no DOM or globals, so it can be stepped and tested in Node.
 // state: {x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative,rate,auto}
@@ -49,7 +50,12 @@ export function sail(state,controls,env,dt){
  // A catamaran will not point as high as a boat with a keel or board.
  const cat=boat.cat,close=cat?cat.close:0
  const flow=clamp((angle-31-close)/21,0,1)*Math.min(1,wind,apparent.speed)
- let drive=0,err=0,canvas=0
+ // Reef selection survives a douse. Keep trim efficiency separate from area
+ // so telltales and the trim bar still read full flow with less canvas.
+ const previous=s.reef??0
+ s.reef=previous+clamp(Number(!!controls.reef)-previous,-dt/2,dt/2)
+ const scale=reefScale(s.reef)
+ let drive=0,heeling=0,err=0,canvas=0
  s.notice=''
  for(let i=0;i<boat.drive.length;i++){
   const opt=clamp(reach*[1,.72,.58][i],4,boat.maxTrim[i])
@@ -64,7 +70,9 @@ export function sail(state,controls,env,dt){
   canvas+=s.hoist[i]
   const power=flow*Math.exp(-error*error)*s.hoist[i]
   s.power[i]=power;s.ideal[i]=opt
-  drive+=power*boat.drive[i]
+  const force=power*boat.drive[i]*(i===0?scale**2:1)
+  drive+=force
+  heeling+=force*(i===0?scale:1)
   // A doused sail is sheeted amidships and cannot flog, so its boom stays put
   // when the wind shifts from one bow to the other.
   s.loose[i]=(1-flow*clamp(1.16-error,0,1))*s.hoist[i]*Math.min(1,apparent.speed/8)
@@ -106,7 +114,7 @@ export function sail(state,controls,env,dt){
  s.speed*=Math.exp(-abs(s.turn)*rad*abs(s.rudder)*(cat?.3:.16)*dt)
  if(!target&&abs(s.speed)<.001)s.speed=0
  // A catamaran sails flat until a hull lifts. Other boats heel with the wind.
- const heel=Math.sign(relative)*(cat?lift:Math.min(small?25:29,apparent.speed*(small?1.31:.95))*sin(abs(apparent.angle)*rad)*drive)
+ const heel=Math.sign(relative)*(cat?lift:Math.min(small?25:29,apparent.speed*(small?1.31:.95))*sin(abs(apparent.angle)*rad)*heeling)
  s.heel+=(heel-s.heel)*dt*(cat?1.6:1)
  // Approximate downwind slip as a fraction of forward way. Include it
  // in the candidate position so dock, shore and depth checks see it too.

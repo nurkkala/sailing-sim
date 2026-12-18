@@ -101,7 +101,7 @@ function valid(d){
  let mooring=null
  if(m?.dock===true)mooring={dock:true}
  else if(m&&point(m.x,m.z)&&num(m.rode,1,2000)&&num(m.radius,0,m.rode))mooring={x:m.x,z:m.z,rode:m.rode,radius:m.radius}
- return {mooring,x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
+ return {mooring,reef:d.reef===true,x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
   strength:num(d.strength,0,40)?d.strength:undefined,
   direction:num(d.direction,0,359)?d.direction:undefined,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,

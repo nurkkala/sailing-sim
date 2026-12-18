@@ -26,7 +26,11 @@ Drag a tiller to the left to turn the bow right. Drag right to turn left. You ca
 
 The wind instrument and orange arrow show true wind. Trim hints, automatic trim and heel respond to apparent wind, which changes as the boat moves. Expect a little sideways drift to leeward. A hard turn costs speed, so build up speed before tacking. If you stall head to wind, use the motor to regain steerage.
 
-The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All three boats use approximate performance curves for simulation.
+The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All four boats use approximate performance curves for simulation.
+
+On **Joy** and the **training sloop**, choose **Settings → Reef mainsail** or press **Z** to shorten the main in strong wind. The helm label changes from **Main** to **Reef**. Tap that label to douse or raise the main without changing the reef. Uncheck the setting or press **Z** again to shake it out. Reloading restores the selection for that sail.
+
+The simulated reef shortens the main along the mast and boom by 20% each, leaving about 64% of the original area. This estimate reduces drive and lowers the center of effort. The target speed and polar account for it. The trim bar still measures how well the remaining sail draws.
 
 Watch the red port and green starboard telltales on each sail. Both stream aft when the sail draws. Trim in if the windward yarn lifts, ease if the leeward one lifts. Turn on sound to hear the sail flutter, water against the hull and occasional local wildlife. In a thunderstorm, count the seconds from a flash to its thunder and divide by three for the distance in kilometres. Under bare poles in a breeze the halyards tap the mast, faster as the wind rises. A sheet hisses while it runs, and on the cutter the winch clicks as you grind one in. Both stop when the sheet reaches the end of its travel.
 

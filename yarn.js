@@ -45,7 +45,7 @@ export function sailFlow(sail,span,reverse=false,flying=false){
    const length=span*.225,slack=max(0,1-air/2)
    const buf=yarn.geometry.attributes.position
    yarn.position.copy(sail.position)
-   yarn.scale.y=sail.scale.y
+   yarn.scale.y=sail.scale.y;yarn.scale.z=sail.scale.z
    // Turn the ribbon across its line of travel even when it lifts vertically.
    const slope=Math.atan2((1-slack)*stall*.68-slack,(1-.65*stall)*(1-.88*slack))
    const along=-sin(slope),up=Math.cos(slope)

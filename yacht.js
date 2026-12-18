@@ -1,3 +1,4 @@
+import {setMainShape} from './reef.js'
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
 import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,rng} from './world.js'
@@ -189,14 +190,14 @@ const flyingJib=headsail(jib,-6.99,16.37,5.76,1.12)
 const inner=headsail(staysail,-4.98,12.1,3.16,.5)
 const sheet=rod(boat,ivory,[0,1,2],[0,2,2],.022)
 const streamMain=sailFlow(boom.children[1],5.73,true)
-function rig(t,angles,loose,rudder,heading,hoist,air){
+function rig(t,angles,loose,rudder,heading,hoist,air,reef=0){
  compassCard.rotation.y=-heading
  const [angle,outer,stay]=angles
  wheel.rotation.z=-rudder*PI*1.28
  boom.rotation.y=angle+.012*loose[0]*sin(16*t)
  boom.children[1].scale.x=-Math.tanh(angle*9)*(1-loose[0]*.82)
  // The mainsail drops onto the boom.
- boom.children[1].scale.y=Math.max(.03,hoist[0]);boom.children[1].visible=hoist[0]>.03
+ setMainShape(boom.children[1],hoist[0],reef,.1,.08)
  streamMain(t,angle,loose[0],...air[0])
  flyingJib(outer,t,loose[1],hoist[1],air[1]);inner(stay,t,loose[2],hoist[2],air[2])
  flag.scale.x=-Math.sign(angle)||1
