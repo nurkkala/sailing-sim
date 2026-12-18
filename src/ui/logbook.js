@@ -22,6 +22,12 @@ export function loadSettings(){
  const data=read(root+'settings'),out={}
  if(!isObject(data)){if(data!==null)remove(root+'settings');return out}
  if(typeof data.auto==='boolean')out.auto=data.auto
+ const gauges=data.gauges
+ if(isObject(gauges)){
+  const {order,hidden}=gauges
+  if(Array.isArray(order)&&order.length===4&&['speed','wind','depth','heel'].every(id=>order.includes(id))&&
+   Array.isArray(hidden)&&hidden.length<=4&&hidden.every(id=>order.includes(id)))out.gauges={order,hidden}
+ }
  if(data.lesson===true)out.lesson=true
  if(data.cues===true)out.cues=true
  if(isObject(data.wind)){out.wind={};for(const k of Object.keys(data.wind).slice(0,12))if(k.length<24&&num(data.wind[k],0,40))out.wind[k]=data.wind[k]}

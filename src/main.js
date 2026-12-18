@@ -1,3 +1,4 @@
+import {gaugePanel} from './ui/gauges.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -372,6 +373,7 @@ for(const el of document.querySelectorAll('.hoist')){
 const stored=loadSettings(),showcase=['shore','skyline'].includes(params.get('view'))
 // The wind strength last chosen on each lake. It outlives restarts and a change of boat, which a saved sail does not.
 const winds={...stored.wind}
+const gaugeLayout=gaugePanel(stored.gauges,()=>saveLog())
 if(lakeId in winds)$('strength').value=winds[lakeId]
 const offers=(el,value)=>Array.from(el.options).some(o=>o.value===value)
 for(const [k,id] of [['rate','rate'],['weather','scenario'],['clock','clockMode'],['palette','palette'],['graphics','graphics']])if(!offers($(id),stored[k]))delete stored[k]
@@ -474,6 +476,8 @@ function saveLog(force=false){
   if(value!==undefined)settings[k]=value
  }
  if(Object.keys(alarms).length)settings.alarm=alarms
+ const layout=gaugeLayout.choice()
+ if(layout)settings.gauges=layout
  if(lessonSeen)settings.lesson=true
  if($('cues').checked)settings.cues=true
  if(neededLow)settings.slow=true
@@ -1067,6 +1071,7 @@ function updateWatch(){
  if(sounder.dataset.watch!==watch){
   sounder.dataset.watch=watch
   sounder.classList.toggle('shallow',watch==='alarm'||watch==='silenced')
+  gaugeLayout.display()
   sounder.classList.toggle('alarm',watch==='alarm')
   sounder.classList.toggle('unknown',watch==='unknown')
   $('depthLabel').textContent=watch==='unknown'?'No sounding':watch==='clear'?'Depth':'Shallow'

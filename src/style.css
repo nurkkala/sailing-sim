@@ -16,7 +16,7 @@ button:hover,#expand:hover{background:#376277dd}svg.lucide{width:20px;height:20p
 #dial{left:3%;cursor:grab;touch-action:none}#map{right:3%;height:auto;padding:5px}
 #expand{color:white;cursor:pointer;background:#0c293f;border:var(--line);display:grid;place-items:center;transition:background .2s;width:36px;height:36px;border-radius:50%;padding:0;backdrop-filter:blur(12px);position:absolute;bottom:1%;right:1%}#expand svg{width:16px}
 section{width:var(--gauge-width);font-variant-numeric:tabular-nums}
-section+section{border-left:1px solid #ffffff30}
+section:not([hidden])~section{border-left:1px solid #ffffff30}
 section svg.lucide{width:17px;height:17px;color:#82deeb}em{font:500 16px 'Inter Variable';color:#d0dee7}
 #status{position:absolute;left:50%;transform:translateX(-50%);text-align:center;top:15%;background:#071f32df;padding:9px 15px;border-radius:20px;max-width:calc(96vw/var(--text,1));white-space:normal;zoom:var(--text,1)}#status:empty{display:none}
 dialog{background:#0b2236f5;color:white;border:var(--line);border-radius:24px;width:min(430px,calc(95vw/var(--text,1)));max-height:calc(94dvh/var(--text,1));padding:32px;touch-action:pan-y;zoom:var(--text,1)}dialog::backdrop{background:#03172866;backdrop-filter:blur(6px)}dialog small{color:#84dae8}h2{font:32px Georgia;margin:7px 0 22px}#close{position:absolute;top:19px;right:19px;width:36px;height:36px}label{display:block;margin:18px 0}output,.auto input{float:right}input{accent-color:#7ddbe7}input[type=range]{display:block;width:100%;margin:12px 0}h3{border-top:var(--line);padding-top:20px}p{font-size:13px;line-height:1.6;color:#cbdcea}.action{width:100%;border-radius:10px;font:inherit;margin-top:14px}#resume{background:#91e1eb;color:#072137}#panel:has(#atlas:not([hidden])){width:min(840px,98vw);padding:22px}#chart{width:100%;border-radius:12px;display:block;max-height:48dvh;object-fit:contain;touch-action:none;cursor:crosshair;-webkit-touch-callout:none;-webkit-user-select:none;aspect-ratio:6/5}
@@ -368,3 +368,13 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 .clean #walkPad{display:none}
 @media(max-width:740px){#quickAshore{bottom:200px;height:36px;font-size:12px}#walkPad{bottom:8px}#walkPad button{height:52px}.ashore #quickAshore{bottom:72px}}
 @media(max-height:540px){#quickAshore{bottom:164px}#walkPad button{height:42px}.ashore #quickAshore{bottom:58px}}
+
+#gauges{margin-top:14px;border-block:var(--line);padding-block:6px}
+#gauges summary{cursor:pointer;padding:12px 0;font-weight:600}
+#gauges p{margin:0 0 8px;color:#c5dfe7;line-height:1.45}
+#gaugeList>div{display:flex;align-items:center;gap:6px;margin-block:6px}
+#gaugeList label{display:flex;align-items:center;gap:8px;flex:1;margin:0;min-height:40px;cursor:pointer}
+#gaugeList input{width:18px;height:18px;margin:0;accent-color:#8de5ef}
+#gauges button{width:42px;height:42px;border-radius:10px;font-size:20px}
+#gauges button:disabled{opacity:.35;cursor:default}
+#gauges #resetGauges{width:100%;font-size:14px;margin-bottom:8px}

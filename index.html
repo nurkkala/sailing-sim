@@ -125,6 +125,12 @@
 <p id="frameNote"></p>
 <label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
 <label class="auto">Raindrops on the lens<input type="checkbox" id="lensDrops"></label>
+<details id="gauges">
+<summary>Choose and arrange gauges</summary>
+<p>Move a gauge up to bring it farther left. Depth always appears in shallow water when the alarm triggers.</p>
+<div id="gaugeList"></div>
+<button type="button" id="resetGauges">Reset gauges</button>
+</details>
 <label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
 <label id="glowRow">Night brightness <output></output><input type="range" min="25" max="100" step="5" id="glow" value="65"></label>
 <label class="auto">Patterns as well as colour<input type="checkbox" id="cues"></label>
