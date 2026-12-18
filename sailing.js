@@ -1,4 +1,4 @@
-import {reefScale} from './reef.js'
+import {reefScale,helmBias} from './reef.js'
 import {obstructed} from './obstacles.js'
 // Boat physics with no DOM or globals, so it can be stepped and tested in Node.
 // state: {x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,notice,relative,rate,auto}
@@ -31,7 +31,7 @@ export function steer(state,controls,env,dt){
  // a dinghy by a push off the bottom, a keelboat more slowly. Enough to point her at deeper water.
  const pivot=state.notice?.startsWith('Aground')?(small?14:5):0
  const water=(env.boat.cat?25:small?36:21)*Math.tanh(flow/(small?3.6:4)),bite=Math.abs(water)<pivot?pivot:water
- s.turn+=(s.rudder*bite-s.turn)*dt*(small?5:3)
+ s.turn+=(s.rudder*bite+helmBias(env.boat,s)-s.turn)*dt*(small?5:3)
  s.a=wrap(s.a+s.turn*dt)
  s.rate=abs(s.rudder)>.02||env.gap(s.x,s.z)<55||(s.depth!==null&&s.depth<env.feetWarning*.3048)?1:Math.min(env.inland?5:60,controls.rate)
  return s
@@ -53,7 +53,9 @@ export function sail(state,controls,env,dt){
  // Reef selection survives a douse. Keep trim efficiency separate from area
  // so telltales and the trim bar still read full flow with less canvas.
  const previous=s.reef??0
- s.reef=previous+clamp(Number(!!controls.reef)-previous,-dt/2,dt/2)
+ s.reef=previous+clamp(Number(controls.reef||0)-previous,-dt/2,dt/2)
+ const area=s.jibArea??1
+ s.jibArea=area+clamp((controls.jibArea??1)-area,-dt/3,dt/3)
  const scale=reefScale(s.reef)
  let drive=0,heeling=0,err=0,canvas=0
  s.notice=''
@@ -70,7 +72,7 @@ export function sail(state,controls,env,dt){
   canvas+=s.hoist[i]
   const power=flow*Math.exp(-error*error)*s.hoist[i]
   s.power[i]=power;s.ideal[i]=opt
-  const force=power*boat.drive[i]*(i===0?scale**2:1)
+  const force=power*boat.drive[i]*(i===0?scale**2:i===1?s.jibArea:1)
   drive+=force
   heeling+=force*(i===0?scale:1)
   // A doused sail is sheeted amidships and cannot flog, so its boom stays put

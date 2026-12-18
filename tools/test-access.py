@@ -54,16 +54,16 @@ with sync_playwright() as p:
  assert 'text' not in page.evaluate("localStorage.getItem('sailing-sim:v1:settings')")
  # Cues beyond colour are an option, off to begin with: plain underlines, a solid bar, no underlined sheet.
  weak="()=>{const bar=document.querySelector('.power');bar.classList.add('weak');const s=String(getComputedStyle(bar).backgroundImage);bar.classList.remove('weak');return s}"
- assert page.evaluate("getComputedStyle(document.querySelector('.helm button+button')).borderBottomStyle")=='solid'
+ assert page.evaluate("getComputedStyle(document.querySelector('.helm u+u')).borderBottomStyle")=='solid'
  assert not page.evaluate(weak).startswith('repeating-linear-gradient')
  assert not el('cues').is_checked()
  click('settings');el('cues').check();click('close')
- # Switched on, and remembered. The starboard helm key has a broken underline, low power is striped, and the sheet to haul is underlined and bold.
+ # Switched on, and remembered. The starboard track has a broken underline, low power is striped, and the sheet to haul is underlined and bold.
  page.wait_for_timeout(300)
  page.reload();page.wait_for_function(ready)
  assert el('cues').is_checked()
- assert page.evaluate("getComputedStyle(document.querySelector('.helm button+button')).borderBottomStyle")=='dashed'
- assert page.evaluate("getComputedStyle(document.querySelector('.helm button')).borderBottomStyle")=='solid'
+ assert page.evaluate("getComputedStyle(document.querySelector('.helm u+u')).borderBottomStyle")=='dashed'
+ assert page.evaluate("getComputedStyle(document.querySelector('.helm u')).borderBottomStyle")=='solid'
  assert page.evaluate("""()=>{const bar=document.querySelector('.power');bar.classList.add('weak');const s=String(getComputedStyle(bar).backgroundImage);bar.classList.remove('weak');return s}""").startswith('repeating-linear-gradient')
  assert page.evaluate("""()=>{const key=document.querySelector('[data-key=w]');key.classList.add('want');const out=getComputedStyle(key).textDecorationLine+' '+getComputedStyle(key).fontWeight;key.classList.remove('want');return out}""")=='underline 700'
  assert not errors,errors

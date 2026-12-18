@@ -4,10 +4,10 @@ import {sail} from './sailing.js'
 const rad=Math.PI/180
 const open={gap:()=>1e5,sound:()=>100,inBounds:()=>true,docks:null,inland:false,feetWarning:1}
 // Steady speed in knots at this true wind angle, sails trimmed as well as they can be.
-export function targetSpeed(boat,wind,angle,raised=[true,true,true],crew=.5,reef=false){
+export function targetSpeed(boat,wind,angle,raised=[true,true,true],crew=.5,reef=0,jibArea=1){
  const env={...open,boat,wind,direction:angle}
- const hands={rudder:0,manual:[0,0,0],auto:true,rate:1,raised,crew,reef}
- let s={reef:Number(reef),x:0,z:0,a:0,speed:0,heel:0,turn:0,rudder:0,depth:100,trims:[38,27,22],angles:[0,0,0],loose:[0,0,0],power:[0,0,0],hoist:raised.map(Number),notice:'',relative:0,rate:1}
+ const hands={rudder:0,manual:[0,0,0],auto:true,rate:1,raised,crew,reef,jibArea}
+ let s={jibArea,reef:Number(reef),x:0,z:0,a:0,speed:0,heel:0,turn:0,rudder:0,depth:100,trims:[38,27,22],angles:[0,0,0],loose:[0,0,0],power:[0,0,0],hoist:raised.map(Number),notice:'',relative:0,rate:1}
  // Long steps settle the hull quickly. Stop once the speed holds.
  for(let i=0;i<400;i++){
   const before=s.speed
@@ -18,10 +18,10 @@ export function targetSpeed(boat,wind,angle,raised=[true,true,true],crew=.5,reef
  return Math.max(0,s.speed)
 }
 // Speeds every few degrees from head to wind to dead downwind, with the angles that make best progress up and down wind.
-export function polar(boat,wind,raised=[true,true,true],every=5,crew=.5,reef=false){
+export function polar(boat,wind,raised=[true,true,true],every=5,crew=.5,reef=0,jibArea=1){
  const points=[]
  for(let angle=0;angle<=180;angle+=every){
-  const speed=targetSpeed(boat,wind,angle,raised,crew,reef)
+  const speed=targetSpeed(boat,wind,angle,raised,crew,reef,jibArea)
   points.push({angle,speed,vmg:speed*Math.cos(angle*rad)})
  }
  const best=(pick)=>points.reduce((a,b)=>pick(b)>pick(a)?b:a)
@@ -31,10 +31,10 @@ export function polar(boat,wind,raised=[true,true,true],every=5,crew=.5,reef=fal
 // Remembers the last polar, since it only changes with the wind, sails and crew position.
 export function polars(boat){
  let key='',last=null
- return function(wind,raised,crew=.5,reef=false){
+ return function(wind,raised,crew=.5,reef=0,jibArea=1){
   // Half a knot of wind is as fine as the picture needs.
-  const breeze=Math.round(wind*2)/2,now=breeze+'|'+crew+'|'+Number(reef)+'|'+raised.map(Number).join('')
-  if(now!==key){key=now;last=polar(boat,breeze,raised,5,crew,reef)}
+  const breeze=Math.round(wind*2)/2,now=breeze+'|'+crew+'|'+Number(reef)+'|'+jibArea+'|'+raised.map(Number).join('')
+  if(now!==key){key=now;last=polar(boat,breeze,raised,5,crew,reef,jibArea)}
   return last
  }
 }

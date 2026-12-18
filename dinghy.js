@@ -1,3 +1,4 @@
+import {reefGear} from './reef-gear.js'
 import {setMainShape} from './reef.js'
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
@@ -131,6 +132,7 @@ export function dinghy(){
   jibsheet=sheet(boat,blue)
  }
  const stream=sailFlow(main,fish?2.6:2),fore=fish?null:sailFlow(jibsail,1.57)
+ const gear=fish?null:reefGear(main,clew-foot,foot,tackY,clewY-tackY,2)
  const rig=(t,angles,loose,rudder,heading,hoist,air,reef=0)=>{
   wheel.rotation.y=rudder*35*rad
   const angle=angles[0]+loose[0]*.026*sin(17*t)
@@ -142,6 +144,7 @@ export function dinghy(){
    rigGroup.scale.y=up;rigGroup.position.y=tackY*(1-up);main.visible=hoist[0]>.03
   }else setMainShape(main,hoist[0],reef,tackY,foot)
   stream(t,angle,loose[0],...air[0])
+  if(gear)gear(reef,hoist[0])
   flag.scale.x=-Math.sign(angle)||1
   const sheetZ=fish?clew-.88:clew
   const end=vec(sin(angle)*sheetZ,tackY+(clewY-tackY)*(sheetZ-foot)/(clew-foot),mast+cos(angle)*sheetZ)

@@ -1,3 +1,4 @@
+import {reefGear} from './reef-gear.js'
 import {setMainShape} from './reef.js'
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
@@ -155,6 +156,8 @@ function headsail(group,foot,head,span,lift){
  group.position.set(0,1.64,foot)
  rod(boat,metal,[0,1.58,foot],[0,head,-1.5],.018)
  const sail=surface(group,22,36,(s,t)=>[0,rise*t+lift*s*(1-t),run*t+span*s*(1-t),s,t,.94-.25*s+.055*cos(5*s)],cloth(false))
+ const roll=span>4?rod(group,ivory,[0,0,0],[0,rise,run],.085):null
+ if(roll)cyl(group,navy,0,.08,0,.15,.16)
  const stream=sailFlow(sail,span,false,true)
  const clothPos=sail.geometry.attributes.position
  const rope=rod(boat,0xe1d6ba,[0,0,0],[0,1,0],.016)
@@ -173,7 +176,11 @@ function headsail(group,foot,head,span,lift){
    clothPos.setXYZ(i,p.x,p.y,p.z)
    if(i===22)clew.copy(p).add(group.position)
   }
-  stream(time,angle,loose,...air)
+  if(roll){
+   roll.visible=furl<.99
+   roll.scale.x=roll.scale.z=Math.sqrt(1-furl)
+  }
+  stream(time,angle,loose,...air,furl)
   clothPos.needsUpdate=true
   setRope(rope,clew,new T.Vector3(1.48*side,1.4,span>4?1.98:-.55))
  }
@@ -190,7 +197,8 @@ const flyingJib=headsail(jib,-6.99,16.37,5.76,1.12)
 const inner=headsail(staysail,-4.98,12.1,3.16,.5)
 const sheet=rod(boat,ivory,[0,1,2],[0,2,2],.022)
 const streamMain=sailFlow(boom.children[1],5.73,true)
-function rig(t,angles,loose,rudder,heading,hoist,air,reef=0){
+const gear=reefGear(boom.children[1],5.73,.08,.1,.18,3,true)
+function rig(t,angles,loose,rudder,heading,hoist,air,reef=0,jibArea=1){
  compassCard.rotation.y=-heading
  const [angle,outer,stay]=angles
  wheel.rotation.z=-rudder*PI*1.28
@@ -199,7 +207,8 @@ function rig(t,angles,loose,rudder,heading,hoist,air,reef=0){
  // The mainsail drops onto the boom.
  setMainShape(boom.children[1],hoist[0],reef,.1,.08)
  streamMain(t,angle,loose[0],...air[0])
- flyingJib(outer,t,loose[1],hoist[1],air[1]);inner(stay,t,loose[2],hoist[2],air[2])
+ gear(reef,hoist[0])
+ flyingJib(outer,t,loose[1],hoist[1]*jibArea,air[1]);inner(stay,t,loose[2],hoist[2],air[2])
  flag.scale.x=-Math.sign(angle)||1
  setRope(sheet,new T.Vector3(sin(angle)*4.7,2.85,cos(angle)*4.7-1.5),new T.Vector3(0,1.25,2.62))
 }

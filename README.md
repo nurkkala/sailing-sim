@@ -28,9 +28,9 @@ The wind instrument and orange arrow show true wind. Trim hints, automatic trim 
 
 The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All four boats use approximate performance curves for simulation.
 
-On **Joy** and the **training sloop**, choose **Settings → Reef mainsail** or press **Z** to shorten the main in strong wind. The helm label changes from **Main** to **Reef**. Tap that label to douse or raise the main without changing the reef. Uncheck the setting or press **Z** again to shake it out. Reloading restores the selection for that sail.
+On **Joy** and the **training sloop**, hold the Main label or open Settings to choose a reef. **Z** takes in one reef and **Shift+Z** shakes one out. Tap the label to douse or raise the sail without losing your selection. Joy carries 75%, 50% or 30% of full mainsail area at reefs 1–3. The sloop has the first two. Settings can suggest reefing after sustained heel above 20°.
 
-The simulated reef shortens the main along the mast and boom by 20% each, leaving about 64% of the original area. This estimate reduces drive and lowers the center of effort. The target speed and polar account for it. The trim bar still measures how well the remaining sail draws.
+Hold **Jib** on Joy to choose how much sail to expose in 25% steps, including fully furled. The staysail works independently. Sail area and balance are estimates that affect drive, heel, helm and target speed. The trim bar measures how well the remaining sail draws. Saved sails remember the selections.
 
 Watch the red port and green starboard telltales on each sail. Both stream aft when the sail draws. Trim in if the windward yarn lifts, ease if the leeward one lifts. Turn on sound to hear the sail flutter, water against the hull and occasional local wildlife. In a thunderstorm, count the seconds from a flash to its thunder and divide by three for the distance in kilometres. Under bare poles in a breeze the halyards tap the mast, faster as the wind rises. A sheet hisses while it runs, and on the cutter the winch clicks as you grind one in. Both stop when the sheet reaches the end of its travel.
 
@@ -44,7 +44,7 @@ Approach a modeled pier on Harriet or Dowling, or the City Dock at Bayfield, nea
 
 ## Sail
 
-Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the helm or hold Port or Stbd. Tap the round chart, then tap blue water to add each waypoint. For finer control, select **Add waypoints**, drag the chart under the crosshair and press **Drop waypoint**. Choose **Back to helm** to keep sailing with the route. The Radar panel controls weather and vessel sources independently.
+Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the dashboard slider toward Port or Stbd. The center gives fine control and the ends give full rudder. Release to center. With the slider focused, hold an arrow key to build up rudder in one-degree steps. Tap the round chart, then tap blue water to add each waypoint. For finer control, select **Add waypoints**, drag the chart under the crosshair and press **Drop waypoint**. Choose **Back to helm** to keep sailing with the route. The Radar panel controls weather and vessel sources independently.
 
 On a keyboard, use A and D to steer, C for the camera, M for the chart, B for binoculars and V for radar. Escape closes the binoculars or radar. 1, 2 and 3 douse or raise each sail. E and Q step the motor ahead and astern and X stops it. Space pauses the simulation. Press ? for the full list. Scroll over the chart to zoom.
 
@@ -102,7 +102,7 @@ Off by default. Turn on **Raindrops on the lens** in Settings and, in rain, drop
 
 ## Access
 
-**Text size** in Settings enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard helm key and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
+**Text size** in Settings enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard track and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
 
 ## Night instruments
 
