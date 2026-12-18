@@ -196,6 +196,11 @@
  <button id="plot" aria-pressed="false" aria-controls="aimTools">Add waypoints</button>
  <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button><button id="openRoutes" aria-expanded="false" aria-controls="routeBook">Saved routes</button>
 </div>
+<button id="courseMode" class="action">Buoy race</button>
+<div id="raceTools" hidden>
+ <div class="line plot-tools"><select id="roundSide" aria-label="Leave next mark to"><option value="-1">Port</option><option value="1">Starboard</option></select><button id="raceUndo">Undo buoy</button><button id="raceStart">Start race</button></div>
+ <p id="raceInfo" role="status"></p>
+</div>
 <div id="routeBook" hidden>
  <div class="line"><strong id="routeBookName">Saved routes</strong><span class="plot-tools"><button id="saveRoute">Save this route</button><button id="closeRoutes">Done</button></span></div>
  <div id="routeNotice" role="alert"></div>

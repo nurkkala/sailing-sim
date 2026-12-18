@@ -1,3 +1,4 @@
+import {racing} from './ui/racing.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -176,6 +177,7 @@ let moving=false,movePoint=null,moveIndex=-1
 let picked=-1,shifting=false,shiftTo=null
 // Routes kept by lake, and one of them being looked at before it replaces the working route.
 let saved=routeBook(loadRoutes()),offered=null
+const racingUI=racing(scene,(u,v)=>openWater(u,v)&&sound(u,v)>vessel.draft,()=>({x,z,time:simTime}),()=>chart(true),()=>panel.close())
 let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 // legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
 let legFrom=null,progress=null
@@ -319,6 +321,7 @@ function logSail(){
  return true
 }
 function restart(){
+ racingUI.reset()
  hail='';hailUntil=0
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
@@ -629,6 +632,7 @@ function simulate(dt,settings){
   if(t<hardContact)notice='Hard contact · Dock'
   voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
  }
+ racingUI.step(x,z,simTime)
  reef=s.reef;jibArea=s.jibArea;heel=s.heel;relative=s.relative
  if(!plan.max||!settings.heelAlert||mooring||motor||!raised[0]||plan.level>=plan.max||abs(heel)<17)heelTime=0
  else if(abs(heel)>20)heelTime+=dt
@@ -685,7 +689,7 @@ function draw(){
  water(t,x,z,h,speed,$('reduced').checked||quality.few,resetWake);resetWake=false;soar(t)
  renderer.render(scene,cam)
  updateUI()
- showWaypoint(waypoints[0],cam)
+ showWaypoint(racingUI.course?racingUI.flag():waypoints[0],cam,!!racingUI.course)
 }
 const sails=new Set()
 boat.traverse(o=>{if(o.material?.isMeshBasicMaterial&&o.material.map)sails.add(o.material)})
@@ -736,7 +740,7 @@ function navigation(){
  let [u,v]=track.at(-1)
  if(Math.hypot(u-x,v-z)>15){track.push([x,z]);if(track.length>6000)track.shift()}
  // The next leg starts at the mark just passed.
- if(waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40)){legFrom=waypoints.shift().slice(0,2);if(picked>=0)pick(picked-1)}
+ if(!racingUI.course&&waypoints.length&&Math.hypot(waypoints[0][0]-x,waypoints[0][1]-z)<(inland?12:40)){legFrom=waypoints.shift().slice(0,2);if(picked>=0)pick(picked-1)}
  const velocity=overGround(x,z,simTime)
  // Judged on actual motion over the ground, so it holds under motor, astern and at anchor.
  const threat=mooring?.dock?null:watchOut({x,z,velocity},traffic.items,traffic.mode)
@@ -746,8 +750,8 @@ function navigation(){
   legFrom||=[x,z]
   progress=legProgress(legFrom,waypoints[0],[x,z],velocity)
  }
- $('navLeg').hidden=!waypoints.length
- $('navLeg').textContent=legSummary()
+ $('navLeg').hidden=!racingUI.course&&!waypoints.length
+ $('navLeg').textContent=racingUI.course?racingUI.label:legSummary()
 }
 $('underway').onclick=()=>{
  underway=!underway
@@ -770,7 +774,10 @@ function centerMap(u,v,level){
  panZ=v-(wide?clamp(z,8900,31800):z)
  chart(true)
 }
-$('nextMark').onclick=()=>{if(waypoints.length)lookToward(waypoints[0][0],waypoints[0][1],0)}
+$('nextMark').onclick=()=>{
+ const point=racingUI.course?racingUI.flag():waypoints[0]
+ if(point)lookToward(point[0],point[1],0)
+}
 function lookToward(u,v,height){
  if(panel.open)panel.close()
  const az=Math.atan2(u-x,z-v)
@@ -985,6 +992,7 @@ const resetPlotInput=bindChartInput(plotter,{
   const point=chartPoint(clientX,clientY)
   if(!point)return
   const [u,v]=point
+  if(racingUI.course){racingUI.tap(u,v);return}
   if(moving){
    $('moveTarget').value='tap'
    previewMove([u,v]);return
@@ -1009,7 +1017,7 @@ const resetPlotInput=bindChartInput(plotter,{
  }
 })
 function chart(big=false){
- const transform=drawChart(big,{x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
+ const transform=drawChart(big,{course:racingUI.course,x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
  if(big)chartTransform=transform
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))

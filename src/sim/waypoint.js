@@ -18,10 +18,10 @@ function position(el,p){
  el.style.setProperty('--mark-y',Math.round(p.y)+'px')
  el.dataset.edge=p.edge
 }
-export function showWaypoint(wp,cam){
+export function showWaypoint(wp,cam,racing=false){
  mark.hidden=!wp
  if(!wp)return
  position(mark,project(cam,wp[0],2,wp[1],42))
- const text='WP '+wp[2]
+ const text=racing?wp[2]:'WP '+wp[2]
  if(mark.firstElementChild.textContent!==text)mark.firstElementChild.textContent=text
 }

@@ -58,6 +58,20 @@ function plotOverlays(g,X,Z,sc,cx,cz,big,state){
   marks.forEach(([u,v],i)=>{g.beginPath();g.arc(u,v,r,0,PI*2);g.fillStyle='#3d3a1ccc';g.fill();g.strokeStyle='#ffe27a';g.lineWidth=3;g.stroke();g.fillStyle='#ffe27a';g.fillText(i+1,u,v)})
   g.restore()
  }
+ if(state.course){
+  const pts=state.course.map(screen)
+  if(pts.length>1)path(g,pts.slice(0,2),'#ffd548',6)
+  pts.forEach(([u,v],i)=>{
+   const side=state.course[i][2],r=big?22:10
+   g.beginPath();g.arc(u,v,r,0,2*PI)
+   g.fillStyle=!side?'#ffd548':side<0?'#ff7956':'#20e7ac';g.fill()
+   if(big){
+    g.fillStyle='#082435';g.font='bold 20px sans-serif'
+    g.fillText(!side?'AB'[i]:(i-1)+(side<0?'P':'S'),u,v)
+   }
+  })
+  return
+ }
  if(!waypoints.length)return
  path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
  const size=big?innerWidth<700?27:18:11

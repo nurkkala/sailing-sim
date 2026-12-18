@@ -367,3 +367,8 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 .clean #walkPad{display:none}
 @media(max-width:740px){#quickAshore{bottom:200px;height:36px;font-size:12px}#walkPad{bottom:8px}#walkPad button{height:52px}.ashore #quickAshore{bottom:72px}}
 @media(max-height:540px){#quickAshore{bottom:164px}#walkPad button{height:42px}.ashore #quickAshore{bottom:58px}}
+
+#atlas #courseMode{width:auto;height:36px;font-size:13px;padding:0 14px;margin:6px 0;border-radius:10px}
+#atlas:has(:is(#moveControls,#routeBook,#markTools,#aimTools,#routeOffer):not([hidden])) #courseMode,
+.racing #atlas :is(#routeTools,#routeStatus,#leg,#moveBoat,#restartTools){display:none}
+#raceInfo{margin:8px 0;color:#a2efec}
