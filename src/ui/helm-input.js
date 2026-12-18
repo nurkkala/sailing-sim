@@ -3,7 +3,7 @@ import {degrees} from '../world/sky.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,PI}=Math
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
-export function bindHelm(state,{keys,panel,sailKeys,sailsCount,trims,maxTrim,vessel,small,raised,cam,wheel,show,binoculars,toggleRadar,changeCamera,secure,plan,moveCrew,setMotor,setSail,feet,setAshore}){
+export function bindHelm(state,{keys,panel,sailKeys,sailsCount,trims,maxTrim,vessel,small,raised,cam,wheel,show,binoculars,toggleRadar,changeCamera,recenter,secure,plan,moveCrew,setMotor,setSail,feet,setAshore}){
 function press(k,down){
  if(k.length!==1||!'adwsrftg'.includes(k))return
  if(down&&((sailsCount<3&&'tg'.includes(k))||(sailsCount<2&&'rf'.includes(k))))return
@@ -12,6 +12,7 @@ function press(k,down){
   if('adws'.includes(k)){feet[k]=down?1:0;document.querySelector('[data-walk="'+k+'"]')?.classList.toggle('down',down)}
   return
  }
+ if(down&&'ad'.includes(k))state.manualHelm()
  keys[k]=down
  if(down&&'wsrftg'.includes(k))$('auto').checked=false
  document.querySelector('[data-key="'+k+'"]')?.classList.toggle('down',down)
@@ -125,7 +126,7 @@ function helmAtScreen(pointer){
 function startDrag(e){
  const dial=e.currentTarget===$('dial')
  // Ashore, a drag anywhere on the scene looks around.
- if(state.walker&&!dial){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+ if((state.walker||state.view===4)&&!dial){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
  if(!dial&&state.view===3&&!state.sight&&e.pointerType==='touch'){
   // Reserve touches on the shore scene for the camera, even over the boat.
   if(drag?.second)return
@@ -169,7 +170,7 @@ function move(e){
    drag.x=e.clientX;drag.y=e.clientY;return
   }
   state.yaw+=(e.clientX-drag.x)*.006
-  state.elev=clamp(state.elev+(e.clientY-drag.y)*.004,state.view===1?-.89:.075,1.48)
+  state.elev=clamp(state.elev+(e.clientY-drag.y)*.004,state.view===1||state.view===4?-.89:.075,1.48)
   drag.x=e.clientX;drag.y=e.clientY
  }
 }
@@ -183,6 +184,6 @@ for(const el of [canvas,$('dial')]){
  }
 }
 canvas.onwheel=e=>{if(state.view===3)state.zoom=shoreZoom(state.zoom+e.deltaY*.32);else if(state.view!==1)state.zoom=clamp(state.zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
-canvas.ondblclick=()=>{if(state.sight||state.walker)return;state.view=3;changeCamera()}
+canvas.ondblclick=()=>{if(recenter()||state.sight||state.walker)return;state.view=3;changeCamera()}
  return {resetInput,updateSteering,dragging:()=>!!drag}
 }

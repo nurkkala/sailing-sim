@@ -1,3 +1,4 @@
+import {gates} from '../sim/circuit.js'
 import {chartBridge} from '../places/portage.js'
 import {ctx,path} from './instruments.js'
 import {display as unit} from '../sim/units.js'
@@ -39,6 +40,12 @@ function plotOverlays(g,X,Z,sc,cx,cz,big,state){
   g.fillStyle='#ffd37b';g.beginPath();g.arc(u,v,big?9:4,0,2*PI);g.fill();g.restore()
  }
  if(track.length>1)path(g,track.map(screen),'#83eeed',big?4:3)
+ if(state.buoy){
+  const b=state.buoy
+  if(b.track.length>1)path(g,b.track.map(screen),'#ffb05a',big?6:4)
+  g.beginPath();g.arc(X(b.x),Z(b.z),big?15:10,0,2*PI)
+  g.fillStyle='#ff6824';g.fill();g.strokeStyle='white';g.lineWidth=3;g.stroke()
+ }
  if(fix){
   g.setLineDash([8,5])
   path(g,[screen([fix.x,fix.z]),screen([fix.x+90000*sin(fix.az*rad),fix.z-90000*cos(fix.az*rad)])],'#fbea8b',3)
@@ -57,6 +64,37 @@ function plotOverlays(g,X,Z,sc,cx,cz,big,state){
   g.font=innerWidth<700?'bold 26px sans-serif':'bold 18px sans-serif'
   marks.forEach(([u,v],i)=>{g.beginPath();g.arc(u,v,r,0,PI*2);g.fillStyle='#3d3a1ccc';g.fill();g.strokeStyle='#ffe27a';g.lineWidth=3;g.stroke();g.fillStyle='#ffe27a';g.fillText(i+1,u,v)})
   g.restore()
+ }
+ if(state.circuit){
+  const next=state.circuit.next
+  g.save()
+  g.setLineDash([7,8])
+  path(g,gates.map(({x,z})=>screen([x,z])),'#f9d16a',3)
+  g.setLineDash([])
+  for(const [i,{x,z,left,right}] of gates.entries()){
+   const color=i===next?'#fff68d':i<next?'#86d7ac':'#ffb553'
+   path(g,[screen(left),screen(right)],color,6)
+   if(big||i===next){
+    g.beginPath();g.arc(X(x),Z(z),i===next?20:15,0,2*PI)
+    g.fillStyle=color;g.fill()
+    g.font='bold 20px sans-serif';g.fillStyle='#112e45';g.fillText(i+1,X(x),Z(z))
+   }
+  }
+  g.restore()
+ }
+ if(state.course){
+  const pts=state.course.map(screen)
+  if(pts.length>1)path(g,pts.slice(0,2),'#ffd548',6)
+  pts.forEach(([u,v],i)=>{
+   const side=state.course[i][2],r=big?22:10
+   g.beginPath();g.arc(u,v,r,0,2*PI)
+   g.fillStyle=!side?'#ffd548':side<0?'#ff7956':'#20e7ac';g.fill()
+   if(big){
+    g.fillStyle='#082435';g.font='bold 20px sans-serif'
+    g.fillText(!side?'AB'[i]:(i-1)+(side<0?'P':'S'),u,v)
+   }
+  })
+  return
  }
  if(!waypoints.length)return
  path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
@@ -90,6 +128,7 @@ export function drawChart(big,state){
  let cx=x,cz=z
  if(big&&zoomLevel===0){cx=inland?0:850;cz=inland?0:20550}
  if(big&&!inland&&zoomLevel===1){cx=clamp(x,-15000,17000);cz=clamp(z,8900,31800)}
+ if(state.drill){cx=inland?0:850;cz=inland?0:20550}
  if(big){cx+=panX;cz+=panZ}
  const X=p=>(p-cx)*sc,Z=p=>(p-cz)*sc
  g.fillStyle=lakeWater?'#87a576':'#164662';g.fillRect(-w/2,-h/2,w,h)
@@ -115,7 +154,7 @@ export function drawChart(big,state){
  if(shore)plotShore(g,sc,big,phone)
  if(lift)chartBridge(g,inland,sc)
  if(port)plotHarbor(g,sc,big,phone)
- if(walker){
+ if(walker&&!state.drill){
   // Where she has walked to.
   g.beginPath();g.arc(walker.x,walker.z,5/sc,0,2*PI);g.fillStyle='#ffd166';g.fill();g.lineWidth=2/sc;g.strokeStyle='#10202b';g.stroke()
  }
@@ -125,7 +164,7 @@ export function drawChart(big,state){
   g.font=phone?'500 36px Inter Variable':'italic 21px Georgia';g.fillStyle='#d2efff'
   for(const [u,v,d] of points){
    const px=X(u),pz=Z(v)
-   if(abs(px)>562||abs(pz)>472||Math.hypot(px-X(x),pz-Z(z))<75)continue
+   if(abs(px)>562||abs(pz)>472||!state.drill&&Math.hypot(px-X(x),pz-Z(z))<75)continue
    if(used.some(([u,v])=>abs(px-u)<(phone?94:60)&&abs(pz-v)<(phone?52:34)))continue
    if(land.some(({label:[u,v]})=>abs(px-X(u))<95&&abs(pz-Z(v))<45))continue
    g.fillText(unit.sounding(d),px,pz);used.push([px,pz])
@@ -142,7 +181,7 @@ export function drawChart(big,state){
   if(big&&!zoomLevel&&name==='Cat'&&phone)px+=42
   if(big&&!zoomLevel&&name==='York'&&phone)px-=12
   if(big&&!zoomLevel&&name==='Devils')px+=71
-  if(Math.hypot(px-X(x),pz-Z(z))<44)pz+=36
+  if(!state.drill&&Math.hypot(px-X(x),pz-Z(z))<44)pz+=36
   g.fillStyle='#fff';g.fillText(name||'Bayfield Peninsula',px,pz)
  }
  if(lift&&big){
@@ -157,17 +196,20 @@ export function drawChart(big,state){
   g.beginPath();g.arc(X(u),Z(v),5.5,0,2*PI)
   g.fillStyle='#ffcf76';g.fill();g.lineWidth=2;g.strokeStyle='#513527';g.stroke()
  }
- plotOverlays(g,X,Z,sc,cx,cz,big,state)
- if(big&&moving&&movePoint){
-  const [u,v]=movePoint
+ if(!state.drill)plotOverlays(g,X,Z,sc,cx,cz,big,state)
+ const pin=state.drill?state.drill.pin:moving&&movePoint
+ if(big&&pin){
+  const [u,v]=pin
   g.save();g.translate(X(u),Z(v));g.strokeStyle='#fff';g.lineWidth=5
   g.fillStyle='#05b7ad';g.beginPath();g.arc(0,0,29,0,2*PI);g.fill();g.stroke()
   path(g,[[-15,0],[15,0]],'#fff',5);path(g,[[0,-15],[0,15]],'#fff',5);g.restore()
  }
- g.save();g.translate(X(x),Z(z));g.rotate(a*rad)
- g.setLineDash([11,8]);path(g,[[0,0],[0,-(big?155:203)]],'#fff8cd',3)
- g.setLineDash([]);g.shadowBlur=6
- path(g,[[0,-23],[15,17],[0,10],[-15,17]],'white',4,'#ff913e');g.restore()
+ if(!state.drill){
+  g.save();g.translate(X(x),Z(z));g.rotate(a*rad)
+  g.setLineDash([11,8]);path(g,[[0,0],[0,-(big?155:203)]],'#fff8cd',3)
+  g.setLineDash([]);g.shadowBlur=6
+  path(g,[[0,-23],[15,17],[0,10],[-15,17]],'white',4,'#ff913e');g.restore()
+ }
  g.font='bold 28px Inter Variable';g.fillStyle='#fff';g.fillText('N',big?553:0,-h/2+35)
  if(big){
   const n=lift?[1000,500,250,100,50,25,10][zoomLevel]:inland?[250,100,50,25,10][zoomLevel]:[5,5,1,1,.5,.25,.1,.05,.025][zoomLevel],dx=n*(inland?1:1852)*sc

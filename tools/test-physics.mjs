@@ -293,4 +293,14 @@ for(const boat of [sloop,cutter]){
  assert.ok(turned>60,'turned only '+turned)
  assert.ok(s.z>where+20&&s.speed>1&&s.notice!==aground,[s.z-where,s.speed,s.notice].join())
 }
+
+// In irons, the same loss of drive flaps the cloth harder as air speed rises.
+// With no air or no sail, even a completely slack sheet stays quiet.
+{
+ const flap=(wind,up=true)=>step(start({a:270,hoist:[+up,0,0]}),{...hands,raised:[up]},sea(sunfish,{wind}),.02).loose[0]
+ assert.ok(flap(2)>0&&flap(2)<flap(12))
+ assert.equal(flap(0),0)
+ assert.equal(flap(12,false),0)
+ assert.equal(run(start(),hands,sea(sunfish),10).loose[0],0)
+}
 console.log('Sailing physics: speed, irons, trim, helm, heel, grounding, docks, chart limit, passage rate, dousing and motor passed')

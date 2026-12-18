@@ -110,3 +110,54 @@ The local chart covers the Houghton–Hancock reach of the Keweenaw Waterway, ex
 - [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2024/ROADS/tl_2024_26061_roads.zip) guide the streets and illustrative building placement. Building shapes and heights are procedural. Terrain uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) in Terrarium format, elevation data from USGS, adjusted at the waterfront.
 
 To regenerate, unpack the three NOAA zip files from https://www.charts.noaa.gov/ENCs/ into a cache retaining ENC_ROOT. Save the Census zip as roads.zip. Download https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/{x}/{y}.png for x 1039–1041 and y 1437–1439 as {x}-{y}.png. Run `python tools/portage.py /path/to/cache` with Fiona (S-57 support), Shapely 2.1+, NumPy, SciPy, Pillow and pyproj installed. Chart editions can change.
+
+## Preparing another inland lake
+
+Run `npm ci` first. The generator uses the project's Three.js triangulator and writes one candidate package to standard output. It does not edit the fleet, lake registry or bundled charts.
+
+```sh
+mkdir -p .lake-cache
+node tools/generate-lake.mjs tools/fixtures/bde-maka-ska.geojson --id='Bde Maka Ska' > .lake-cache/sample.json
+node tools/generate-lake.mjs tools/fixtures/bde-maka-ska.geojson --at=-93.311,44.942 --launch=-93.311,44.942 --draft=1.37 > .lake-cache/check.json
+node tools/test-lake-mesh.mjs
+```
+
+Supply a WGS84 GeoJSON FeatureCollection. Coordinates are **longitude, latitude**. Use a public point in open water. Select one polygon by feature ID, Permanent_Identifier or GNIS_NAME. For multipart lakes use a point inside the desired basin. Include island holes. The local grid follows the simulator's regional approximation for small lakes in the upper Midwest. The 20 km limit from the origin excludes large regional charts.
+
+- **Shoreline required.** Export a waterbody polygon from [USGS National Hydrography Dataset layer 12](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12/query) with output spatial reference 4326, GeoJSON format and only the identifier or public lake name. The sample in `tools/fixtures/` is the USGS Bde Maka Ska waterbody selected at the point above, with GNIS_NAME as the sole property. Do not include parcel, address or personal location data.
+- **Terrain.** Use [USGS 3DEP](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer) elevations relative to the lake surface. Append sparse Point features with numeric `height_m` above the lake, in metres. Each accepted inland height splits a terrain triangle. The bank is 0.8 m high and the distant rim is schematic. Check `terrainSamples` for the count used. Without samples the generator warns and produces schematic terrain.
+- **Depth.** Use public state survey bathymetry, such as [Minnesota DNR lake bathymetry](https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_dnr/water_lake_bathymetry/MapServer). Convert the survey to non-overlapping triangular Polygon features with a closed ring and a `depths_m` array giving positive depths in metres at the first three vertices, in order. Leave gaps outside the survey. Triangles must lie entirely in water. No nominal depth is inferred from the shoreline.
+
+The package contains `chart` for the sounder and chart, `shore` for scenery, a triangulated `water` surface, bounds and a launch report. Launch checks require water at least 12 m from shore and islands, and depth at least 0.1 m beyond the selected draft. The default draft is 1.37 m. Without an explicit launch the tool checks the selected point and triangle centres, preferring surveyed water. Supply a specific launch if those candidates miss a suitable spot.
+
+**A null depth means no sounding.** An unsurveyed candidate has `verified: false` and an empty `starts` list. Review actual survey coverage, chart bounds, shore relief and route clearances before registering a new lake. This is simulation data only.
+
+## Apostle Islands circuit
+
+Open the Apostle Islands chart, expand **Apostle Islands circuit** and select **Show circuit**. Start south of the Bayfield start and cross northbound. Each numbered gate is 320 m wide. Cross from the previous gate's side. The marked route is about 86 nautical miles in the simulator.
+
+1. Bayfield start
+2. Basswood west
+3. East Channel
+4. Oak west
+5. Raspberry Channel
+6. York south
+7. Sand southeast
+8. Sand Passage
+9. Sand west
+10. Sand north
+11. Devils northwest
+12. Devils northeast
+13. North Twin north
+14. Outer north
+15. Outer east
+16. Gull east
+17. Michigan south
+18. Madeline southeast
+19. Long Island channel
+20. Madeline southwest
+21. Bayfield finish
+
+The active sail stores gate progress. Using **Move boat** after the start flags a jump and earns no gate or distance credit. The finish shows the gate count, simulated sailing time, distance and any jumps.
+
+The browser test samples the simulated depth and shore clearance every 10 m along each gate and at most every 25 m along each connecting leg. These checks use the game's approximate chart. This course is for the simulator only.

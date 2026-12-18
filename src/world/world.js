@@ -1,5 +1,8 @@
+import {sound} from '../places/sounder.js'
+import {bottomGrid} from './clarity.js'
+import {season} from './season.js'
 import {wakeTrail} from './wake.js'
-import {shore,addShore} from './shoreline.js'
+import {shore,addShore,hardwoods,leaves} from './shoreline.js'
 import {addSkyline} from './skyline.js'
 import {inland,lakeId,small,vessel,vesselId} from '../places/voyage.js'
 import {land,lights,segments,distanceTo,onLand} from '../places/geography.js'
@@ -125,6 +128,11 @@ export const sea=new Water(seaGeo,{waterNormals:tex("water.jpg",false),textureWi
 sea.rotation.x=-PI/2;sea.frustumCulled=false;scene.add(sea)
 const sm=sea.material,u=sm.uniforms
 u.rough={value:1};u.gray={value:0};u.daylight={value:1};u.size.value=13.1;u.boat={value:vec()};u.speed={value:1}
+const bed=bottomGrid(lakeId,sound)
+const transmission=new T.DataTexture(bed.data,bed.size,bed.size,T.RedFormat)
+transmission.minFilter=transmission.magFilter=T.LinearFilter
+u.bottomMap={value:transmission}
+u.bottomArea={value:vec()}
 const trail=wakeTrail(scene,vessel.size)
 const trains=[new T.Vector4(),new T.Vector4(),new T.Vector4()]
 u.trains={value:trains}
@@ -163,7 +171,7 @@ export function seaMotion(t,x,z,h,from,height,length=9.8,response=1){
  return {y:level(x,z),pitch:response*slope(sin(h),-cos(h),4*vessel.size),roll:response*slope(cos(h),sin(h),1.6*vessel.size)}
 }
 // Ripple, glint and aerated water around the moving hull.
-sm.fragmentShader='uniform float rough,gray,daylight;uniform vec3 boat;uniform float speed;\n'+sm.fragmentShader.replace('1.5, 1.0, 1.5','1.37+rough*.15, 1.0, 1.37+rough*.15').replace('100.0, 2.0, 0.5','380.0, 33.0, 0.05').replace('vec3 outgoingLight = albedo;',`
+sm.fragmentShader='uniform sampler2D bottomMap;uniform vec3 bottomArea;uniform float rough,gray,daylight;uniform vec3 boat;uniform float speed;\n'+sm.fragmentShader.replace('1.5, 1.0, 1.5','1.37+rough*.15, 1.0, 1.37+rough*.15').replace('100.0, 2.0, 0.5','380.0, 33.0, 0.05').replace('vec3 outgoingLight = albedo;',`
 vec2 d=worldPosition.xz-boat.xy;
 vec2 q=vec2(dot(d,vec2(cos(boat.z),sin(boat.z))),dot(d,vec2(-sin(boat.z),cos(boat.z))));
 float f=noise.x+noise.y;
@@ -184,12 +192,23 @@ albedo*=vec3(.33,.49,.61);
 albedo+=specularLight*.24;
 albedo+=vec3(.01,.04,.049)*max(0.,f);
 albedo+=vec3(.001,.024,.059)*(1.-reflectance);
+// Attenuate the sandy lake bed under deeper water and at grazing angles.
+vec2 bedUV=(worldPosition.xz-bottomArea.xy)/bottomArea.z;
+float through=texture2D(bottomMap,bedUV+.5).r*(1.-smoothstep(.33,.48,length(bedUV)));
+float sand=texture2D(normalSampler,worldPosition.xz*.027+noise.xy*.009).r;
+vec3 floorLight=mix(vec3(.08,.33,.24),vec3(.48,.43,.22),sand);
+albedo=mix(albedo,floorLight,through*(1.-reflectance)*.86);
 albedo*=.35+.65*smoothstep(1.4,3.,length(q*vec2(1.,.39)));
 albedo+=vec3(.68,.89,1.)*abs(speed)*(.16*sqrt(wake)+1.96*wake*bubbles*smoothstep(.22,.62,spray));
 albedo+=vec3(.46,.58,.6)*smoothstep(.44,.91,f)*smoothstep(1.1,3.4,rough);
 albedo=mix(albedo,vec3(.69,.85,.97)*dot(albedo,vec3(.22,.62,.16)),gray*.73);
 vec3 outgoingLight = albedo*(.14+.86*daylight);`)
 export function water(t,x,z,a,v,reduced,reset){
+ const area=bed.update(x,z)
+ if(area){
+  u.bottomArea.value.set(...area)
+  transmission.needsUpdate=true
+ }
  trail(t,x,z,a,v,u.rough.value,level,reduced,reset)
  sea.position.set(cam.position.x,0,cam.position.z)
  u.time.value=t;u.boat.value.set(x,z,a);u.speed.value=Math.sign(v)*Math.min(1,abs(v)/(small?5:6))
@@ -225,6 +244,8 @@ for(const {verts,faces,edge,surround} of land){
   return [x,t?h:-3,z,i*.4,t,t?.8:.22]
  },inland?soil:rock)
 }
+let treeSeed=103
+const broadleaf=hardwoods(()=>((treeSeed=(Math.imul(treeSeed,1664525)+1013904223)>>>0)/4294967296))
 const near=new Map(),rocks=new T.MeshLambertMaterial({map:stone,color:0xaf9890})
 function landscape(segment){
  let {x,z,h,H,dx,dz,len,distance,name}=segment
@@ -241,7 +262,7 @@ function landscape(segment){
   let off=(inland?.34:1)*(1-t**12)*(1.35+.23*sin(y*3.1+.65*sin(d*.13))+.44*sin(y*1.3)+.36*sin(d*.76)+rand()*.48+1.55*cave)
   return [x+dx*s+nx*off,y,z+dz*s+nz*off,d/10,y/5,.97*(1-cave*.99)*(.7+rand()*.45)*(y<.8?.34:y<1.6?.72:1)]
  },inland?soil:rock)
- let vertices=[],uv=[],colors=[],idx=[]
+ let vertices=[],uv=[],colors=[],idx=[],hard=[]
  const cuts=[0,382,690,1060,1460,1774]
  const density=lakeId==='portage'?(Math.abs(x)<1700?.035:.28):shore&&name!=='Island'?0:.84
  for(let j=0;j<len*density;j++){
@@ -253,6 +274,12 @@ function landscape(segment){
   if(!inland&&!name){const keep=wooded(X,Z);if(keep<1&&((X*7.31+Z*3.17)%1+1)%1>=keep)continue}
   if(lights.some(([a,b])=>Math.hypot(a-X,b-Z)<25 || (name==="Devils" && Z<10 && Math.abs(X+1.22*Z)<31)))continue
   let size=(inland?9+rand()*17:8+rand()*13)*(name==='Long'?.53:1),kind=Math.floor(rand()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=.19+rand()*.59
+  const deciduous=kind<2
+  if(deciduous){
+   const species=Math.floor(s*3)
+   u0=(species*256+4)/768
+   u1=((species+1)*256-4)/768
+  }
   let angle=Math.atan2(dz,dx)+rand()-.5
   for(let m=0;m<2;m++){
    let b=vertices.length/3
@@ -261,12 +288,16 @@ function landscape(segment){
     vertices.push(X+cos(angle)*off,Y+v*size,Z+sin(angle)*off)
     uv.push(p?u1:u0,v);colors.push(c*(v?.72:.22),c*(v?.86:.27),c*(v?.92:.4))
    }
-   idx.push(b,b+1,b+2,b+1,b+3,b+2);angle+=PI/2
+   const indices=deciduous?hard:idx
+   indices.push(b,b+1,b+2,b+1,b+3,b+2);angle+=PI/2
   }
  }
  let g=new T.BufferGeometry()
  for(let [k,arr,size] of [['position',vertices,3],['color',colors,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(arr,size))
- g.setIndex(idx);mesh(group,g,treeMat)
+ g.setIndex(idx.concat(hard))
+ if(idx.length)g.addGroup(0,idx.length,0)
+ if(hard.length)g.addGroup(idx.length,hard.length,1)
+ group.add(new T.Mesh(g,[treeMat,broadleaf]))
  let debris=[]
  for(let j=0;j<len*.22;j++){
   let s=rand(),r=rand()*(inland?.6:4),b=(rand()**3*2.1+.32)*(inland?.18:1)
@@ -340,15 +371,15 @@ for(let i=0;i<particleCount;i++){
 particles.setAttribute('position',new T.Float32BufferAttribute(posRain,3))
 particles.setAttribute('tail',new T.Float32BufferAttribute(tails,1))
 let drops=new T.LineSegments(particles,new T.ShaderMaterial({
- uniforms:{rainTime:{value:0},travel:{value:vec()},fall:{value:vec()},snow:{value:0},alpha:{value:0}},
+ uniforms:{shelter:{value:0},rainTime:{value:0},travel:{value:vec()},fall:{value:vec()},snow:{value:0},alpha:{value:0}},
  transparent:true,depthWrite:false,
- vertexShader:`uniform float rainTime,snow;
+ vertexShader:`uniform float rainTime,snow,shelter;
  uniform vec3 fall,travel;attribute float tail;varying float opacity;
  void main(){
  vec3 p=mod(position*34.+travel,34.)-17.;
  p+=tail*fall*mix(.033,.014,snow);
  p.x+=snow*.31*sin(1.7*rainTime+position.y*50.);
- opacity=(.15+.85*tail)*smoothstep(.6,2.,length(p))*(1.-smoothstep(11.,17.,length(p)));
+ opacity=(.15+.85*tail)*smoothstep(.6+shelter,2.+shelter,length(p))*(1.-smoothstep(11.,17.,length(p)));
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
  fragmentShader:`uniform float alpha;varying float opacity;
@@ -356,7 +387,14 @@ let drops=new T.LineSegments(particles,new T.ShaderMaterial({
 }))
 drops.frustumCulled=false;scene.add(drops)
 let lastField=-Infinity,lastWeather
-export function environment(wx,sky,t,x,z){
+let lastHour
+export function environment(wx,sky,t,x,z,time,below=false){
+ const hour=Math.floor(time/3600000)
+ if(hour!==lastHour){
+  const {spring,fall,bare}=season(time,lakeId)
+  leaves.value.set(spring,fall,bare)
+  lastHour=hour
+ }
  const {day,sun:solar,moon}=sky
  const {wet,dark,cover,flash}=wx
  if(lastWeather!==wx||wx.time-lastField>3){
@@ -386,6 +424,7 @@ export function environment(wx,sky,t,x,z){
  u.daylight.value=Math.max(.08,gloom)
  const speed=wx.local.wind*.5144,angle=wx.local.direction*rad
  const rain=drops.material.uniforms
+ rain.shelter.value=below?3:0
  drops.position.copy(cam.position)
  drops.visible=wx.mm>.01
  particles.setDrawRange(0,2*Math.floor((.12+.88*wet)*particleCount))

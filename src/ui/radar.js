@@ -42,6 +42,7 @@ async function nexrad(){
  finally{request=false}
 }
 export function toggleRadar(force=$('scope').hidden){
+ if(document.body.classList.contains('visualFix'))force=false
  $('scope').hidden=!force;$('wxToggle').setAttribute('aria-expanded',String(force));last=-1e6
 }
 $('wxToggle').onclick=()=>toggleRadar()

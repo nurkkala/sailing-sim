@@ -58,9 +58,18 @@ The simulator starts with simulated weather and vessels. Current weather and AIS
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
 3. Launch **Sailing** from the home screen. It opens full screen without Safari's toolbars.
 
-The installed app keeps its own saved sails and settings, separate from Safari's, so a sail in progress in Safari does not carry over. It still needs a connection to load. On Android, Chrome offers **Install app** from its menu.
+The installed app keeps its own saved sails and settings, separate from Safari's, so a sail in progress in Safari does not carry over. Download lakes inside the installed app before disconnecting. On Android, Chrome offers **Install app** from its menu.
 
 To test an installation: add it to the home screen, start a sail, drop a waypoint, close the app from the app switcher and relaunch it. It should reopen inside the app, not Safari, with the sail resumed. Then choose another lake from the title menu and confirm it stays full screen.
+
+## Download lakes for offline sailing
+
+On the hosted site, open **Settings → Boat → Offline lakes** while connected. Download the lakes you want and wait for **Downloaded**. Each size is the uncompressed package, including the simulator, textures and fonts. Use **Update** to replace a package when online or **Remove** to free space without deleting saved sails. A failed update leaves the previous copy available. The browser can evict site data when storage runs low.
+
+Relaunch from the home screen or a bookmark for a saved lake. If you launch without specifying a lake and the Apostles are unavailable, the app opens a downloaded lake. The location picker disables lakes you haven't downloaded while offline. Preview and stable downloads are separate.
+
+Weather and AIS reports require a connection. With a live source selected the radar explains a service outage. Check the indicated weather source before using displayed conditions. The app remembers the selected vessel source and leaves unavailable AIS traffic empty. It never saves a custom feed URL. Select **Simulated vessels** explicitly to sail with simulated traffic again.
+
 
 ## Running aground
 
@@ -102,6 +111,12 @@ Off by default. Turn on **Raindrops on the lens** in **Settings → Display** an
 
 **Graphics** in **Settings → Display** chooses High, Balanced or Low. High draws up to two device pixels per point. Balanced is the look the simulator has always had. Low draws one pixel per point, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
 
+## Motion and vibration
+
+In **Settings → Display**, turn on **Look around with motion** and allow access if prompted. Hold the phone upright and turn or tilt it in cockpit view or binoculars. Double-tap the scene to face forward again. The helm stays independent. Dragging works with or without motion. Motion access is requested only when you switch it on for the current session.
+
+On browsers with vibration support, **Vibrate on tacks and grounding** gives one short pulse when the sail fills after a tack and a longer pulse on running aground. It starts off and remembers your choice. The visual cues work either way.
+
 ## Access
 
 **Text size** in **Settings → Display** enlarges the panels and notices to 115% or 130% and they still fit the screen. With the system's reduced-motion setting on, interface transitions stop and the view no longer rocks with the waves. **Patterns as well as colour**, off by default, gives the starboard track and dial a dashed line, stripes the power bar when a sail is making little power and underlines the sheet to haul, for anyone who cannot rely on red, green and orange. Alarms always carry a label. Every control has a name for a screen reader.
@@ -116,6 +131,36 @@ After dark the instruments, chart and radar switch to dim red so they do not dro
 * **Edit the route.** On the chart, tap a numbered mark to move or delete it. The other marks keep their order.
 * **Saved routes.** Keep up to 30 named routes per lake. At the limit, choose an existing name to replace with confirmation, or delete a route first.
 * **Move boat.** Pick a waypoint or tap open water, then confirm with **Move here**. Choosing a waypoint advances the route through it. Tapping water keeps your route. Both moves clear the old track and keep your heading.
+
+## Practice and navigation
+
+In **Settings → Sail**, use **Autopilot** to hold a true heading or follow an existing route. A helm input, grounding or the last mark disengages it. It warns when the target is into the wind. It cannot tack or avoid obstacles on its own. It starts off each time you launch.
+
+On the cutter and training sloop, hoist the asymmetric spinnaker and adjust its sheet for a reach or run. The spinnaker has its own trim even with automatic trim selected. Your saved sail remembers the setting.
+
+The same tab offers three exercises.
+
+- **Capsize practice** is optional on the Sunfish and training sloop. Three continuous seconds at 22° heel or more on the same tack will put the boat on its side. Choose **Right boat** to resume at the same position with sheets eased. Trim in or re-enable automatic trim.
+- **Drop recovery buoy** places a drifting target 14 m astern. Return within 5 m at 1.5 kn or slower. Open the chart for the orange track and results. The Sail tab offers retry and exit.
+- **Practice a visual fix** hides electronic position cues. Sight landmarks through the binoculars. Tap your estimated position on the chart and select **Submit fix** to see the error. End practice to restore navigation.
+
+For docking practice, choose **Settings → Boat → Dock under sail**. Start upwind or downwind of Bayfield City Dock aboard the cutter. Approach the outside face of the dock head and tie up within 30° of parallel at 1 kn or less. Contact scores zero. Replay starts a fresh attempt under the same conditions. Exit returns to your regular sail.
+
+## Courses and races
+
+On the chart, choose **Buoy race**. Tap the ends of a start line in open water, then select the side to leave each buoy on before tapping its position. Keep buoys at least 35 m apart. Gold marks show the line, red indicates port and green indicates starboard.
+
+Start from your current side after the ten-second countdown. If early, return and cross again. Round each mark in order, sweeping at least 72° within 25 m on the chosen side. Finish across the original line toward the starting side. **Restart race** keeps the current layout until you end the course or reload.
+
+With simulated traffic selected, **Race a fleet** adds opponents. Open the chart for standings, faults and finish times. Switching to AIS ends the fleet race. Choose open-water legs because the simulated boats have limited obstacle avoidance.
+
+On the Apostle Islands chart, expand **Apostle Islands circuit** for a separate 21-gate voyage. See [the circuit guide](CHARTS.md#apostle-islands-circuit) for the order and progress rules.
+
+## Instruments and scenery
+
+Expand **Choose and arrange gauges** in **Settings → Display** to show, hide, reorder or reset Speed, Wind, Depth and Heel. Shallow alarms temporarily reveal a hidden depth reading until clear. On the cutter, **Settings → Boat → Go below** opens the saloon. Drag to look around and tap the camera to return above deck.
+
+The simulated date changes the hardwood canopy. Pines remain green. Bottom tint varies with modeled depth and an approximate optical range for each lake. Use the sounder for modeled depth. A lack of tint can also indicate missing coverage.
 
 ## Layout
 

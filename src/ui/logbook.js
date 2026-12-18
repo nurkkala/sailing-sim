@@ -1,3 +1,4 @@
+import {passage} from '../sim/circuit.js'
 // Remembers settings and the sail in progress across reloads. Storage can be
 // missing or throw (private mode, full quota), so every access is guarded and
 // anything unreadable is discarded: the app then starts as if nothing was saved.
@@ -22,9 +23,18 @@ export function loadSettings(){
  const data=read(root+'settings'),out={}
  if(!isObject(data)){if(data!==null)remove(root+'settings');return out}
  if(typeof data.auto==='boolean')out.auto=data.auto
+ if(['hub','public'].includes(data.traffic))out.traffic=data.traffic
+ const gauges=data.gauges
+ if(isObject(gauges)){
+  const {order,hidden}=gauges
+  if(Array.isArray(order)&&order.length===4&&['speed','wind','depth','heel'].every(id=>order.includes(id))&&
+   Array.isArray(hidden)&&hidden.length<=4&&hidden.every(id=>order.includes(id)))out.gauges={order,hidden}
+ }
  if(data.lesson===true)out.lesson=true
+ if(data.haptics===true)out.haptics=true
  if(data.cues===true)out.cues=true
  if(isObject(data.wind)){out.wind={};for(const k of Object.keys(data.wind).slice(0,12))if(k.length<24&&num(data.wind[k],0,40))out.wind[k]=data.wind[k]}
+ if(data.capsize===true)out.capsize=true
  if(data.heelAlert===true)out.heelAlert=true
  if(data.lens===true)out.lens=true
  if(num(data.glow,25,100))out.glow=data.glow
@@ -103,7 +113,7 @@ function valid(d){
  let mooring=null
  if(m?.dock===true)mooring={dock:true}
  else if(m&&point(m.x,m.z)&&num(m.rode,1,2000)&&num(m.radius,0,m.rode))mooring={x:m.x,z:m.z,rode:m.rode,radius:m.radius}
- return {mooring,reef:savedReef(d.reef),jibArea:savedJib(d.jibArea),x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
+ return {kite:d.kite,circuit:isObject(d.circuit)?passage(d.circuit):null,capsized:[-1,1].includes(d.capsized)?d.capsized:0,mooring,reef:savedReef(d.reef),jibArea:savedJib(d.jibArea),x:d.x,z:d.z,a:d.a,speed:d.speed,simTime:d.simTime,epoch:d.epoch,locationId:d.locationId,
   strength:num(d.strength,0,40)?d.strength:undefined,
   direction:num(d.direction,0,359)?d.direction:undefined,
   trims:d.trims.slice(),waypoints:d.waypoints.map(p=>p.slice()),track,fix,

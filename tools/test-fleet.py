@@ -42,6 +42,9 @@ with sync_playwright() as p:
    page.wait_for_function('Number(document.querySelector("#dial").getAttribute("aria-valuenow"))< -5')
    page.mouse.up()
    print('Physical tiller turned the bow to port')
+   # The next drag is relative to the current rudder position. Let the
+   # tiller return to center before asking for the opposite turn.
+   page.wait_for_function("document.querySelector('#dial').getAttribute('aria-valuenow')==='0'")
   d=page.locator('#dial').bounding_box()
   page.mouse.move(d['x']+d['width']/2,d['y']+d['height']/2)
   page.mouse.down();page.mouse.move(d['x']+1,d['y']+d['height']/2)

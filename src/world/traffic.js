@@ -121,8 +121,8 @@ export class Traffic{
    if(!cancel.signal.aborted){this.live=[];this.message='AIS unavailable'}
   }
  }
- update(time){
-  if(this.mode==='sim')this.items=simulated.map(track=>track(time))
+ update(time,opponents=[]){
+  if(this.mode==='sim')this.items=simulated.map(track=>track(time)).concat(opponents)
   else{
    if(Date.now()>=this.next)this.poll()
    this.items=this.live.filter(v=>Date.now()-v.timestamp<900000)

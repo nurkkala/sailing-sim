@@ -84,7 +84,8 @@ function ground(random){
 }
 
 // Paint three broadleaf silhouettes once, then reuse them like the pine atlas.
-function hardwoods(random){
+export const leaves={value:new T.Vector3(1,0,0)}
+export function hardwoods(random){
  const c=document.createElement('canvas')
  c.width=768;c.height=320
  const g=c.getContext('2d')
@@ -109,7 +110,23 @@ function hardwoods(random){
  }
  const map=new T.CanvasTexture(c)
  map.colorSpace=T.SRGBColorSpace
- return new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.42,vertexColors:true})
+ const material=new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.42,vertexColors:true})
+ // Only the green canopy turns. The brown branches remain after leaf fall.
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.season=leaves
+  shader.fragmentShader='uniform vec3 season;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   if(diffuseColor.g>diffuseColor.r){
+    float kind=floor(vMapUv.x*3.);
+    float turn=smoothstep(kind*.14,.7+kind*.14,season.y);
+    vec3 pigment=kind<.5?vec3(2.4,.26,.08):kind<1.5?vec3(2.55,1.48,.08):vec3(2.36,.74,.09);
+    vec3 green=diffuseColor.rgb*mix(vec3(1.45,1.28,.8),vec3(1.),season.x);
+    diffuseColor.rgb=mix(green,pigment*diffuseColor.g,turn);
+    float cover=min(season.x*1.7,1.-season.z);
+    if(cover<1. && fract(sin(dot(floor(vMapUv*vec2(240.,100.)),vec2(14.31,78.7)))*4375.5)>=cover)discard;
+   }`)
+ }
+ return material
 }
 
 export function addShore(scene,woods){
