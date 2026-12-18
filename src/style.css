@@ -367,3 +367,5 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 .clean #walkPad{display:none}
 @media(max-width:740px){#quickAshore{bottom:200px;height:36px;font-size:12px}#walkPad{bottom:8px}#walkPad button{height:52px}.ashore #quickAshore{bottom:72px}}
 @media(max-height:540px){#quickAshore{bottom:164px}#walkPad button{height:42px}.ashore #quickAshore{bottom:58px}}
+
+#rightBoat{position:fixed;z-index:4;top:45%;left:50%;transform:translateX(-50%);width:max-content;height:48px;border-radius:14px;background:#ffd596;color:#102b39;padding:0 18px;font:650 15px 'Inter Variable',sans-serif}

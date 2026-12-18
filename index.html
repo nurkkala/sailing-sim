@@ -48,6 +48,7 @@
   <span id="skyTime"></span>
  </div>
 </div>
+<button id="rightBoat" hidden>Capsized · Right boat</button>
 <button id="quickSecure" hidden></button>
 <button id="quickAshore" title="Step ashore, or come back aboard (O)" hidden></button>
 <div id="walkPad" aria-label="Walk"><button data-walk="a" title="Turn left (A)">Left</button><button data-walk="w" title="Walk ahead (W)">Walk</button><button data-walk="s" title="Step back (S)">Back</button><button data-walk="d" title="Turn right (D)">Right</button></div>
@@ -103,6 +104,7 @@
 <label id="reefControl" hidden>Mainsail<select id="reef"></select></label>
 <label id="jibControl" hidden>Jib exposed<select id="jibArea"></select></label>
 <label class="auto" id="heelControl" hidden>Suggest reefing above 20° of heel<input type="checkbox" id="heelAlert"></label>
+<label id="capsizeRow" class="auto" hidden>Capsize practice<input type="checkbox" id="capsize"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
 <label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
