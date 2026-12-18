@@ -5,3 +5,5 @@ Apostle-Islands.html
 .DS_Store
 __pycache__/
 .lake-cache/
+
+/docs/

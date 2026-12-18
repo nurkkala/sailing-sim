@@ -131,7 +131,7 @@ After dark the instruments, chart and radar switch to dim red so they do not dro
 | `data/` | Generated chart, depth and lake data. `tools/*.py` rebuild it |
 | `public/` | Images and the home-screen manifest, copied as they are |
 | `tools/` | Tests and data generators |
-| `docs/` | The built site |
+| `docs/` | Local Pages output, ignored by Git |
 
 ## Portage Lake
 
@@ -141,9 +141,9 @@ Select **Portage Lake · Houghton–Hancock, MI** in Boat settings or open `?lak
 
 Use Node.js 22.12 or newer. Run `npm ci` and `npm run dev` for local development.
 
-GitHub Pages serves the root of the `gh-pages` branch. The source and a copy of the built site live on `main`. After changing the source, run `npm run pages`, test the build and commit the updated `docs/` directory along with the source. Push `main` first.
+GitHub Pages serves the root of the `gh-pages` branch. Run `npm run pages` to build the site locally into `docs/`. Commit the source changes on a branch. Generated output stays out of Git.
 
-Pushing to `main` runs tests and leaves both sites unchanged. To publish, use **Actions → Test → Run workflow**. Select the source branch and a destination. After tests pass, the workflow publishes that commit’s `docs/` and preserves the other site.
+Pushing to `main` runs tests and leaves both sites unchanged. To publish, use **Actions → Test → Run workflow**. Select the source branch and a destination. The workflow builds the selected commit with read-only repository access. After the logic tests and all browser shards pass, the publish job downloads the build artifact and updates only the requested destination. Stable publication requires the owner’s approval for each release.
 
 | Destination | Result |
 |---|---|
@@ -153,6 +153,6 @@ Pushing to `main` runs tests and leaves both sites unchanged. To publish, use **
 
 Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all four.
 
-`KIND=unit npm test` runs only the logic tests, in a second or two with no browser. On GitHub those run on every push. The browser tests run on `main`, nightly, and on request for a branch from **Actions > Test > Run workflow**, split across eight machines with `SHARD=1/8` to `SHARD=8/8`. A test may add `?warp=4` to the address to run the simulation clock four times faster while it waits for a boat to stop or a vessel to pass. `JOBS=2` runs tests side by side on one machine, but the browser tests are sensitive to a crowded machine. No test depends on the live weather or vessel feeds. Run `npm test` with Python 3, Python Playwright and Chromium to run every `tools/test-*.mjs` and `tools/test-*.py`. It builds the simulator into a temporary directory and serves it on port 3000 for the browser tests. `tools/test-pages.py` tests the committed `docs/` build instead. Set `CHROMIUM` to the browser's path when it is not `/usr/bin/chromium`. Without one, Playwright's own Chromium is used. `npm test -- pages` runs only the tests whose names contain `pages`. The live weather and AIS feeds need network access.
+`KIND=unit npm test` runs only the logic tests, in a second or two with no browser. On GitHub those run on every push. The browser tests run on `main`, nightly, and on request for a branch from **Actions > Test > Run workflow**, split across eight machines with `SHARD=1/8` to `SHARD=8/8`. A test may add `?warp=4` to the address to run the simulation clock four times faster while it waits for a boat to stop or a vessel to pass. `JOBS=2` runs tests side by side on one machine, but the browser tests are sensitive to a crowded machine. No test depends on the live weather or vessel feeds. Run `npm test` with Python 3, Python Playwright and Chromium to run every `tools/test-*.mjs` and `tools/test-*.py`. It builds the simulator into a temporary directory and serves it on port 3000 for the browser tests. `tools/test-pages.py` serves that same temporary build under a Pages project path. Set `CHROMIUM` to the browser's path when it is not `/usr/bin/chromium`. Without one, Playwright's own Chromium is used. `npm test -- pages` runs only the tests whose names contain `pages`. The live weather and AIS feeds need network access.
 
 [Third-party notices](public/THIRD_PARTY_NOTICES.txt)

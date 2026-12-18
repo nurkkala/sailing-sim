@@ -30,6 +30,17 @@ jobs:
       - run: npm test
         env:
           KIND: unit
+      - name: Build the requested site without deployment credentials
+        if: github.event_name == 'workflow_dispatch' && inputs.destination != 'tests-only'
+        run: npm run pages
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.destination != 'tests-only'
+        with:
+          name: pages-build
+          path: docs/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2
   browser:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
@@ -68,7 +79,11 @@ jobs:
       pages: write
     steps:
       - uses: actions/checkout@v4
-      - name: Publish the tested docs tree and preserve the other site
+      - uses: actions/download-artifact@v4
+        with:
+          name: pages-build
+          path: docs
+      - name: Publish the build and preserve the other site
         env:
           DESTINATION: ${{ inputs.destination }}
           GH_TOKEN: ${{ github.token }}
@@ -76,7 +91,9 @@ jobs:
           set -euo pipefail
           git fetch origin gh-pages
           base=$(git rev-parse FETCH_HEAD)
-          tree=$(bash tools/pages-tree.sh "$DESTINATION" "$base" HEAD:docs)
+          git add --force -- docs/
+          build=$(git write-tree --prefix=docs/)
+          tree=$(bash tools/pages-tree.sh "$DESTINATION" "$base" "$build")
           if [[ "$tree" == "$(git rev-parse "$base^{tree}")" ]]; then
             echo "Already published"
             exit 0

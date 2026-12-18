@@ -87,7 +87,7 @@ const servers=[]
 let failed=[]
 try{
  // CI installs only Chromium, so test-waypoints.py uses it unless ENGINE says otherwise.
- const env={ENGINE:'chromium',...process.env}
+ const env={ENGINE:'chromium',...process.env,PAGES_BUILD:out}
  // Logic tests alone need neither a build nor a server.
  if(tests.some(t=>t[0].endsWith('.py'))){
   await build({logLevel:'error',build:{outDir:out,emptyOutDir:true}})
