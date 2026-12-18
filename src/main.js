@@ -1,3 +1,5 @@
+import {kite} from './sim/spinnaker.js'
+import {spinnaker} from './boats/spinnaker.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -50,6 +52,22 @@ let x,z,a,speed,heel,t,view,yaw,elev,zoom,turn,wind,relative,notice,depth
 const city=lakeId==='harriet',skylineStart=city&&params.get('view')==='skyline'
 let keys={},panel=$('panel'),rudder=0,helm=null,locationId=skylineStart?1:0
 const trims=[38,27,22],angles=[0,0,0],loose=[0,0,0],sailKeys=['ws','rf','tg']
+const fly=['cutter','sloop'].includes(vesselId)?spinnaker(boat,small):null
+let chute=kite(),flying
+$('kiteRig').hidden=!fly
+function setKite(saved){
+ chute=kite(saved)
+ flying=null
+ $('kiteUp').checked=chute.up
+ $('kiteTrim').value=chute.trim
+ $('kiteAngle').textContent=chute.trim+'°'
+}
+$('kiteUp').onchange=()=>{chute.up=$('kiteUp').checked;saveLog(true)}
+$('kiteTrim').oninput=()=>{
+ chute.trim=+$('kiteTrim').value
+ $('kiteAngle').textContent=chute.trim+'°'
+ saveLog(true)
+}
 const power=[0,0,0]
 const ideal=[38,27,22]
 // Each sail is raised or doused on its own. hoist follows as the sail goes up or comes down.
@@ -319,6 +337,7 @@ function logSail(){
  return true
 }
 function restart(){
+ setKite()
  hail='';hailUntil=0
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
@@ -484,13 +503,14 @@ function saveLog(force=false){
  const preferencesSaved=saveSettings(settings)
  // Preserve deliberate wind changes even before the first five seconds.
  if(showcase||leaving||(force!==true&&simTime<5&&!waypoints.length&&!fix&&!windEdited&&!mooring))return
- const storedTrip=saveSail(lakeId,vesselId,{weather:weatherLabel(),reef:plan.level,jibArea:plan.jib,x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
+ const storedTrip=saveSail(lakeId,vesselId,{kite:fly?chute:undefined,weather:weatherLabel(),reef:plan.level,jibArea:plan.jib,x,z,a,speed,simTime,epoch,locationId,trims,waypoints,track,totals:voyageLog.totals,fix,leg:legFrom,raised,motor,mooring,strength:+$('strength').value,direction:+$('direction').value,throttle:orders[order][0]})
  if((!preferencesSaved||!storedTrip)&&!storageWarning)say('Could not save progress · Check browser storage')
  storageWarning=!preferencesSaved||!storedTrip
 }
 function resume(log){
  if(!log)return
  if(!starts[log.locationId]||!inBounds(log.x,log.z)||onLand(log.x,log.z)||sound(log.x,log.z)===null){clearSail(lakeId,vesselId);return}
+ if(fly)setKite(log.kite)
  locationId=log.locationId
  $('direction').value=log.direction??starts[locationId][4]
  $('strength').value=winds[lakeId]??log.strength??lake.wind
@@ -608,9 +628,9 @@ function simulate(dt,settings){
  // Walk in bounded steps even on slow displays. Passage speed only affects the boat.
  if(walker)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a},dt,walkable)
  t+=dt
- const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:settings.auto,rate:settings.rate,reef:plan.level,jibArea:plan.jib,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
+ const controls={kite:fly?chute:null,rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:settings.auto,rate:settings.rate,reef:plan.level,jibArea:plan.jib,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
  const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,balance:!!plan.max,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:hazards,open:!!port}
- let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,reef,jibArea,notice,relative},controls,env,dt)
+ let s=steer({kite:flying,x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,reef,jibArea,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
  if(!settings.live||wx.observed)wx.advance(dt*s.rate,x,z,settings.direction,settings.strength)
@@ -620,6 +640,7 @@ function simulate(dt,settings){
  if(lift){lift.step(x,z,dt*s.rate);env.bridge=lift.lines}
  const approachSpeed=abs(speed)
  s=sail(s,controls,env,dt)
+ flying=s.kite
  if(controls.auto&&!s.auto)settings.auto=false
  if(mooring){applyMooring(dt*s.rate);voyageLog.jump()}
  else{
@@ -648,7 +669,8 @@ function draw(){
  const night=lampsLit(sky.day,wx.visibility)
  if(port)harborNight(night)
  drawTraffic(traffic.update(simTime),x,z,t,night,cam.position)
- mixer.frame({wx,t,speed,loose,x,z,a,wind,heel,wave,hoist,trims,motor,throttle:orders[order][0],paused:panel.open})
+ fly?.(t,flying,apparent)
+ mixer.frame({wx,t,speed,loose:flying?[...loose,flying.loose]:loose,x,z,a,wind,heel,wave,hoist,trims,motor,throttle:orders[order][0],paused:panel.open})
  // With reduced motion asked for, the sea still moves the boat a little but no longer rocks the view.
  const sway=calm.matches?.2:1
  wave.roll*=sway;wave.pitch*=sway
@@ -1169,8 +1191,8 @@ const hull={drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vesse
 let aim=null,aimed=0
 // The speed she should reach on this wind angle with the sails now set, or null under power or bare poles.
 function targetNow(){
- if(motor||mooring||!raised.some((up,i)=>up&&i<sailsCount)||wind<.5)return null
- return targetSpeed(hull,wind,abs(relative),raised,crewPlaces[crewPlace][0],plan.level,plan.jib)
+ if(motor||mooring||(!chute.up&&!raised.some((up,i)=>up&&i<sailsCount))||wind<.5)return null
+ return targetSpeed(hull,wind,abs(relative),raised,crewPlaces[crewPlace][0],plan.level,plan.jib,chute.up?chute:null)
 }
 function showTarget(){
  // Settling the model costs a little, so refresh a few times a second rather than every frame.
@@ -1179,7 +1201,7 @@ function showTarget(){
  if($('speedTarget').textContent!==text)$('speedTarget').textContent=text
 }
 function drawPolar(){
- const g=$('polar').getContext('2d'),curve=curveFor(wind,raised,crewPlaces[crewPlace][0],plan.level,plan.jib),now=targetNow()
+ const g=$('polar').getContext('2d'),curve=curveFor(wind,raised,crewPlaces[crewPlace][0],plan.level,plan.jib,chute.up?chute:null),now=targetNow()
  const top=Math.max(1,Math.ceil(Math.max(curve.top,abs(speed))*+unit.speed(1,4))),scale=270/top*+unit.speed(1,4)
  const at=(angle,knots)=>[40+sin(angle*rad)*knots*scale,320-cos(angle*rad)*knots*scale]
  g.clearRect(0,0,480,640);g.lineWidth=1.5;g.font='500 20px Inter Variable';g.textBaseline='middle'
@@ -1210,7 +1232,7 @@ function drawPolar(){
  const [u,v]=at(abs(relative),abs(speed))
  path(g,[[40,320],at(abs(relative),top/+unit.speed(1,4))],'#ffb15c88',2)
  g.beginPath();g.arc(u,v,9,0,PI*2);g.fillStyle='#ff8e3a';g.fill();g.strokeStyle='white';g.lineWidth=2.5;g.stroke()
- $('polarName').textContent=boatLabel(vessel)+plan.summary()+' · '+unit.speed(wind,0)+' '+unit.speedUnit+' wind'
+ $('polarName').textContent=boatLabel(vessel)+plan.summary()+(chute.up?' · Spinnaker':'')+' · '+unit.speed(wind,0)+' '+unit.speedUnit+' wind'
  const made=unit.speed(abs(speed))+' '+unit.speedUnit
  $('polarNow').textContent=motor?'Under power: no sailing target. Making '+made+'.':now===null?'No sail set, so no target.':
   'Wind '+Math.round(abs(relative))+'° off the bow · Target '+unit.speed(now)+' '+unit.speedUnit+' · Making '+made+(now>.3?' ('+Math.round(100*abs(speed)/now)+'%)':'')

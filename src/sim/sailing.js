@@ -1,3 +1,4 @@
+import {fillKite} from './spinnaker.js'
 import {reefScale,helmBias} from './reef.js'
 import {obstructed} from './obstacles.js'
 // Boat physics with no DOM or globals, so it can be stepped and tested in Node.
@@ -83,6 +84,13 @@ export function sail(state,controls,env,dt){
    err=abs(error)
    s.notice=['Main','Jib','Staysail'][i]+(error>0?' · Trim in':' · Ease out')
   }
+ }
+ if(controls.kite){
+  const k=s.kite=fillKite(s.kite,controls.kite,dt,angle,apparent,wind)
+  drive+=k.drive
+  heeling+=k.drive
+  canvas+=k.hoist
+  if(k.hoist>.5&&k.collapsed)s.notice='Spinnaker collapsed · Bear away or douse'
  }
  s.auto=auto
  const throttle=throttleFor(boat,controls),motoring=throttle!==0

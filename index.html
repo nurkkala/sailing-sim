@@ -103,6 +103,11 @@
 <label id="reefControl" hidden>Mainsail<select id="reef"></select></label>
 <label id="jibControl" hidden>Jib exposed<select id="jibArea"></select></label>
 <label class="auto" id="heelControl" hidden>Suggest reefing above 20° of heel<input type="checkbox" id="heelAlert"></label>
+<div id="kiteRig" hidden>
+ <label class="auto">Hoist asymmetric spinnaker<input type="checkbox" id="kiteUp"></label>
+ <label>Spinnaker sheet <output id="kiteAngle"></output><input type="range" min="20" max="90" id="kiteTrim" value="58"></label>
+ <p>For reaching and running. Ease as you bear away. Clear the checkbox to douse.</p>
+</div>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
 <label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
