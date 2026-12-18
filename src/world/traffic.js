@@ -1,4 +1,4 @@
-import {lake,inland,lat0,lon0} from '../places/voyage.js'
+import {lake,lakeId,inland,lat0,lon0} from '../places/voyage.js'
 import routes from '../../data/routes.json'
 import {degrees,grid} from './sky.js'
 import {scene,box,cyl,surface,mesh,rad} from './world.js'
@@ -71,7 +71,7 @@ export function drawTraffic(ships,x,z,time,night=false,eye=null){
  for(const [id,o] of shown)if(!ids.has(id)){scene.remove(o);shown.delete(id)}
 }
 const arc='https://services8.arcgis.com/eQokUDmReWyB8og0/ArcGIS/rest/services/Current_Ship_Position/FeatureServer/1/query?'
-const area=inland?[lon0-.011,lat0-.008,lon0+.011,lat0+.008]:[-91.8,46.2,-89.6,47.7]
+const area=lakeId==='portage'?[-88.642,47.097,-88.507,47.151]:inland?[lon0-.011,lat0-.008,lon0+.011,lat0+.008]:[-91.8,46.2,-89.6,47.7]
 const query=new URLSearchParams({f:'json',where:'1=1',geometry:area.join(','),geometryType:'esriGeometryEnvelope',spatialRel:'esriSpatialRelIntersects',inSR:4326,returnGeometry:'false',outFields:'AIS_MMSI,AIS_TIMESTAMP,AIS_LATITUDE,AIS_LONGITUDE,AIS_COURSE,AIS_SPEED,AIS_NAME,AIS_TYPE,AIS_A,AIS_B'})
 export function reports(data){
  const hub=Array.isArray(data)

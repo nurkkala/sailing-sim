@@ -100,3 +100,13 @@ The shore at Bayfield, the point where the ferry lands and the point south of th
 - Town: the National Register and Wisconsin Historical Society records for the Bayfield Historic District, Christ Episcopal Church (125 North 3rd Street), the old county courthouse (Washington Avenue) and the General Allen C. Fuller House, now Old Rittenhouse Inn (301 Rittenhouse Avenue, Queen Anne, 1890).
 
 The street grid, pier lengths, slips, moored boats and ordinary buildings are plausible, not measured. The chart's general depth area shows 0 to 6 ft across the harbor; the simulator treats both basins and their approach as dredged to about 12 ft, in line with the 10 ft dockside depth the guides list.
+
+## Portage Lake
+
+The local chart covers the Houghton–Hancock reach of the Keweenaw Waterway, extending roughly three miles each way from the lift span. The ends are simulation boundaries. The origin is the centroid of NOAA's movable bridge polygon, approximately 47.123848° N, 88.574090° W.
+
+- [NOAA ENC](https://www.charts.noaa.gov/ENCs/ENCs.shtml) cells US5MI6QB, US5MI6QC and US5MI6PC supply depth areas, contours, the dredged channel, 152 soundings and bridge geometry. Water is the connected union of depth and channel areas. The simulator interpolates soundings, contours and synthetic channel samples at the charted 7.6 m project depth. Actual water levels, shoaling and survey detail differ. Light blue indicates generalized shallow areas. Do not use this simulation for navigation.
+- Houghton's BRIDGE object lists 76.2 m horizontal clearance and 2.1, 10.6 and 31.3 m vertical clearances. The simulation uses the middle and raised positions. The tower and double-deck truss details are approximations. The automated tender, signal timing and simulated traffic are fictional. Real opening rules are published in [33 CFR 117.635](https://www.law.cornell.edu/cfr/text/33/117.635).
+- [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2024/ROADS/tl_2024_26061_roads.zip) guide the streets and illustrative building placement. Building shapes and heights are procedural. Terrain uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) in Terrarium format, elevation data from USGS, adjusted at the waterfront.
+
+To regenerate, unpack the three NOAA zip files from https://www.charts.noaa.gov/ENCs/ into a cache retaining ENC_ROOT. Save the Census zip as roads.zip. Download https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/{x}/{y}.png for x 1039–1041 and y 1437–1439 as {x}-{y}.png. Run `python tools/portage.py /path/to/cache` with Fiona (S-57 support), Shapely 2.1+, NumPy, SciPy, Pillow and pyproj installed. Chart editions can change.

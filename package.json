@@ -1,7 +1,7 @@
 {
   "name": "sailing-sim",
   "version": "1.0.0",
-  "description": "Sail the Apostle Islands, Lake Harriet and Dowling Lake in a cutter, training sloop or Sunfish",
+  "description": "Sail the Apostle Islands, Portage Lake, Lake Harriet and Dowling Lake in a cutter, training sloop, Sunfish or Hobie 16",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -9,7 +9,7 @@ with sync_playwright() as pw:
     session = page.context.new_cdp_session(page)
     def observe(route):
         source = route.fetch()
-        route.fulfill(response=source, body=source.text()+'\nwindow.cameraState=()=>[zoom,yaw,elev,view,!!drag]')
+        route.fulfill(response=source, body=source.text()+'\nwindow.cameraState=()=>[zoom,yaw,elev,view,dragging()]')
     page.route('**/main.js*', observe)
     page.on('pageerror', lambda error: print(error))
     def touch(kind, *points):

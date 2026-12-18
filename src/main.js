@@ -1,13 +1,17 @@
+import {compass,path} from './ui/instruments.js'
+import {drawChart} from './ui/plotter.js'
+import {audioMixer} from './audio/audio-mixer.js'
+import {bindHelm} from './ui/helm-input.js'
+import {liftBridge} from './sim/lift.js'
+import {buildPortage} from './places/portage.js'
 import {sailPlan} from './ui/sail-plan.js'
 import {lakeConditions,windField,dropAnchor,dockNear,swing,hullResponse} from './world/lake-effects.js'
-import {soundscape} from './audio/soundscape.js'
-import {thunderQueue,halyards,sheets} from './audio/acoustics.js'
 import {depthAlarm} from './sim/depth-alarm.js'
 import {lookout,describe} from './sim/collision.js'
 import {display as unit,setUnits,choices,clean as cleanUnits} from './sim/units.js'
 import {showWaypoint} from './sim/waypoint.js'
-import {shore,plotShore} from './world/shoreline.js'
-import {harborNight,plotHarbor,plotBasin,walkable,town} from './places/harbor.js'
+import {shore} from './world/shoreline.js'
+import {harborNight,walkable,town} from './places/harbor.js'
 import * as bayfield from './places/bayfield.js'
 import {downtown} from './world/skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './places/voyage.js'
@@ -15,10 +19,10 @@ import {bindChartInput} from './ui/chart-input.js'
 import {loadSettings,saveSettings,loadSail,saveSail,clearSail,loadPassages,savePassages,loadRoutes,saveRoutes} from './ui/logbook.js'
 import {tally,entry,entries,duration} from './sim/passages.js'
 import {lesson} from './sim/lesson.js'
-import {polars,targetSpeed,lookup} from './sim/polar.js'
+import {polars,targetSpeed} from './sim/polar.js'
 import {droplets,strength} from './world/lens.js'
-import {starts,segments,land,landAreas,lakeWater,shoals,lights,gap,inBounds,bounds,onLand} from './places/geography.js'
-import {sound,points} from './places/sounder.js'
+import {starts,segments,lights,gap,inBounds,bounds,onLand} from './places/geography.js'
+import {sound} from './places/sounder.js'
 import {obstructed} from './sim/obstacles.js'
 import {steer,sail,apparentWind} from './sim/sailing.js'
 import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeLimit,routeBook,routeName,keepRoute,renameRoute,dropRoute} from './sim/route.js'
@@ -55,10 +59,7 @@ const plan=sailPlan(vesselId,vessel.name,raised,()=>show('sailPlan'),()=>panel.c
  aimed=-Infinity
  saveLog(true)
 })
-const storm=thunderQueue(),rigging=halyards()
-// Sheets hiss as they run. Only the cutter has winches to click.
-const sheetWatch=sheets(vessel.drive.map(()=>!small))
-let sheetAt=0
+const mixer=audioMixer({vessel,small,lakeId,lights})
 const shoal=depthAlarm()
 // Totals for the sail in progress and the kept entries for finished ones.
 let voyageLog=tally(),passages=entries(loadPassages())
@@ -69,7 +70,9 @@ const port=inland?null:bayfield,piers=shore?.docks||port?.docks||null
 // Someone walking ashore: where they stand and face, or null while everyone is aboard. feet: the walking keys held.
 let walker=null,walkSeconds=0
 const feet={a:0,d:0,w:0,s:0}
-const hazards=port?.hazards||piers,clearance=small?5:12
+const lift=lakeId==='portage'?liftBridge(!small):null
+const moveSpan=lift?buildPortage(scene,inland):null
+const hazards=lift?lift.banks:port?.hazards||piers,clearance=small?5:12
 const clearOfObstacles=(u,v)=>!obstructed(hazards,clearance,u,v)
 // The catamaran's crew: 0 sitting in on the trampoline, .5 hiked on the windward hull, 1 out on the trapeze.
 const crewPlaces=[[0,'In'],[.5,'Hiked'],[1,'Trapeze']]
@@ -90,7 +93,7 @@ let lessonSeen=false,lessonAt=0
 // A longer look ahead would hold the status line, and the trim advice it carries, for most of a crossing.
 const watchOut=lookout(inland?25:185,inland?90:300)
 let alarmFeet=feetWarning,pipped=0
-let hush=()=>{}   // set once sound is switched on
+
 // The motor is off, or running at one of these orders. It starts in neutral.
 const orders=[[-1,'Full astern'],[-.5,'Slow astern'],[0,'Neutral'],[1/3,'Slow ahead'],[2/3,'Half ahead'],[1,'Full ahead']],neutral=2
 let motor=false,order=neutral
@@ -112,10 +115,10 @@ $('boatName').textContent=boatLabel(vessel)
 if(inland){
  $('chartNote').textContent=lake.note
  $('sounder').title=lake.note
- if(shore){
+ if(shore||lift){
   const link=document.createElement('a')
   link.textContent='Map sources'
-  link.href='https://github.com/nurkkala/sailing-sim/blob/main/CHARTS.md#'+(city?'lake-harriet-shore':'dowling-lake-shore')
+  link.href='https://github.com/nurkkala/sailing-sim/blob/main/CHARTS.md#'+(lift?'portage-lake':city?'lake-harriet-shore':'dowling-lake-shore')
   link.target='_blank';link.rel='noopener';link.style.color='#9ee9f8'
   $('chartNote').append(' ',link,'.')
  }
@@ -167,7 +170,7 @@ $('reduced').checked=matchMedia('(pointer: coarse), (prefers-reduced-motion: red
 let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
 let zoomLevel=0,panX=0,panZ=0
-const maxZoom=inland?4:8
+const maxZoom=lift?6:inland?4:8
 let moving=false,movePoint=null,moveIndex=-1
 // The waypoint selected on the chart, whether it is being moved, and where to: [u,v,allowed].
 let picked=-1,shifting=false,shiftTo=null
@@ -178,11 +181,11 @@ let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 let legFrom=null,progress=null
 const overGround=groundTrack()
 let savedClock
-const clockFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'America/Chicago'})
+const clockFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:lakeId==='portage'?'America/Detroit':'America/Chicago'})
 function localTime(timestamp){return clockFormat.format(timestamp)}
 function lakeEpoch(){
  const t=Date.parse(($('dateTime').value||'2026-07-18T15:00')+'Z')
- const hours=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hourCycle:'h23',hour:'2-digit'})
+ const hours=new Intl.DateTimeFormat('en-US',{timeZone:lakeId==='portage'?'America/Detroit':'America/Chicago',hourCycle:'h23',hour:'2-digit'})
  // Use a Central-time estimate first to account for daylight saving transitions.
  const offset=(new Date(t+18000000).getUTCHours()-Number(hours.format(t+18000000))+24)%24
  return t+offset*3600000
@@ -207,11 +210,11 @@ async function refreshWeather(){
   const data=await getCurrentWeather(x,z,AbortSignal.any([token.signal,AbortSignal.timeout(14000)]))
   if(token.signal.aborted)return
   wx=data;weatherFailed=false
-  liveStatus=localTime(wx.observed)+' CT'
+  liveStatus=localTime(wx.observed)+(lift?' ET':' CT')
  }catch{
   if(token.signal.aborted)return
   weatherFailed=true
-  liveStatus=wx.observed?'Last data · '+localTime(wx.observed)+' CT':'Weather unavailable · holding previous conditions'
+  liveStatus=wx.observed?'Last data · '+localTime(wx.observed)+(lift?' ET':' CT'):'Weather unavailable · holding previous conditions'
  }finally{if(!token.signal.aborted)fetching=false}
 }
 function setWeather(mode){
@@ -284,13 +287,14 @@ function instruments(){
    $(body+'Sight').textContent=(body==='sun'?'Sun ':'Moon ')+bearing(obj.bearing)+' / '+Math.round(obj.alt)+'°'
    $(body+'Sight').disabled=obj.alt<0
   }
-  $('skyTime').textContent=localTime(now)+' CT · Moon '+Math.round(100*sky.phase)+'% lit · Drag to scan'
+  $('skyTime').textContent=localTime(now)+(lift?' ET':' CT')+' · Moon '+Math.round(100*sky.phase)+'% lit · Drag to scan'
  }
  radar(wx,traffic,x,z,a,t,liveStatus)
 }
 
 function initialYaw(){
  // Show the Sunfish from the windward side with the full hull in view.
+ if(lift)return -.11
  if(vesselId==='sunfish')return relative<0?-1.38:1.38
  if(!shore||locationId!==0)return .535
  return city?2.06:1.74
@@ -321,10 +325,11 @@ function restart(){
  mooring=null;hardContact=0;resetWake=resetSea=true
  if(walker){walker=null;document.body.classList.remove('ashore')}
  windEdited=false
- storm.clear();hush()
+ mixer.reset()
  shoal.reset()
  const [,east,south,heading]=starts[locationId]
  x=east;z=south;a=heading
+ lift?.step(x,z,0,true)
  panX=panZ=zoomLevel=0
  epoch=lakeEpoch();simTime=0;track=[[x,z]];waypoints=[];fix=null;$('marked').textContent=''
  legFrom=progress=null;overGround(x,z,0,true)
@@ -504,7 +509,7 @@ function resume(log){
  setMotor(log.motor,orders.reduce((best,[value],i)=>abs(value-log.throttle)<abs(orders[best][0]-log.throttle)?i:best,neutral))
  relative=wrap(+$('direction').value-a+180)-180
  for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]*hoist[i]
- depth=sound(x,z);yaw=initialYaw()
+ depth=sound(x,z);yaw=initialYaw();lift?.step(x,z,0,true)
  if(fix)$('marked').textContent='Marked '+bearing(fix.brg)+' T on chart'
  // Weather is rebuilt around the boat's restored position.
  setWeather($('scenario').value);updateSky();traffic.update(simTime)
@@ -540,7 +545,7 @@ fitLamps(boat,11.6*vessel.size,15.6*vessel.size)
 restart()
 setQuality(chosenQuality())
 if(!showcase)resume(loadSail(lakeId,vesselId))
-if(shore&&params.get('view')==='shore')shoreView()
+if((shore||lift)&&params.get('view')==='shore')shoreView()
 if(skylineStart)skylineView()
 function skylineView(){
  if(panel.open)panel.close()
@@ -592,24 +597,28 @@ function applyMooring(dt){
  if(mooring.dock){notice='Secured alongside';return}
  const p=swing(mooring,{x,z,a},dt,wind,wx.local.direction,small)
  const d=sound(p.x,p.z)
- const blocked=!inBounds(p.x,p.z)||d===null||d<vessel.draft||gap(p.x,p.z)<(small?4:10)||obstructed(hazards,clearance,x,z,p.x,p.z)
+ const blocked=!inBounds(p.x,p.z)||d===null||d<vessel.draft||gap(p.x,p.z)<(small?4:10)||obstructed(lift?.lines||hazards,clearance,x,z,p.x,p.z)
  if(!blocked){x=p.x;z=p.z;a=p.a;depth=d;mooring=p.anchor}
  notice=blocked?'Swing obstructed · Weigh anchor':p.dragging?'Anchor dragging':'At anchor · '+mooring.rode+' m rode'
 }
-function simulate(dt){
+function frameSettings(){
+ return {auto:$('auto').checked,rate:+$('rate').value,live:$('scenario').value==='live',direction:+$('direction').value,strength:+$('strength').value,heelAlert:$('heelAlert').checked}
+}
+function simulate(dt,settings){
  t+=dt
- const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:$('auto').checked,rate:+$('rate').value,reef:plan.level,jibArea:plan.jib,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
+ const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:settings.auto,rate:settings.rate,reef:plan.level,jibArea:plan.jib,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
  const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,balance:!!plan.max,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:hazards,open:!!port}
  let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,reef,jibArea,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
- if($('scenario').value!=='live'||wx.observed)wx.advance(dt*s.rate,x,z,+$('direction').value,+$('strength').value)
+ if(!settings.live||wx.observed)wx.advance(dt*s.rate,x,z,settings.direction,settings.strength)
  wx.local=conditions(dt*s.rate,x,z,wx.wind,wx.direction,resetSea)
  resetSea=false
  wind=env.wind=wx.local.wind;env.direction=wx.local.direction
+ if(lift){lift.step(x,z,dt*s.rate);env.bridge=lift.lines}
  const approachSpeed=abs(speed)
  s=sail(s,controls,env,dt)
- if(controls.auto&&!s.auto)$('auto').checked=false
+ if(controls.auto&&!s.auto)settings.auto=false
  if(mooring){applyMooring(dt*s.rate);voyageLog.jump()}
  else{
   if(s.notice.startsWith('Dock')&&approachSpeed>1)hardContact=t+4
@@ -619,7 +628,7 @@ function simulate(dt){
   voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
  }
  reef=s.reef;jibArea=s.jibArea;heel=s.heel;relative=s.relative
- if(!plan.max||!$('heelAlert').checked||mooring||motor||!raised[0]||plan.level>=plan.max||abs(heel)<17)heelTime=0
+ if(!plan.max||!settings.heelAlert||mooring||motor||!raised[0]||plan.level>=plan.max||abs(heel)<17)heelTime=0
  else if(abs(heel)>20)heelTime+=dt
  else if(heelTime<3)heelTime=0
  // Save code and the HUD hold these arrays, so they are filled in place.
@@ -627,6 +636,7 @@ function simulate(dt){
 }
 function draw(){
  updateSky()
+ if(lift)moveSpan(lift.height,small)
  // Waves lengthen as the sea builds, and a hull much longer than they are barely answers them.
  const wave=seaMotion(t,x,z,a*rad,wx.local.waveFrom,wx.local.waves,wx.local.waveLength,hullResponse(wx.local.waveLength,11.6*vessel.size))
  const apparent=apparentWind(relative,wind,speed)
@@ -636,24 +646,7 @@ function draw(){
  const night=lampsLit(sky.day,wx.visibility)
  if(port)harborNight(night)
  drawTraffic(traffic.update(simTime),x,z,t,night,cam.position)
- if(wx.strike)storm.strike(t,wx.strike.id,wx.strike.distance)
- if(audio){
-  if(enabled)ambience.mix(t,speed,wx.local.waves,Math.max(...loose),x,z,a*rad,wx.visibility)
-  // Thunder follows its flash by the time sound takes to cover the distance. Unheard peals are dropped while muted.
-  for(const peal of storm.due(t))if(enabled&&!panel.open)ambience.thunder(peal)
-  // Slack halyards tap when she is at rest or under bare poles, less once the sails are drawing.
-  const tap=rigging(t,wind,heel*rad+wave.roll)
-  const slack=Math.max(1-Math.max(...vessel.drive.map((_,i)=>hoist[i])),.3*Math.max(0,1-abs(speed)/3))
-  if(tap&&enabled&&slack>.05)ambience.slap({...tap,level:tap.level*slack})
-  // Each sheet is heard only while it travels, and a winch only while it grinds one in.
-  const lines=sheetWatch(trims.slice(0,sailsCount),t-sheetAt)
-  sheetAt=t
-  const heard=enabled&&!panel.open
-  ambience.sheet(heard?Math.max(...lines.map((line,i)=>line.run*hoist[i])):0)
-  if(heard)for(let i=Math.min(3,lines.reduce((n,line,i)=>n+(hoist[i]>.5?line.clicks:0),0));i>0;i--)ambience.click()
-  volume.gain.setTargetAtTime(enabled?.15+wind*.012+wx.wet*.21:0,audio.currentTime,.25)
-  engine.gain.setTargetAtTime(enabled&&motor?.035+.05*abs(orders[order][0]):0,audio.currentTime,.3)
- }
+ mixer.frame({wx,t,speed,loose,x,z,a,wind,heel,wave,hoist,trims,motor,throttle:orders[order][0],paused:panel.open})
  // With reduced motion asked for, the sea still moves the boat a little but no longer rocks the view.
  const sway=calm.matches?.2:1
  wave.roll*=sway;wave.pitch*=sway
@@ -711,8 +704,10 @@ function loop(now){
  }
  const movingChart=chartRunning()
  if(!panel.open||movingChart){
- if(dt<=0&&!wx.local)simulate(0)
- while(dt>0){let s=Math.min(dt,.032);simulate(s);dt-=s}
+ const settings=frameSettings()
+ if(dt<=0&&!wx.local)simulate(0,settings)
+ while(dt>0){let s=Math.min(dt,.032);simulate(s,settings);dt-=s}
+ if(!settings.auto)$('auto').checked=false
  if(movingChart){
   updateSky();traffic.update(simTime);navigation();updateWatch();instruments();chart(true)
  }else draw()
@@ -723,75 +718,6 @@ function loop(now){
 function icon(el,name){$(el).innerHTML='<i data-lucide="'+name+'"></i>';createIcons({icons:{VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan}})}
 for(let [k,v] of Object.entries({sound:'volume-x',motor:'fan',camera:'camera',settings:'settings',pause:'pause',expand:'maximize-2'}))icon(k,v)
 T.DefaultLoadingManager.onLoad=()=>{$("loading")?.remove();previous=performance.now();requestAnimationFrame(loop)}
-const dirs=['N','NE','E','SE','S','SW','W','NW']
-function ctx(id){
- const el=$(id),g=el.getContext('2d')
- g.resetTransform();g.clearRect(0,0,el.width,el.height)
- g.translate(el.width/2,el.height/2);g.textAlign='center';g.textBaseline='middle'
- return g
-}
-function path(g,pts,stroke,width,fill){
- g.beginPath();for(let [x,y] of pts)g.lineTo(x,y)
- if(fill){g.closePath();g.fillStyle=fill;g.fill()}
- if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}
-}
-// The heading tape. Ashore it reads the way she is facing, not the way the boat lies.
-function tape(a){
- let g=ctx('tape')
- for(let i=Math.floor(a/5)*5-50;i<a+53;i+=5){
- let pos=(i-a)*8.1,j=wrap(i)
- if(abs(pos)<Math.max(96,96*400/$("tape").clientWidth))continue
- path(g,[[pos,21],[pos,j%15?10:1]],'#fff',j%15?2:3)
- if(j%15===0){
- g.fillStyle='white';g.font=j%45?'500 26px Inter Variable':'bold 30px Inter Variable';g.fillText(j%45?j:dirs[j/45],pos,-23)
- }
- }
- $('course').textContent=String(wrap(Math.round(a))).padStart(3,'0')+'°'
-}
-function compass(){
- tape(walker?walker.a:a)
- let g
- g=ctx('windDial')
- g.save();g.rotate(-a*rad)
- for(let i=0;i<360;i+=3){
- path(g,[[0,-193],[0,i%15?-186:-175]],i%15?'#b9cfde99':'white',i%15?1.8:3)
- if(i%45===0){
- g.save();g.translate(0,-149);g.rotate((a-i)*rad)
- g.fillStyle=i===0?'#ffb358':'#eef6ff';g.font=i%90?'500 20px Inter Variable':'600 29px Inter Variable'
- g.fillText(dirs[i/45],0,0);g.restore()
- }
- g.rotate(rad*3)
- }
- g.restore()
- for(let i=0;i<2;i++){
- // With the pattern cues on, the green half is broken into dashes, so the two sides differ by more than colour.
- g.beginPath();g.arc(0,0,117,i*PI+.05,(i+1)*PI-.05);g.lineWidth=5;g.strokeStyle=i?'#f3816a':'#61d7bd';g.setLineDash(i||!$('cues').checked?[]:[16,8]);g.stroke();g.setLineDash([])
- }
- g.save();g.rotate(relative*rad)
- if(!wind)g.globalAlpha=0
- // Shade the no-go zone. Inside it the sails stall and the boat is in irons.
- g.beginPath();g.moveTo(0,0);g.arc(0,0,114,-124*rad,-56*rad);g.closePath();g.fillStyle='#f3816a38';g.fill()
- path(g,[[0,-112],[0,-69]],'#ffb052',5)
- path(g,[[0,-61],[-15,-93],[0,-86],[15,-93]],null,0,'#ffac49')
- g.restore()
- g.beginPath();g.moveTo(0,-63);g.quadraticCurveTo(39,-22,24,54);g.quadraticCurveTo(0,62,-24,54);g.quadraticCurveTo(-39,-22,0,-63);g.fillStyle='#f8fbff';g.fill()
- path(g,[[0,-45],[0,35]],'#20415a',3)
- g.save();g.rotate(-angles[0]*rad);path(g,[[0,-5],[0,46]],'#81deed',6);g.restore()
- if(small){
-  // The forward end of a tiller moves opposite the bow.
-  g.translate(0,58);g.rotate(-rudder*35*rad)
-  g.lineCap='round';path(g,[[0,22],[0,-91]],'#182435',17)
-  path(g,[[0,20],[0,-91]],'#f8b969',10)
-  path(g,[[0,-62],[0,-91]],'#a44c20',11)
- }else{
- // A rotating helm ring with a bright king spoke.
- g.rotate(rudder*PI*1.28)
- g.beginPath();g.arc(0,0,83,0,2*PI);g.strokeStyle='#e5eff3b0';g.lineWidth=5;g.stroke()
- for(let i=0;i<8;i++){path(g,[[0,-67],[0,-97]],i?'#d9e7ee':'#ffbb57',i?5:9);g.rotate(PI/4)}
- }
- $('dial').setAttribute('aria-valuenow',Math.round(35*rudder))
- updateSteering()
-}
 function legSummary(){
  if(!waypoints.length)return 'Tap open water to add a waypoint'
  const [u,v]=waypoints[0],nm=Math.hypot(x-u,z-v)/1852
@@ -822,73 +748,6 @@ function navigation(){
  }
  $('navLeg').hidden=!waypoints.length
  $('navLeg').textContent=legSummary()
-}
-function plotOverlays(g,X,Z,sc,cx,cz,big){
- const screen=([u,v])=>[X(u),Z(v)]
- if(big){
-  chartTransform={sc,cx,cz}
-  const count=waypoints.length
-  const status=count?count+(count===1?' waypoint':' waypoints'):'Tap water to add a waypoint'
-  if($('routeCount').textContent!==status)$('routeCount').textContent=status
-  $('sailRoute').hidden=!count||moving
-  if(performance.now()>plotWarningUntil){
-   const info=count?legSummary():''
-   if($('leg').textContent!==info)$('leg').textContent=info
-  }
-  const [lat,lon]=ll(x,z)
-  $('boatCoords').textContent=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W · '+unit.speed(abs(speed))+' '+unit.speedUnit+(speed<-.05?' astern':'')+' · HDG '+bearing(a+sky.gridAngle)+' T'
-  $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
-  for(const id of ['undo','skip','resetRoute','saveRoute'])$(id).disabled=!waypoints.length
-  $('clearFix').disabled=!fix
-  const b=berth()
-  $('berth').hidden=moving
-  $('secure').disabled=!b.ok;$('secure').textContent=b.title
-  $('rode').textContent=b.hint
- }
- if(mooring&&!mooring.dock){
-  const u=X(mooring.x),v=Z(mooring.z)
-  g.save();g.strokeStyle='#ffd37b';g.lineWidth=big?4:2;g.setLineDash([7,6])
-  g.beginPath();g.arc(u,v,mooring.radius*sc,0,2*PI);g.stroke()
-  g.fillStyle='#ffd37b';g.beginPath();g.arc(u,v,big?9:4,0,2*PI);g.fill();g.restore()
- }
- if(track.length>1)path(g,track.map(screen),'#83eeed',big?4:3)
- if(fix){
-  g.setLineDash([8,5])
-  path(g,[screen([fix.x,fix.z]),screen([fix.x+90000*sin(fix.az*rad),fix.z-90000*cos(fix.az*rad)])],'#fbea8b',3)
-  g.setLineDash([])
- }
- for(const v of traffic.items){
-  let u=X(v.x),w=Z(v.z)
-  if(abs(u)>620||abs(w)>510)continue
-  g.save();g.translate(u,w);g.rotate((v.course||0)*rad)
-  path(g,[[0,-10],[-7,7],[7,7]],'#092939',2,'white');g.restore()
- }
- if(big&&offered){
-  // A saved route on offer, dashed and numbered, until it is accepted.
-  const marks=offered.points.map(screen),r=innerWidth<700?20:13
-  g.save();g.setLineDash([10,8]);if(marks.length>1)path(g,marks,'#ffe27a',3);g.setLineDash([])
-  g.font=innerWidth<700?'bold 26px sans-serif':'bold 18px sans-serif'
-  marks.forEach(([u,v],i)=>{g.beginPath();g.arc(u,v,r,0,PI*2);g.fillStyle='#3d3a1ccc';g.fill();g.strokeStyle='#ffe27a';g.lineWidth=3;g.stroke();g.fillStyle='#ffe27a';g.fillText(i+1,u,v)})
-  g.restore()
- }
- if(!waypoints.length)return
- path(g,[screen([x,z]),...waypoints.map(screen)],'#f995db',4)
- const size=big?innerWidth<700?27:18:11
- if(big&&shifting&&shiftTo){
-  // Where the selected mark would go, joined to its neighbours, before anything changes.
-  const ends=[picked?waypoints[picked-1]:[x,z],shiftTo,waypoints[picked+1]].filter(Boolean).map(screen)
-  g.save();g.setLineDash([10,8]);path(g,ends,shiftTo[2]?'#ffe27a':'#ff8f6b',3)
-  g.setLineDash([]);g.beginPath();g.arc(X(shiftTo[0]),Z(shiftTo[1]),size,0,PI*2)
-  g.strokeStyle=shiftTo[2]?'#ffe27a':'#ff8f6b';g.lineWidth=4;g.stroke()
-  if(!shiftTo[2]){const r=size*.7,u=X(shiftTo[0]),v=Z(shiftTo[1]);path(g,[[u-r,v-r],[u+r,v+r]],'#ff8f6b',4)}
-  g.restore()
- }
- waypoints.forEach(([u,v,n],i)=>{
-  g.beginPath();g.arc(X(u),Z(v),size,0,PI*2)
-  g.fillStyle='#992d75';g.fill();g.strokeStyle='#ffe2f5';g.lineWidth=3;g.stroke()
-  if(big&&i===picked){g.beginPath();g.arc(X(u),Z(v),size+7,0,PI*2);g.strokeStyle='#ffe27a';g.lineWidth=4;g.stroke()}
-  if(big){g.font=innerWidth<700?'bold 32px sans-serif':'bold 22px sans-serif';g.fillStyle='#fff';g.fillText(n,X(u),Z(v))}
- })
 }
 $('underway').onclick=()=>{
  underway=!underway
@@ -928,7 +787,7 @@ function setMove(on){
  moving=on;movePoint=null;moveIndex=-1
  $('moveControls').hidden=!on
  $('restartTools').hidden=$('underway').parentElement.hidden=on
- $('shoreView').hidden=on||!shore
+ $('shoreView').hidden=on||(!shore&&!lift)
  $('skylineView').hidden=on||lakeId!=='harriet'
  $('moveBoat').hidden=$('routeTools').hidden=on
  $('routeStatus').hidden=$('leg').hidden=on
@@ -964,7 +823,7 @@ $('moveTarget').onchange=()=>{
 $('jump').onclick=()=>{
  if(!movePoint)return
  mooring=null;resetWake=resetSea=true;hardContact=0
- x=movePoint[0];z=movePoint[1]
+ x=movePoint[0];z=movePoint[1];lift?.step(x,z,0,true)
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
  legFrom=null;overGround(x,z,simTime,true)
  voyageLog.jump()
@@ -1149,97 +1008,9 @@ const resetPlotInput=bindChartInput(plotter,{
   if(anchor){plotWarningUntil=0;zoomChart(steps,anchor)}
  }
 })
-const plotted=shoals.map(rings=>{
- const p=new Path2D()
- for(const ring of rings){p.moveTo(...ring[0]);for(const pt of ring)p.lineTo(...pt);p.closePath()}
- return p
-})
 function chart(big=false){
- const g=ctx(big?'chart':'mini'),sc=big?lake.scale*2**zoomLevel:lake.mini
- let w=g.canvas.width,h=g.canvas.height
- const phone=big&&innerWidth<700
- let cx=x,cz=z
- if(big&&zoomLevel===0){cx=inland?0:850;cz=inland?0:20550}
- if(big&&!inland&&zoomLevel===1){cx=clamp(x,-15000,17000);cz=clamp(z,8900,31800)}
- if(big){cx+=panX;cz+=panZ}
- const X=p=>(p-cx)*sc,Z=p=>(p-cz)*sc
- g.fillStyle=lakeWater?'#87a576':'#164662';g.fillRect(-w/2,-h/2,w,h)
- g.save();g.scale(sc,sc);g.translate(-cx,-cz)
- g.save()
- if(lakeWater){
-  g.fillStyle='#164662';g.fill(lakeWater)
-  g.clip(lakeWater)
- }
- let step=inland?100:sc>.08?1852:9260
- for(let p=inland?-2000:-37040;p<(inland?2100:54000);p+=step){
-  path(g,[[-40000,p],[40000,p]],'#9be7ff2b',1/sc)
-  path(g,[[p,-40000],[p,54000]],'#9be7ff2b',1/sc)
- }
- g.fillStyle='#4095aa'
- for(const p of plotted)g.fill(p,'evenodd')
- if(port)plotBasin(g)
- g.restore()
- g.lineJoin='round';g.lineWidth=3/sc;g.strokeStyle='#e0d1a4'
- if(lakeWater)g.stroke(lakeWater)
- g.fillStyle='#87a576'
- for(const {outline} of landAreas){g.stroke(outline);g.fill(outline)}
- if(shore)plotShore(g,sc,big,phone)
- if(port)plotHarbor(g,sc,big,phone)
- if(walker){
-  // Where she has walked to.
-  g.beginPath();g.arc(walker.x,walker.z,5/sc,0,2*PI);g.fillStyle='#ffd166';g.fill();g.lineWidth=2/sc;g.strokeStyle='#10202b';g.stroke()
- }
- g.restore()
- if(big&&zoomLevel>=2){
-  let used=[]
-  g.font=phone?'500 36px Inter Variable':'italic 21px Georgia';g.fillStyle='#d2efff'
-  for(const [u,v,d] of points){
-   const px=X(u),pz=Z(v)
-   if(abs(px)>562||abs(pz)>472||Math.hypot(px-X(x),pz-Z(z))<75)continue
-   if(used.some(([u,v])=>abs(px-u)<(phone?94:60)&&abs(pz-v)<(phone?52:34)))continue
-   if(land.some(({label:[u,v]})=>abs(px-X(u))<95&&abs(pz-Z(v))<45))continue
-   g.fillText(unit.sounding(d),px,pz);used.push([px,pz])
-  }
- }
- g.font=big?(phone?(zoomLevel?'600 40px Inter Variable':'600 29px Inter Variable'):'600 22px Inter Variable'):'italic 28px Georgia'
- g.shadowBlur=5;g.shadowColor='#00182e';g.shadowOffsetY=2
- for(const {name,label:[u,v]} of land){
-  let px=X(u),pz=Z(v)
-  if(!big&&(abs(px)>151||abs(pz)>172))continue
-  if(big&&!zoomLevel&&name==='Rocky'){px-=13;pz-=8}
-  if(big&&!zoomLevel&&name==='North Twin')pz+=5
-  if(big&&!zoomLevel&&name==='South Twin'){px+=33;pz+=28}
-  if(big&&!zoomLevel&&name==='Cat'&&phone)px+=42
-  if(big&&!zoomLevel&&name==='York'&&phone)px-=12
-  if(big&&!zoomLevel&&name==='Devils')px+=71
-  if(Math.hypot(px-X(x),pz-Z(z))<44)pz+=36
-  g.fillStyle='#fff';g.fillText(name||'Bayfield Peninsula',px,pz)
- }
- g.shadowBlur=0;g.shadowOffsetY=0
- for(const [u,v] of lights){
-  g.beginPath();g.arc(X(u),Z(v),5.5,0,2*PI)
-  g.fillStyle='#ffcf76';g.fill();g.lineWidth=2;g.strokeStyle='#513527';g.stroke()
- }
- plotOverlays(g,X,Z,sc,cx,cz,big)
- if(big&&moving&&movePoint){
-  const [u,v]=movePoint
-  g.save();g.translate(X(u),Z(v));g.strokeStyle='#fff';g.lineWidth=5
-  g.fillStyle='#05b7ad';g.beginPath();g.arc(0,0,29,0,2*PI);g.fill();g.stroke()
-  path(g,[[-15,0],[15,0]],'#fff',5);path(g,[[0,-15],[0,15]],'#fff',5);g.restore()
- }
- g.save();g.translate(X(x),Z(z));g.rotate(a*rad)
- g.setLineDash([11,8]);path(g,[[0,0],[0,-(big?155:203)]],'#fff8cd',3)
- g.setLineDash([]);g.shadowBlur=6
- path(g,[[0,-23],[15,17],[0,10],[-15,17]],'white',4,'#ff913e');g.restore()
- g.font='bold 28px Inter Variable';g.fillStyle='#fff';g.fillText('N',big?553:0,-h/2+35)
- if(big){
-  const n=inland?[250,100,50,25,10][zoomLevel]:[5,5,1,1,.5,.25,.1,.05,.025][zoomLevel],dx=n*(inland?1:1852)*sc
-  g.fillStyle='#092332d9';g.fillRect(-585,421,dx+46,65)
-  path(g,[[-562,461],[-562,470],[-562+dx,470],[-562+dx,461]],'white',3)
-  g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+(inland?' m':' NM'),-562+dx/2,445)
-  $('position').textContent=(inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in '+(unit.depthUnit==='ft'?'feet':'metres'):'North up')
-  $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=maxZoom
- }
+ const transform=drawChart(big,{x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
+ if(big)chartTransform=transform
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
 $('go').onclick=()=>{
@@ -1287,7 +1058,7 @@ function updateUI(){
  }
  $('heel').textContent=Math.round(abs(heel))+'°'
  navigation();updateWatch()
- compass();chart();instruments();teach();showTarget();drawLens()
+ compass({a,relative,wind,angles,small,rudder,walker});updateSteering();chart();instruments();teach();showTarget();drawLens()
 }
 function chartRunning(){return panel.open&&!$('atlas').hidden&&underway}
 function updateWatch(){
@@ -1301,16 +1072,16 @@ function updateWatch(){
   $('depthLabel').textContent=watch==='unknown'?'No sounding':watch==='clear'?'Depth':'Shallow'
   sounder.setAttribute('aria-label',watch==='alarm'?'Shallow water alarm. Press to silence.':'Depth')
  }
- if(watch==='alarm'&&enabled&&(!panel.open||chartRunning())&&performance.now()-pipped>1300){pipped=performance.now();ambience.pips()}
+ if(watch==='alarm'&&mixer.enabled&&(!panel.open||chartRunning())&&performance.now()-pipped>1300){pipped=performance.now();mixer.pips()}
  // A close approach outranks trim advice but not grounding, shore, dock or mooring warnings.
- const urgent=/^(Hull flying high|Shoal|Close to shore|Dock|Chart limit|Hard contact|Anchor dragging|Swing obstructed|Aground)/.test(notice)
+ const urgent=/^(Bridge|Hull flying high|Shoal|Close to shore|Dock|Chart limit|Hard contact|Anchor dragging|Swing obstructed|Aground)/.test(notice)
  const collision=traffic.threat&&!urgent
  const shallow=watch==='alarm'||watch==='silenced'
  const margin=depth===null?'Shallow water':'Shoal water · '+unit.depth(depth-vessel.draft)+' '+unit.depthUnit+' under keel'
  const shoaling=notice.startsWith('Shoal water')
  const advice=heelTime>=3?'High heel · Take reef '+(plan.level+1):''
  const text=collision?'Close approach · '+traffic.threat.text:
-  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||notice
+  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||lift?.status(x,z)||notice
  const banner=$('chartAlert')
  const warning=urgent&&!shoaling||collision?text:advice
  const sounding=shallow?margin:watch==='unknown'?'No sounding':''
@@ -1328,51 +1099,26 @@ function shoreView(){
  view=3;document.body.classList.remove('cockpit')
  // Face the nearest group of buildings, keeping the boat in the lower frame.
  const distance=([u,v])=>Math.hypot(u-x,v-z)
- const nearest=city&&distance(shore.bandshell)<365?shore.bandshell:
+ const nearest=lift?[0,0]:city&&distance(shore.bandshell)<365?shore.bandshell:
   shore.buildings.filter(b=>b[3]*b[4]>100).reduce((a,b)=>distance(b)<distance(a)?b:a)
  yaw=-Math.atan2(nearest[0]-x,z-nearest[1]);zoom=city?277:219;elev=city?.81:.72;resize()
 }
-$('shoreView').hidden=!shore
+$('shoreView').hidden=!shore&&!lift
+if(lift)$('shoreView').textContent='Bridge view'
 $('shoreView').onclick=()=>{panel.close();shoreView()}
 function changeCamera(){
- if(shore&&view===2){shoreView();return}
+ if((shore||lift)&&view===2){shoreView();return}
  view=view>=2?0:view+1;document.body.classList.toggle("cockpit",view===1);resize()
  yaw=[initialYaw(),0,.02][view];zoom=view===2?53*vessel.size:vessel.zoom;elev=[vesselId==='sunfish'?.32:.256,small?-.29:-.19,1.07][view]
 }
-let audio,volume,engine,ambience,enabled=false
 function volumeUpdate(){
- if(audio){
-  ambience.enable(enabled&&!panel.open,enabled&&(!panel.open||chartRunning()))
-  volume.gain.setTargetAtTime(enabled&&!panel.open?.32:0,audio.currentTime,.12)
-  engine.gain.setTargetAtTime(enabled&&motor&&!panel.open?.035+.05*abs(orders[order][0]):0,audio.currentTime,.12)
- }
+ mixer.volumeUpdate(panel.open,chartRunning(),motor,orders[order][0])
 }
 $('sound').onclick=()=>{
- if(!audio){
- audio=new AudioContext()
- volume=audio.createGain();volume.gain.value=0;volume.connect(audio.destination)
- // A low two-tone hum while the motor runs.
- engine=audio.createGain();engine.gain.value=0;engine.connect(audio.destination)
- for(const [pitch,shape] of [[46,'sawtooth'],[92,'triangle']]){
-  const tone=audio.createOscillator(),muffle=audio.createBiquadFilter()
-  tone.type=shape;tone.frequency.value=pitch;muffle.type='lowpass';muffle.frequency.value=210
-  tone.connect(muffle).connect(engine);tone.start()
- }
- let buffer=audio.createBuffer(1,audio.sampleRate*6,audio.sampleRate)
- let data=buffer.getChannelData(0)
- for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1
- ambience=soundscape(audio,buffer,lakeId,lights)
- hush=()=>ambience.hush()
- for(let [freq,rate,gain] of [[250,.19,1.35],[1200,.27,.23],[4600,.36,.05]]){
- let src=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain(),o=audio.createOscillator(),depth=audio.createGain()
- src.buffer=buffer;src.loop=true;filter.type='lowpass';filter.frequency.value=freq
- level.gain.value=gain;o.frequency.value=rate;depth.gain.value=gain*.54
- o.connect(depth).connect(level.gain);o.start()
- src.connect(filter).connect(level).connect(volume);src.start(0,Math.random()*6)
- }
- }
- audio.resume();enabled=!enabled;volumeUpdate();icon('sound',enabled?'volume-2':'volume-x')
- $('sound').title=enabled?'Mute sound':'Enable sound'
+ mixer.toggle()
+ volumeUpdate()
+ icon('sound',mixer.enabled?'volume-2':'volume-x')
+ $('sound').title=mixer.enabled?'Mute sound':'Enable sound'
 }
 function show(id){
  if(panel.open){panel.close();return}
@@ -1594,183 +1340,18 @@ for(let el of document.querySelectorAll('#strength,#direction')){
  }
  el.oninput()
 }
-function press(k,down){
- if(k.length!==1||!'adwsrftg'.includes(k))return
- if(down&&((sailsCount<3&&'tg'.includes(k))||(sailsCount<2&&'rf'.includes(k))))return
- // Ashore the helm keys walk her, and the sheets are out of reach.
- if(walker){
-  if('adws'.includes(k)){feet[k]=down?1:0;document.querySelector('[data-walk="'+k+'"]')?.classList.toggle('down',down)}
-  return
- }
- keys[k]=down
- if(down&&'wsrftg'.includes(k))$('auto').checked=false
- document.querySelector('[data-key="'+k+'"]')?.classList.toggle('down',down)
-}
-let code=e=>({ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s'})[e.key]||e.key.toLowerCase()
-window.onkeydown=e=>{
- const k=code(e)
- if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
- if(panel.open&&!(k==='m'&&!$('atlas').hidden||k===' '&&!$('break').hidden||k==='?'&&!$('guide').hidden))return
- if(k===' ')e.preventDefault()
- if(e.repeat)return
- if(k===' ')show('break')
- if(k==='b')binoculars(!sight)
- if(k==='escape'){if(sight)binoculars(false);else toggleRadar(false)}
- if(k==='v'&&!sight)toggleRadar()
- if(k==='m'){if(sight)binoculars(false);show('atlas')}
- if(k==='c'&&!walker){if(sight)binoculars(false);changeCamera()}
- if(k==='h')document.body.classList.toggle('clean')
- if(k==='k')secure()
- if(k==='o'&&!$('quickAshore').hidden)setAshore(!walker)
- if(k==='z')plan.step(e.shiftKey?-1:1)
- if(k==='t'&&vessel.cat)moveCrew(crewPlace+1)
- if(k==='e')setMotor(true,order+1)
- if(k==='q')setMotor(true,order-1)
- if(k==='x')setMotor(false)
- if(k.length===1&&'123'.includes(k))setSail(+k-1,!raised[+k-1])
- if(k==='?'){if(sight)binoculars(false);show('guide')}
- press(k,true)
-}
-window.onkeyup=e=>press(code(e),false)
-function resetInput(){drag=null;helm=null;for(let k of 'adwsrftg')press(k,false);for(const k of 'adws')feet[k]=0}
-window.onblur=resetInput
-for(let el of document.querySelectorAll('[data-key]')){
- let k=el.dataset.key
- el.onpointerdown=e=>{
-  el.setPointerCapture(e.pointerId);press(k,true)
-  const i=sailKeys.findIndex(pair=>pair.includes(k))
-  if(i>=0)trims[i]=clamp(trims[i]+(sailKeys[i][0]===k?-1:1),4,maxTrim[i])
- }
- el.onlostpointercapture=()=>press(k,false)
- el.oncontextmenu=e=>e.preventDefault()
-}
-for(const el of document.querySelectorAll('[data-walk]')){
- el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);press(el.dataset.walk,true)}
- el.onlostpointercapture=()=>press(el.dataset.walk,false)
- el.oncontextmenu=e=>e.preventDefault()
-}
-const canvas=$('scene')
-let drag=null
-const shoreZoom=value=>clamp(value,85,800)
-function touchPoint(e){
- return {id:e.pointerId,x:e.clientX,y:e.clientY}
-}
-function span(p,q){
- return Math.max(8,Math.hypot(p.x-q.x,p.y-q.y))
-}
-// Quadratic travel gives the middle half of the track to gentle turns.
-const steering=$('steering')
-function updateSteering(){
- const value=helm?.slider?helm.value:rudder
- const degrees=Math.round(35*value)
- const position=50+50*Math.sign(value)*Math.sqrt(Math.abs(value))
- steering.style.setProperty('--position',position.toFixed(1)+'%')
- if(steering.getAttribute('aria-valuenow')!==String(degrees)){
-  steering.setAttribute('aria-valuenow',degrees)
-  steering.setAttribute('aria-valuetext',degrees?Math.abs(degrees)+' degrees '+(degrees<0?'port':'starboard'):'Centered')
-  $('deflection').textContent=Math.abs(degrees)+'°'
- }
-}
-function slide(e){
- if(!helm?.slider||helm.id!==e.pointerId)return
- const track=steering.querySelector('i').getBoundingClientRect()
- const x=clamp(2*(e.clientX-track.left)/track.width-1,-1,1)
- helm.value=x*Math.abs(x)
- updateSteering()
-}
-steering.onpointerdown=e=>{
- if(e.button!==0||helm)return
- steering.setPointerCapture(e.pointerId)
- helm={slider:true,id:e.pointerId,value:0}
- slide(e)
-}
-steering.onpointermove=slide
-steering.oncontextmenu=e=>e.preventDefault()
-steering.onpointerup=steering.onpointercancel=steering.onlostpointercapture=e=>{
- if(helm?.slider&&helm.id===e.pointerId)helm=null
-}
-steering.onkeydown=e=>{
- const sign={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key]
- if(!sign||helm&&!helm.keyboard)return
- e.preventDefault();e.stopPropagation()
- const value=clamp((helm?.value??0)+sign/35,-1,1)
- helm={slider:true,keyboard:true,value}
-}
-steering.onkeyup=steering.onblur=()=>{if(helm?.keyboard)helm=null}
-function helmAtScreen(pointer){
- const project=p=>{
-  p.applyMatrix4(wheel.matrixWorld).project(cam)
-  return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2,p.z]
- }
- if(small){
-  const [x,y,z]=project(new T.Vector3(0,.041,-1.23))
-  const [u,v]=project(new T.Vector3(0,.01,-.27))
-  const dx=u-x,dy=v-y
-  const f=clamp(((pointer.clientX-x)*dx+(pointer.clientY-y)*dy)/(dx*dx+dy*dy||1),0,1)
-  return [x+f*dx,y+f*dy,z>1||z< -1?0:20]
- }
- const [x,y,z]=project(new T.Vector3()),[u,v]=project(new T.Vector3(.61,0,0))
- return [x,y,z>1||z< -1?0:Math.hypot(u-x,v-y)]
-}
-function startDrag(e){
- const dial=e.currentTarget===$('dial')
- // Ashore, a drag anywhere on the scene looks around.
- if(walker&&!dial){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}
- if(!dial&&view===3&&!sight&&e.pointerType==='touch'){
-  // Reserve touches on the shore scene for the camera, even over the boat.
-  if(drag?.second)return
-  canvas.setPointerCapture(e.pointerId)
-  if(drag?.shore){
-   drag.second=touchPoint(e)
-   drag.scale=zoom*span(drag,drag.second)
-  }else drag={...touchPoint(e),shore:true}
-  return
- }
- const bounds=$('dial').getBoundingClientRect()
- let [cx,cy,r]=dial?[bounds.x+bounds.width/2,bounds.y+bounds.height/2,bounds.width/2]:helmAtScreen(e)
- const dx=e.clientX-cx,dy=e.clientY-cy
- e.currentTarget.setPointerCapture(e.pointerId)
- if(dial||(!sight&&r>0&&Math.hypot(dx,dy)<Math.max(18,r*1.24))){
-  helm={id:e.pointerId,cx,cy,r,angle:Math.atan2(dy,dx),value:rudder,initial:rudder,horizontal:small||Math.hypot(dx,dy)<r*.45,start:e.clientX}
- }else drag={id:e.pointerId,x:e.clientX,y:e.clientY}
-}
-function move(e){
- if(drag?.second&&(drag.id===e.pointerId||drag.second.id===e.pointerId)){
-  const point=drag.id===e.pointerId?drag:drag.second
-  point.x=e.clientX;point.y=e.clientY
-  if(view===3&&!sight)zoom=shoreZoom(drag.scale/span(drag,drag.second))
-  return
- }
- if(helm?.id===e.pointerId){
-  const h=helm,angle=Math.atan2(e.clientY-h.cy,e.clientX-h.cx)
-  const delta=angle-h.angle
-  h.value=clamp(h.horizontal?h.initial+(small?-1:1)*(e.clientX-h.start)/Math.max(42,h.r):h.value+Math.atan2(sin(delta),cos(delta))/(1.28*PI),-1,1)
-  h.angle=angle
- }else if(drag?.id===e.pointerId){
-  if(sight){
-   const factor=60/magnification/innerHeight
-   sightYaw=degrees(sightYaw-(e.clientX-drag.x)*factor)
-   sightAlt=clamp(sightAlt+(e.clientY-drag.y)*factor,-65,89)
-   drag.x=e.clientX;drag.y=e.clientY;return
-  }
-  if(walker){
-   walker.a=degrees(walker.a-(e.clientX-drag.x)*.16)
-   walker.pitch=clamp(walker.pitch+(e.clientY-drag.y)*.003,-1.2,1.2)
-   drag.x=e.clientX;drag.y=e.clientY;return
-  }
-  yaw+=(e.clientX-drag.x)*.006
-  elev=clamp(elev+(e.clientY-drag.y)*.004,view===1?-.89:.075,1.48)
-  drag.x=e.clientX;drag.y=e.clientY
- }
-}
-for(const el of [canvas,$('dial')]){
- el.onpointerdown=startDrag;el.onpointermove=move
- el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
-  if(helm?.id===e.pointerId)helm=null
-  // Resume orbiting from the remaining finger's latest position.
-  if(drag?.id===e.pointerId)drag=drag.second?{...drag.second,shore:true}:null
-  else if(drag?.second?.id===e.pointerId)drag.second=null
- }
-}
-canvas.onwheel=e=>{if(view===3)zoom=shoreZoom(zoom+e.deltaY*.32);else if(view!==1)zoom=clamp(zoom+e.deltaY*.02*vessel.size,14*vessel.size,78*vessel.size)}
-canvas.ondblclick=()=>{if(sight||walker)return;view=3;changeCamera()}
+const {resetInput,updateSteering,dragging}=bindHelm({
+ get view(){return view},set view(v){view=v},
+ get zoom(){return zoom},set zoom(v){zoom=v},
+ get elev(){return elev},set elev(v){elev=v},
+ get yaw(){return yaw},set yaw(v){yaw=v},
+ get rudder(){return rudder},
+ get sightYaw(){return sightYaw},set sightYaw(v){sightYaw=v},
+ get sightAlt(){return sightAlt},set sightAlt(v){sightAlt=v},
+ get sight(){return sight},
+ get magnification(){return magnification},
+ get crewPlace(){return crewPlace},
+ get order(){return order},
+ get helm(){return helm},set helm(v){helm=v},
+ get walker(){return walker}
+},{keys,panel,sailKeys,sailsCount,trims,maxTrim,vessel,small,raised,cam,wheel,show,binoculars,toggleRadar,changeCamera,secure,plan,moveCrew,setMotor,setSail,feet,setAshore})
