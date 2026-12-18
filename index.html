@@ -104,6 +104,9 @@
 <label id="jibControl" hidden>Jib exposed<select id="jibArea"></select></label>
 <label class="auto" id="heelControl" hidden>Suggest reefing above 20° of heel<input type="checkbox" id="heelAlert"></label>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
+<label>Autopilot<select id="pilot"><option value="off">Off</option><option value="heading">Hold heading</option><option value="route">Follow waypoints</option></select></label>
+<label id="pilotRow" hidden>True heading (0–359°)<input type="number" min="0" max="359" step="1" id="pilotHeading"></label>
+<p id="pilotNote">Steer to disengage. The pilot does not avoid obstacles or tack into the wind.</p>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
 <label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
 <p id="alarmNote"></p>

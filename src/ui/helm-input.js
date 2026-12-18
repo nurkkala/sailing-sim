@@ -12,6 +12,7 @@ function press(k,down){
   if('adws'.includes(k)){feet[k]=down?1:0;document.querySelector('[data-walk="'+k+'"]')?.classList.toggle('down',down)}
   return
  }
+ if(down&&'ad'.includes(k))state.manualHelm()
  keys[k]=down
  if(down&&'wsrftg'.includes(k))$('auto').checked=false
  document.querySelector('[data-key="'+k+'"]')?.classList.toggle('down',down)

@@ -1,3 +1,4 @@
+import {pilot} from './sim/pilot.js'
 import {compass,path} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -48,6 +49,7 @@ window.onresize=resize
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
 let x,z,a,speed,heel,t,view,yaw,elev,zoom,turn,wind,relative,notice,depth
 const city=lakeId==='harriet',skylineStart=city&&params.get('view')==='skyline'
+let pilotMode='off',pilotAdvice=''
 let keys={},panel=$('panel'),rudder=0,helm=null,locationId=skylineStart?1:0
 const trims=[38,27,22],angles=[0,0,0],loose=[0,0,0],sailKeys=['ws','rf','tg']
 const power=[0,0,0]
@@ -319,6 +321,7 @@ function logSail(){
  return true
 }
 function restart(){
+ setPilot('off')
  hail='';hailUntil=0
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
@@ -584,6 +587,7 @@ function secure(){
  if(!b.ok||walker)return
  if(mooring)mooring=null
  else{
+  setPilot('off')
   mooring=b.dock?{dock:true}:dropAnchor(x,z,depth,small)
   setMotor(false);speed=turn=rudder=0;helm=null
  }
@@ -604,12 +608,36 @@ function applyMooring(dt){
 function frameSettings(){
  return {auto:$('auto').checked,rate:+$('rate').value,live:$('scenario').value==='live',direction:+$('direction').value,strength:+$('strength').value,heelAlert:$('heelAlert').checked}
 }
+function setPilot(mode){
+ pilotMode=$('pilot').value=mode
+ $('pilotRow').hidden=mode!=='heading'
+ pilotAdvice=''
+ $('course').classList.toggle('piloting',mode!=='off')
+}
+$('pilot').onchange=()=>{
+ if($('pilot').value==='heading')$('pilotHeading').value=wrap(Math.round(a))
+ setPilot($('pilot').value)
+}
+$('pilotHeading').onchange=()=>{
+ $('pilotHeading').value=wrap(Math.round($('pilotHeading').valueAsNumber||0))
+}
 function simulate(dt,settings){
  // Walk in bounded steps even on slow displays. Passage speed only affects the boat.
  if(walker)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a},dt,walkable)
  t+=dt
  const controls={rudder:helm?helm.value:input('d')-input('a'),manual:sailKeys.map(([haul,ease])=>input(ease)-input(haul)),auto:settings.auto,rate:settings.rate,reef:plan.level,jibArea:plan.jib,raised,engine:motor,throttle:orders[order][0],crew:crewPlaces[crewPlace][0]}
  const env={boat:{drive:vessel.drive,draft:vessel.draft,limit:vessel.limit,motor:vessel.motor,small,maxTrim,balance:!!plan.max,cat:vessel.cat},wind,direction:wx.direction,inland,feetWarning:alarmFeet||feetWarning,gap,sound,inBounds,docks:hazards,open:!!port}
+ if(pilotMode!=='off'){
+  const command=pilot(pilotMode,{x,z,a,turn,speed,heading:+$('pilotHeading').value,mark:waypoints[0],
+   manual:helm||keys.a||keys.d,blocked:mooring||walker||notice.startsWith('Aground'),
+   wind,direction:wx.local?.direction??wx.direction,motor,close:vessel.cat?.close})
+  if(command.mode==='off')setPilot('off')
+  else{
+   controls.rudder=command.rudder
+   const leg=pilotMode==='route'?'WP '+waypoints[0][2]+' · ':''
+   pilotAdvice='Pilot · '+(command.warning||leg+wrap(Math.round(command.target))+'° T')
+  }
+ }
  let s=steer({x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,reef,jibArea,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
  simTime+=dt*s.rate
@@ -625,6 +653,7 @@ function simulate(dt,settings){
  else{
   if(s.notice.startsWith('Dock')&&approachSpeed>1)hardContact=t+4
   x=s.x;z=s.z;a=s.a;speed=s.speed;turn=s.turn;rudder=s.rudder;depth=s.depth;notice=s.notice
+  if(pilotMode!=='off'&&/^(Aground|Dock|Hard contact|Bridge|Chart limit)/.test(notice))setPilot('off')
   if(!alarmFeet&&notice.startsWith('Shoal water'))notice=''
   if(t<hardContact)notice='Hard contact · Dock'
   voyageLog.step(dt*s.rate,x,z,speed,wind,dateNow())
@@ -741,6 +770,7 @@ function navigation(){
  // Judged on actual motion over the ground, so it holds under motor, astern and at anchor.
  const threat=mooring?.dock?null:watchOut({x,z,velocity},traffic.items,traffic.mode)
  traffic.threat=threat&&{...threat,text:describe(threat,inland?unit.distance:unit.range)}
+ if(!waypoints.length&&pilotMode==='route')setPilot('off')
  if(!waypoints.length)legFrom=progress=null
  else{
   legFrom||=[x,z]
@@ -822,6 +852,7 @@ $('moveTarget').onchange=()=>{
 }
 $('jump').onclick=()=>{
  if(!movePoint)return
+ setPilot('off')
  mooring=null;resetWake=resetSea=true;hardContact=0
  x=movePoint[0];z=movePoint[1];lift?.step(x,z,0,true)
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
@@ -1081,7 +1112,7 @@ function updateWatch(){
  const shoaling=notice.startsWith('Shoal water')
  const advice=heelTime>=3?'High heel · Take reef '+(plan.level+1):''
  const text=collision?'Close approach · '+traffic.threat.text:
-  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||lift?.status(x,z)||notice
+  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||lift?.status(x,z)||pilotAdvice||notice
  const banner=$('chartAlert')
  const warning=urgent&&!shoaling||collision?text:advice
  const sounding=shallow?margin:watch==='unknown'?'No sounding':''
@@ -1125,6 +1156,8 @@ function show(id){
  resetInput();toggleRadar(false)
  for(let k of ['break','prefs','atlas','guide','journal','polarView','sailPlan'])$(k).hidden=k!==id
  if(id==='prefs'){
+  $('pilot').disabled=!!mooring||!!walker||notice.startsWith('Aground')
+  $('pilot').querySelector('[value=route]').disabled=!waypoints.length
   frameNote()
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
@@ -1352,6 +1385,7 @@ const {resetInput,updateSteering,dragging}=bindHelm({
  get magnification(){return magnification},
  get crewPlace(){return crewPlace},
  get order(){return order},
- get helm(){return helm},set helm(v){helm=v},
+ manualHelm(){if(pilotMode!=='off')setPilot('off')},
+ get helm(){return helm},set helm(v){if(v)this.manualHelm();helm=v},
  get walker(){return walker}
 },{keys,panel,sailKeys,sailsCount,trims,maxTrim,vessel,small,raised,cam,wheel,show,binoculars,toggleRadar,changeCamera,secure,plan,moveCrew,setMotor,setSail,feet,setAshore})
