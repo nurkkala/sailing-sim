@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os'
 import {dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {build,createServer,preview} from 'vite'
+import {runTests,workerCount} from './workers.mjs'
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)))
 process.chdir(root)
@@ -69,9 +70,7 @@ if(shares>1){
  }
  tests=bins[share-1].tests.sort()
 }
-// JOBS workers run tests side by side. The browser tests draw in software and wait on the clock, so
-// crowding a machine makes them fail. Use it only with cores to spare. The workflow uses shards instead.
-const jobs=Math.max(1,Number(process.env.JOBS)||1)
+const jobs=workerCount(process.env,process.platform)
 const limit=(Number(process.env.TEST_TIMEOUT)||900)*1000
 const run=([file,...args],env)=>new Promise(done=>{
  const child=spawn(file.endsWith('.py')?'python3':process.execPath,[join('tools',file),...args],{env,stdio:['ignore','pipe','pipe']})
@@ -97,17 +96,14 @@ try{
   servers.push(await dev.listen())
   env.DEV_URL=`http://127.0.0.1:${dev.httpServer.address().port}/`
  }
- const queue=[...tests]
- const worker=async()=>{
-  for(let test;test=queue.shift();){
-   const start=Date.now(),name=test.join(' ')
-   const [ok,text]=await run(test,env)
-   console.log(`${ok?'PASS':'FAIL'} tools/${name} (${((Date.now()-start)/1000).toFixed(1)} s)`)
-   if(!ok||process.env.VERBOSE)console.log(text.trimEnd().replace(/^/gm,'  '))
-   if(!ok)failed.push(name)
-  }
- }
- await Promise.all(Array.from({length:jobs},worker))
+ if(jobs>1)console.log(`Running up to ${jobs} tests at a time`)
+ await runTests(tests,jobs,async test=>{
+  const start=Date.now(),name=test.join(' ')
+  const [ok,text]=await run(test,env)
+  console.log(`${ok?'PASS':'FAIL'} tools/${name} (${((Date.now()-start)/1000).toFixed(1)} s)`)
+  if(!ok||process.env.VERBOSE)console.log(text.trimEnd().replace(/^/gm,'  '))
+  if(!ok)failed.push(name)
+ })
 }finally{
  for(const s of servers)await s.close()
  rmSync(out,{recursive:true,force:true})

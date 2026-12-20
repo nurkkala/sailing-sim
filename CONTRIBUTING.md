@@ -97,9 +97,13 @@ Stop the development server before running browser tests. The test runner builds
 | `make check` | Logic tests, [status report tests](tools/test_status.py), Git whitespace check and the shared skill link |
 | `npm test -- bayfield ashore` | Simulator tests whose filenames match either term |
 | `make test` | Simulator logic and browser tests |
-| `JOBS=3 gmake test` | Run three workers on a Mac with spare capacity. Repeat timing failures with one worker. |
+| `JOBS=1 gmake test` | Run serially to investigate a timing failure. Use a larger number to set a worker limit. |
 | `GPU=0 make test` | Force SwiftShader to match GitHub’s browser jobs. |
 | `make build` | Local Pages build in the ignored `docs/` directory. Run before committing app changes. |
+
+On a local Mac, `gmake test` and `npm test` use up to eight workers with GPU rendering. [The runner](tools/workers.mjs) runs the navigation lights test alone first when selected for a parallel run. Its camera drags can miss the side lights when other browsers compete for the GPU. The remaining tests share one build and run in parallel. A failure in either phase fails the run.
+
+CI, sharded runs, logic-only runs, `GPU=0` and other platforms default to one worker per process. An explicit `JOBS` overrides the default. To investigate a failure, repeat just that test with one worker, for example `JOBS=1 VERBOSE=1 npm test -- nav-lights.py`.
 
 Run `make check` for changes to the [status report](tools/status.py). The simulator runner and GitHub test workflow discover `test-*` files, so they skip `test_status.py`. To run just those Python tests after setup, use the following command.
 
