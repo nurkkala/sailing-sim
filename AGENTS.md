@@ -8,10 +8,18 @@ A Three.js sailing simulator built with Vite, plain ES modules, no framework. Fo
 - Live site: https://nurkkala.github.io/sailing-sim/
 - Preview of unreleased work: https://nurkkala.github.io/sailing-sim/preview/
 
+## Start here
+
+`CLAUDE.md` imports this file. Keep agent instructions here and the shared development and publishing procedure in [CONTRIBUTING.md](CONTRIBUTING.md). Read both before acting. A checkout of an old release may predate these instructions. Check the current versions with `git show origin/main:AGENTS.md` and `git show origin/main:CONTRIBUTING.md`.
+
+1. Run `git status -sb`, `git fetch --prune --tags origin` and `git branch -avv`. Check the current branch, uncommitted files, local-only commits and open worktrees. Preserve existing edits. If offline, identify cached refs as unverified.
+2. Read the owner's latest request and the last handoff on the relevant issue or pull request. Inspect `git diff`, `git diff --cached` and `git log --oneline origin/main..HEAD`. Resume the existing branch for unfinished work. For a remote-only branch, use `git switch --track origin/feature/name` with the actual name.
+3. Check [Actions](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) for pending or failed runs. Compare `origin/production..origin/preview` and `origin/preview..origin/main` with `git log --oneline`. For release work, confirm the last Pages build and any pending approval before acting.
+
 ## Standing rules
 
-1. **Create a short-lived branch from the latest `main` for each change.** Do not commit to `main` directly.
-2. **Publish new work only under `/preview/`.** The standard URL and `main` change only when the owner explicitly says so, each time. A yes for one release does not cover the next.
+1. **Start each new change on a short-lived `feature/*` or `fix/*` branch from the latest `origin/main`.** Never commit directly to `main`. Merge only with explicit owner authorization for that change. Retire the branch after checking the merge and tests.
+2. **Publish new work to preview first.** A merge leaves both sites untouched. Production requires separate, explicit owner approval of the reviewed preview SHA for each release. Never infer approval from an earlier release or a handoff.
 3. **No private addresses or personal location data** in code, data, tickets or commit messages. Do not re-add custom property markers to Dowling Lake.
 4. **Tickets move, they do not close.** When work is built, label it `status: testing` and add a comment: commit, what changed, tests, what was not checked, decisions made. The owner closes tickets.
 5. **Say what was not verified.** Sound, real phones and frame rates on real hardware could not be checked from the cloud session.
@@ -41,7 +49,23 @@ VERBOSE=1 npm test -- ashore.py    # show a test's output
 
 ## Publishing
 
-See README.md for the manual destination selector. A push to main runs tests only. Use the tested branch for preview. Only publish stable on explicit instruction from the owner. Never replace the entire gh-pages tree with the build from one branch.
+Follow [the release procedure](CONTRIBUTING.md#publish-preview). Dispatch **Test** from `main` for publication. Use `tests-only` for verification. Only automation moves `preview`, `production`, release tags and `gh-pages`. Never edit a deployment branch, replace both destinations, or run the publisher directly against the repository. If publication stops mid-run, follow [recovery](CONTRIBUTING.md#recover-a-release).
+
+## Session handoff
+
+Before switching tasks or ending a session, leave a concise record where the next agent will find it. Use the existing ticket for built work as required above. For other work, use the authorized pull request or the final response. Keep temporary state out of these standing instructions. Include enough detail to resume without the original chat.
+
+```text
+Goal and issue or pull request
+Branch, full HEAD SHA, upstream and any unpushed commits
+Changed files, uncommitted work and decisions with reasons
+Tests run, results, Actions run links and checks still pending
+Preview and production SHAs if relevant, published URL and build status
+Owner decisions, outstanding approvals and blockers
+Next concrete action, command and expected result
+```
+
+Recheck the recorded state against Git and Actions on resumption. Do not close tickets, discard someone else's work or assume a queued run passed.
 
 ## Code conventions
 

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 416" width="880" height="416" role="img" aria-labelledby="title desc">
+ <title id="title">Promoting a reviewed preview while development continues</title>
+ <desc id="desc">A feature branches at A and joins main at C. Preview advances to C while production stays on A. Two more commits land on main. Owner approval moves production to C, leaving main at E and preview at C.</desc>
+ <defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#086657"/></marker>
+  <g id="node"><circle r="17" fill="#fff" stroke="#405568" stroke-width="2"/></g>
+  <g id="selected"><circle r="18" fill="#086657"/></g>
+ </defs>
+ <style>
+  text{font:17px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#1d3547}
+  .ref{font:bold 17px ui-monospace,Menlo,monospace}
+  .small{font-size:15px;fill:#42596b}
+  .id{font-weight:bold;text-anchor:middle}
+  .chosen{fill:white}
+  .link{fill:none;stroke:#086657;stroke-width:2.5;marker-end:url(#arrow)}
+ </style>
+ <rect width="880" height="416" rx="16" fill="#f5f8fa"/>
+ <rect x="428" y="79" width="84" height="312" rx="14" fill="#d7eee8"/>
+ <g stroke="#c8d5dc" stroke-width="1" stroke-dasharray="4 5">
+  <path d="M210 121V353M340 121V353M600 121V353M730 121V353"/>
+ </g>
+ <g fill="none" stroke="#405568" stroke-width="2.5">
+  <path d="M210 121H808"/>
+  <path d="M210 121C255 121 237 44 288 44H390C443 44 425 121 470 121"/>
+  <circle cx="340" cy="44" r="7" fill="white"/>
+ </g>
+ <path d="M803 114 816 121 803 128Z" fill="#405568"/>
+ <text x="26" y="50" class="ref">feature/*</text>
+ <text x="26" y="127" class="ref">main</text>
+ <text x="26" y="243" class="ref">preview</text>
+ <text x="26" y="359" class="ref">production</text>
+ <text x="496" y="50" class="small">Merge the feature at C</text>
+ <text x="596" y="88" class="small">Development continues</text>
+ <use href="#node" x="210" y="121"/><use href="#node" x="340" y="121"/>
+ <use href="#selected" x="470" y="121"/><use href="#node" x="600" y="121"/><use href="#node" x="730" y="121"/>
+ <g class="id">
+  <text x="210" y="127" class="id">A</text><text x="340" y="127" class="id">B</text>
+  <text x="470" y="127" class="id chosen">C</text>
+  <text x="600" y="127" class="id">D</text><text x="730" y="127" class="id">E</text>
+ </g>
+ <path class="link" d="M470 145V211"/>
+ <path class="link" d="M470 261V327"/>
+ <path class="link" d="M234 353H444"/>
+ <use href="#selected" x="470" y="237"/><use href="#selected" x="470" y="353"/>
+ <use href="#node" x="210" y="353"/>
+ <text x="210" y="359" class="id">A</text>
+ <text x="470" y="243" class="id chosen">C</text><text x="470" y="359" class="id chosen">C</text>
+ <text x="527" y="184">Tests pass. Publish C.</text>
+ <text x="527" y="243" class="ref">/sailing-sim/preview/</text>
+ <text x="527" y="300">The owner approves C.</text>
+ <text x="527" y="359" class="ref">/sailing-sim/</text>
+ <text x="331" y="337" text-anchor="middle" class="small">Advance from A</text>
+</svg>

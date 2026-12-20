@@ -1,0 +1,139 @@
+# Developing and releasing Sailing Sim
+
+For contributors and agents picking up a change, the first question is **which commit needs work?** Start new work from `main`. To reproduce a report from a sailor, use the branch for the URL they visited. To resume unfinished work, find the existing branch and [handoff](AGENTS.md#session-handoff) first.
+
+[Find the current state](#find-the-current-state) · [Develop a change](#develop-a-change) · [Publish preview](#publish-preview) · [Promote to production](#promote-to-production) · [Recover a release](#recover-a-release)
+
+![A feature joins main at C. While main advances to E, the owner reviews C on preview and promotes C from preview to production.](diagrams/development.svg)
+
+*Figure 1. The owner can release C even after D and E reach main. The vertical arrows follow one build through both sites. Each letter identifies a source commit.*
+
+## Find the current state
+
+Run these commands before switching branches. Preserve any uncommitted work and check the issue or pull request for the last handoff.
+
+```sh
+git status --short --branch
+git fetch --prune --tags origin
+git branch -avv
+git log --oneline origin/preview..origin/main
+git log --oneline origin/production..origin/preview
+git log -3 --oneline origin/gh-pages
+```
+
+The first range lists work awaiting preview. The second lists what a promotion would release. A new clone may have only `main` locally. Read the freshly fetched `origin/*` references even if you keep local copies.
+
+| Branch | What it records | Who moves it |
+| --- | --- | --- |
+| `feature/*`, `fix/*` | One change in progress | Contributor |
+| [`main`](https://github.com/nurkkala/sailing-sim/tree/main) | Integrated source | Contributor after owner approval |
+| [`preview`](https://github.com/nurkkala/sailing-sim/tree/preview) | Source for [preview](https://nurkkala.github.io/sailing-sim/preview/) | Preview workflow |
+| [`production`](https://github.com/nurkkala/sailing-sim/tree/production) | Source for the [live site](https://nurkkala.github.io/sailing-sim/) | Production workflow |
+| [`gh-pages`](https://github.com/nurkkala/sailing-sim/tree/gh-pages) | Compiled files for both URLs | Publishing job |
+
+The deployment branches record the last confirmed builds. They may contain older instructions or workflows. Always consult the guide on `origin/main` and dispatch publication from `main`. During a deployment, check [Actions](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) before relying on those pointers. The latest commit on `gh-pages` identifies a publication and has its own SHA.
+
+## Develop a change
+
+Read the [project rules](AGENTS.md) first. Use Node.js 22.12 or newer, Python 3 and a Python environment with Playwright. For a new feature, substitute a short description for `anchor-drag`. Use `fix/` for a correction.
+
+```sh
+git switch --no-track -c feature/anchor-drag origin/main
+npm ci
+python3 -m pip install playwright
+python3 -m playwright install chromium
+npm run dev
+```
+
+Stop the development server before running browser tests. The test runner builds into a temporary directory and needs port 3000. Leave the source alone until it finishes.
+
+```sh
+KIND=unit npm test
+npm test -- bayfield ashore
+npm test
+npm run pages
+```
+
+The second command illustrates a focused run. Pick names that match the change. Run the last command before each app commit. The generated `docs/` directory stays local. See [test options](AGENTS.md#tests) for hardware, timing and diagnostic settings.
+
+Review the diff, stage only the intended files, commit, and push with `git push -u origin HEAD`. Record tests and gaps on the ticket. For work in progress, use **Actions → Test → Run workflow** on the feature branch with `tests-only`.
+
+### Integrate and retire the branch
+
+After explicit owner approval, refresh the remote references and verify the worktree is clean. For the example above, run the following commands one at a time and stop on any failure.
+
+```sh
+git fetch origin
+git switch main
+git merge --ff-only origin/main
+git merge --ff-only feature/anchor-drag
+git push origin main
+```
+
+If the branches have diverged, integrate current `main` on the feature branch and retest. Never force a push to a permanent branch. A push to `main` runs the logic suite and eight browser test groups. It leaves both sites alone.
+
+Once the checks pass, confirm the remote contains the exact work before deleting either copy. The lease prevents deletion if someone pushes another commit after you check.
+
+```sh
+git fetch origin
+tip=$(git rev-parse origin/feature/anchor-drag) &&
+git merge-base --is-ancestor "$tip" origin/main &&
+git push --force-with-lease="refs/heads/feature/anchor-drag:$tip" origin --delete feature/anchor-drag &&
+git branch -d feature/anchor-drag
+```
+
+## Publish preview
+
+1. Open [Test → Run workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml). Choose **main** under *Use workflow from* and **preview** as the destination. Leave both production fields blank.
+2. Watch the logic job and all eight browser jobs. The workflow builds the selected main commit with read-only repository access. The publishing job replaces only the `preview/` directory on `gh-pages`.
+3. Wait for the publishing job to confirm the Pages build. Fetch again and record `git rev-parse origin/preview` alongside the run URL.
+4. Open [preview](https://nurkkala.github.io/sailing-sim/preview/) in a fresh browser profile. Exercise the changed behavior and check the helm, chart and lake selection. For offline changes, also test an installed app after disconnecting and relaunching. Record the device, result and any gaps.
+
+If the build needs a fix, work from current `main` and publish a new preview. Review the new SHA before promotion.
+
+## Promote to production
+
+**The owner approves each release separately.** Compare the recorded review SHA with the current preview. If they differ, stop and review the new candidate.
+
+```sh
+git fetch --tags origin
+git rev-parse origin/preview
+git log --oneline origin/production..origin/preview
+git tag --list 'v*' --sort=-version:refname
+```
+
+The owner starts a fresh [Test workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) from **main**. Use **production**, paste the full reviewed preview SHA into **approved_sha**, and supply a fresh **version** such as `v1.1.0`. Choose the next major, minor or patch number according to the change. The example reserves no version.
+
+The jobs test the approved preview commit. The publisher verifies the owner and rechecks the SHA, then copies the existing preview files to the site root while keeping `preview/` intact. After GitHub confirms the Pages build, one atomic push advances `production` and creates the annotated version tag. Later changes on `main` stay out of the release.
+
+Verify the [live site](https://nurkkala.github.io/sailing-sim/) and [preview](https://nurkkala.github.io/sailing-sim/preview/). Immediately after promotion the following three commands should print the same source SHA. Substitute the actual release tag.
+
+```sh
+git fetch --tags origin
+git rev-parse origin/production
+git rev-parse origin/preview
+git rev-parse 'v1.1.0^{commit}'
+```
+
+## Recover a release
+
+**Tests failed.** Inspect the first failing job. Reproduce it with `VERBOSE=1 npm test -- pages.py`, substituting the test name. Publishing waits for all tests to pass.
+
+**Publishing stopped after a push.** Pause other releases. Compare the latest [Pages build](https://docs.github.com/en/rest/pages/pages#get-latest-pages-build) with the published tree and the source branches.
+
+```sh
+git fetch --tags origin
+git log -1 --format='%H %s' origin/gh-pages
+gh api repos/nurkkala/sailing-sim/pages/builds/latest --jq '[.commit,.status]'
+git rev-parse origin/preview origin/production
+```
+
+If Pages already serves the new files, a branch may still identify the preceding build. For preview, rerun the original workflow at the same commit. For production, the owner must start a fresh run with the same reviewed SHA and unused version. The publisher recognizes the same tree and publication message. If the files, source or tag disagree, preserve the evidence and resolve the discrepancy with the owner before retrying.
+
+**A released change broke sailing.** Identify the last good version tag. On a new `fix/` branch from current `main`, revert the offending change or make a focused correction. Test, integrate, publish preview and obtain fresh production approval. Keep the release history intact.
+
+## Maintain the workflow
+
+[The workflow](.github/workflows/test.yml) selects the tested revision and controls credentials. [The publisher](tools/publish-pages.sh) serializes publication through the workflow’s concurrency group and checks the Pages result. [The tree builder](tools/pages-tree.sh) preserves the other destination. Run `KIND=unit npm test -- pages` to exercise both scripts against disposable Git data. The test simulates GitHub’s Pages API and never publishes a site.
+
+For unfinished work, leave the [session handoff](AGENTS.md#session-handoff) with the exact next action and any approval still needed.

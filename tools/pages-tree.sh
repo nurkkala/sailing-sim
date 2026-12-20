@@ -13,9 +13,9 @@ case "$1" in
   { git ls-tree "$base" | grep -v $'\tpreview$'
     printf '040000 tree %s\tpreview\n' "$build"
   } | git mktree ;;
- stable)
+ production)
   { git ls-tree "$build"
     git ls-tree "$base" preview
   } | git mktree ;;
- *) echo 'Choose preview or stable' >&2; exit 2 ;;
+ *) echo 'Choose preview or production' >&2; exit 2 ;;
 esac

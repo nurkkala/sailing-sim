@@ -190,13 +190,9 @@ Use Node.js 22.12 or newer. Run `npm ci` and `npm run dev` for local development
 
 GitHub Pages serves the root of the `gh-pages` branch. Run `npm run pages` to build the site locally into `docs/`. Commit the source changes on a branch. Generated output stays out of Git.
 
-Pushing to `main` runs tests and leaves both sites unchanged. To publish, use **Actions → Test → Run workflow**. Select the source branch and a destination. The workflow builds the selected commit with read-only repository access. After the logic tests and all browser shards pass, the publish job downloads the build artifact and updates only the requested destination. Stable publication requires the owner’s approval for each release.
+See the [development and release guide](CONTRIBUTING.md) for the branch diagram, test commands, deployment steps and recovery. Agents start with [AGENTS.md](AGENTS.md).
 
-| Destination | Result |
-|---|---|
-| `tests-only` (default) | No deployment |
-| `preview` | [Preview](https://nurkkala.github.io/sailing-sim/preview/) |
-| `stable` (main only) | [Stable](https://nurkkala.github.io/sailing-sim/) |
+Merging into `main` runs tests and leaves both sites unchanged. The `preview` branch tracks [the test site](https://nurkkala.github.io/sailing-sim/preview/). The `production` branch tracks [the live site](https://nurkkala.github.io/sailing-sim/). The owner promotes a reviewed preview by its exact commit and assigns a version tag.
 
 Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all four.
 

@@ -8,10 +8,16 @@ on:
   workflow_dispatch:
     inputs:
       destination:
-        description: Publish after tests (stable requires main)
+        description: Run from main to publish
         type: choice
         default: tests-only
-        options: [tests-only, preview, stable]
+        options: [tests-only, preview, production]
+      approved_sha:
+        description: Production only — full SHA of the reviewed preview
+        type: string
+      version:
+        description: Production only — new release tag (e.g. v1.1.0)
+        type: string
   schedule:
     - cron: '17 8 * * *'
 permissions:
@@ -22,6 +28,14 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.destination == 'production' && 'refs/heads/preview' || github.sha }}
+          persist-credentials: false
+      - name: Check the reviewed commit
+        if: inputs.destination == 'production'
+        env:
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+        run: test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,10 +45,10 @@ jobs:
         env:
           KIND: unit
       - name: Build the requested site without deployment credentials
-        if: github.event_name == 'workflow_dispatch' && inputs.destination != 'tests-only'
+        if: github.ref == 'refs/heads/main' && inputs.destination == 'preview'
         run: npm run pages
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.destination != 'tests-only'
+        if: github.ref == 'refs/heads/main' && inputs.destination == 'preview'
         with:
           name: pages-build
           path: docs/
@@ -52,6 +66,14 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.destination == 'production' && 'refs/heads/preview' || github.sha }}
+          persist-credentials: false
+      - name: Check the reviewed commit
+        if: inputs.destination == 'production'
+        env:
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+        run: test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -70,37 +92,28 @@ jobs:
           SHARD: ${{ matrix.shard }}/8
   publish:
     needs: [logic, browser]
-    if: github.event_name == 'workflow_dispatch' && (inputs.destination == 'preview' || (inputs.destination == 'stable' && github.ref == 'refs/heads/main'))
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      (inputs.destination == 'preview' || inputs.destination == 'production')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     concurrency: sailing-pages
     permissions:
       contents: write
       pages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
+        if: inputs.destination == 'preview'
         with:
           name: pages-build
           path: docs
-      - name: Publish the build and preserve the other site
+      - name: Publish one destination and record its source
         env:
           DESTINATION: ${{ inputs.destination }}
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git fetch origin gh-pages
-          base=$(git rev-parse FETCH_HEAD)
-          git add --force -- docs/
-          build=$(git write-tree --prefix=docs/)
-          tree=$(bash tools/pages-tree.sh "$DESTINATION" "$base" "$build")
-          if [[ "$tree" == "$(git rev-parse "$base^{tree}")" ]]; then
-            echo "Already published"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          release=$(git commit-tree "$tree" -p "$base" -m "Publish $DESTINATION from $GITHUB_SHA")
-          git push origin "$release:refs/heads/gh-pages"
-          # GITHUB_TOKEN pushes do not automatically request a branch-based Pages build.
-          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        run: bash tools/publish-pages.sh
