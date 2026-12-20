@@ -55,6 +55,8 @@ VERBOSE=1 npm test -- ashore.py    # show a test's output
 
 Follow [the release procedure](CONTRIBUTING.md#publish-preview). Dispatch **Test** from `main` for publication. Use `tests-only` for verification. Only automation moves `preview`, `production`, release tags and `gh-pages`. Never edit a deployment branch, replace both destinations, or run the publisher directly against the repository. If publication stops mid-run, follow [recovery](CONTRIBUTING.md#recover-a-release).
 
+The preview workflow owns `pages-source/<run-id>` while testing and publishing. Leave it alone during branch cleanup. Confirm the temporary branch is gone after success. If it remains, check the run and recovery instructions before taking further action.
+
 ## Session handoff
 
 Before switching tasks or ending a session, leave a concise record where the next agent will find it. Use the existing ticket for built work as required above. For other work, use the authorized pull request or the final response. Keep temporary state out of these standing instructions. Include enough detail to resume without the original chat.

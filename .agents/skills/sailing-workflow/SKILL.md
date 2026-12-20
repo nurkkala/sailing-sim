@@ -20,7 +20,7 @@ Start with `make status` and the last handoff. Use `gmake` on macOS with Homebre
 
 ## Publish or promote
 
-- For preview, confirm the intended commit is the tip of remote main. Run `make preview` once. Verify the run's source SHA against the intended commit.
+- For preview, confirm the intended commit is the tip of remote main. Run `make preview` once. Verify the run's source SHA against the intended commit. Leave `pages-source/<run-id>` to the workflow and verify its removal after publication.
 - For production, require fresh owner approval for the reviewed preview SHA and a new version. Use the recorded SHA from review. Never substitute the current preview tip for the reviewed SHA. Follow [Promote to production](../../../CONTRIBUTING.md#promote-to-production).
 - Dispatch only starts a run. Track that run in Actions. If the response is ambiguous, check for an existing run before trying again. After success, refresh the refs, verify the destination SHA and URL, and check the version tag for production. For partial publication, pause and use [recovery](../../../CONTRIBUTING.md#recover-a-release).
 

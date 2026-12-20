@@ -22,6 +22,16 @@ on:
 permissions:
   contents: read
 jobs:
+  pin:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.destination == 'preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep the dispatched workflows on a branch while tests run
+        run: bash tools/preview-source.sh pin
   logic:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -91,10 +101,12 @@ jobs:
           KIND: browser
           SHARD: ${{ matrix.shard }}/8
   publish:
-    needs: [logic, browser]
+    needs: [pin, logic, browser]
     if: >-
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      (inputs.destination == 'preview' || inputs.destination == 'production')
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !cancelled() &&
+      needs.logic.result == 'success' && needs.browser.result == 'success' &&
+      ((inputs.destination == 'preview' && needs.pin.result == 'success') ||
+       (inputs.destination == 'production' && needs.pin.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     concurrency: sailing-pages
@@ -117,3 +129,14 @@ jobs:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: bash tools/publish-pages.sh
+  unpin:
+    needs: [pin, publish]
+    if: always() && needs.pin.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove this run's temporary source unless publication needs recovery
+        run: bash tools/preview-source.sh unpin

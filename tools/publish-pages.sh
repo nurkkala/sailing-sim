@@ -31,6 +31,10 @@ case "$DESTINATION" in
  *) fail 'Unknown destination' ;;
 esac
 git merge-base --is-ancestor "$source" origin/main || fail 'Source must belong to main'
+if [[ $DESTINATION == preview ]]; then
+ # Verify the branch again under the publication lock before writing any Pages files.
+ bash tools/preview-source.sh pin
+fi
 tree=$(bash tools/pages-tree.sh "$DESTINATION" "$base" "$build")
 subject="Publish $DESTINATION from $source"
 if [[ $(git log -1 --format=%s "$base") == "$subject" && $(git rev-parse "$base^{tree}") == "$tree" ]]; then

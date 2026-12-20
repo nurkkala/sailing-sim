@@ -74,6 +74,7 @@ The first range lists work awaiting preview. The second lists what a promotion w
 | [`preview`](https://github.com/nurkkala/sailing-sim/tree/preview) | Source for [preview](https://nurkkala.github.io/sailing-sim/preview/) | Preview workflow |
 | [`production`](https://github.com/nurkkala/sailing-sim/tree/production) | Source for the [live site](https://nurkkala.github.io/sailing-sim/) | Production workflow |
 | [`gh-pages`](https://github.com/nurkkala/sailing-sim/tree/gh-pages) | Compiled files for both URLs | Publishing job |
+| `pages-source/<run-id>` | Temporary copy of the exact preview source during a run | Preview workflow |
 
 The deployment branches record the last confirmed builds. They may contain older instructions or workflows. Always consult the guide on `origin/main` and dispatch publication from `main`. During a deployment, check [Actions](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) before relying on those pointers. The latest commit on `gh-pages` identifies a publication and has its own SHA.
 
@@ -158,8 +159,8 @@ git branch -d feature/anchor-drag
 ## Publish preview
 
 1. Run `make preview` to request a build of **remote main**. Local edits and feature commits outside main are excluded. Alternatively, open [Test → Run workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml). Choose **main** under *Use workflow from* and **preview** as the destination. Leave both production fields blank.
-2. Watch the logic job and all eight browser jobs. The workflow builds the selected main commit with read-only repository access. The publishing job replaces only the `preview/` directory on `gh-pages`.
-3. Wait for the publishing job to confirm the Pages build. Fetch again and record `git rev-parse origin/preview` alongside the run URL.
+2. Watch `pin`, the logic job and all eight browser jobs. The workflow tests and builds the selected main commit with read-only repository access. A separate job holds the exact source on `pages-source/<run-id>` while tests run. The publishing job replaces only the `preview/` directory on `gh-pages`.
+3. Wait for the publishing job to confirm the Pages build and advance `preview`. Check that `unpin` removed the temporary branch. Fetch again and record `git rev-parse origin/preview` alongside the run URL.
 4. Use the [acceptance checklist](ACCEPTANCE.md) to record the build and device results. Open [preview](https://nurkkala.github.io/sailing-sim/preview/) in a fresh browser profile. Exercise the changed behavior and check the helm, chart and lake selection. For offline changes, also test an installed app after disconnecting and relaunching. Record the device, result and any gaps.
 
 If the build needs a fix, work from current `main` and publish a new preview. Review the new SHA before promotion.
@@ -200,6 +201,8 @@ git rev-parse 'v1.1.0^{commit}'
 
 **Tests failed.** Inspect the first failing job. Reproduce it with `VERBOSE=1 npm test -- pages.py`, substituting the test name. Publishing waits for all tests to pass.
 
+**Preview source could not be pinned.** Check the run SHA and `git ls-remote origin refs/heads/pages-source/RUN_ID`, replacing `RUN_ID` with the numeric Actions run ID. A permissions refusal at this stage leaves Pages untouched. If the workflow changed on main and the old source is unavailable, get approval for the new SHA before starting a fresh preview. Never substitute a newer commit in an existing run.
+
 **Publishing stopped after a push.** Pause other releases. Compare the latest [Pages build](https://docs.github.com/en/rest/pages/pages#get-latest-pages-build) with the published tree and the source branches.
 
 ```sh
@@ -211,10 +214,14 @@ git rev-parse origin/preview origin/production
 
 If Pages already serves the new files, a branch may still identify the preceding build. For preview, rerun the original workflow at the same commit. For production, the owner must start a fresh run with the same reviewed SHA and unused version. The publisher recognizes the same tree and publication message. If the files, source or tag disagree, preserve the evidence and resolve the discrepancy with the owner before retrying.
 
+**Temporary source remains.** The cleanup job keeps the source when Pages records the new preview but the preview branch still points elsewhere. Recover the publication first. If only cleanup failed, rerun the failed cleanup job. If the temporary branch points to an unexpected SHA, stop and investigate with the owner. Never force a replacement or deletion.
+
 **A released change broke sailing.** Identify the last good version tag. On a new `fix/` branch from current `main`, revert the offending change or make a focused correction. Test, integrate, publish preview and obtain fresh production approval. Keep the release history intact.
 
 ## Maintain the workflow
 
 [The workflow](.github/workflows/test.yml) selects the tested revision and controls credentials. [The publisher](tools/publish-pages.sh) serializes publication through the workflow’s concurrency group and checks the Pages result. [The tree builder](tools/pages-tree.sh) preserves the other destination. Run `KIND=unit npm test -- pages` to exercise both scripts against disposable Git data. The test simulates GitHub’s Pages API and never publishes a site.
+
+GitHub restricts [workflow file changes](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps#available-scopes). The [preview source helper](tools/preview-source.sh) keeps the same workflow paths and contents on a branch even when main advances. Before writing Pages, the publisher checks the run's branch again and recreates it if a previous test failure triggered cleanup. Cleanup deletes only the expected SHA. For production, the reviewed `preview` branch already holds the exact source throughout the locked promotion. No personal token is needed.
 
 For unfinished work, leave the [session handoff](AGENTS.md#session-handoff) with the exact next action and any approval still needed.
