@@ -9,12 +9,14 @@ Use [AGENTS.md](../../../AGENTS.md) for standing rules and [CONTRIBUTING.md](../
 
 ## Orient or resume
 
-Start with `make status` and the last handoff. If the checkout predates the Makefile, use the Git commands in the guide. Match Actions runs to the specific branch and commit. For a status request, summarize outstanding work, the commits awaiting each destination and any failed or pending checks. Leave the checkout alone.
+Start with `make status` and the last handoff. Use `gmake` on macOS with Homebrew Make. For a status-only request, use the [Git fallback](../../../CONTRIBUTING.md#git-fallback) if the tools are missing. Leave the checkout alone. When offline, use `make status OFFLINE=1` and label cached results.
+
+[Read the report](../../../CONTRIBUTING.md#read-the-report) against the owner's actual question. **Main tests** follows the push to remote main. For feature or publication requests, verify the branch, commit and trigger of the corresponding Actions run. Report pending commits by destination and identify failures or unavailable checks. A successful status command alone says nothing about whether tests passed.
 
 ## Develop or integrate
 
 - For a ticket, read the issue and comments before choosing a branch. Resume existing work when possible. For new work, follow [Develop a change](../../../CONTRIBUTING.md#develop-a-change). Run `make check` and relevant browser tests. Run `make build` before committing app changes. Include testing gaps in the ticket handoff.
-- For an approved merge, verify the intended branch tip and clean worktree. Follow [Integrate and retire](../../../CONTRIBUTING.md#integrate-and-retire-the-branch). If fast-forward fails, return to the feature branch to resolve divergence and retest. Check the exact main push run before retiring the branch or continuing to a requested preview.
+- For an approved merge, verify the intended branch tip and clean worktree. Follow [Integrate and retire](../../../CONTRIBUTING.md#integrate-and-retire-the-branch). If fast-forward fails, return to the feature branch to resolve divergence and retest. Use `make status BRIEF=1` to find the main push run. Verify it covers the merged commit and passed before retiring the branch or continuing to a requested preview.
 
 ## Publish or promote
 

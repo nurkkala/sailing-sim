@@ -2,7 +2,7 @@
 
 For contributors and agents picking up a change, the first question is **which commit needs work?** Start new work from `main`. To reproduce a report from a sailor, use the branch for the URL they visited. To resume unfinished work, find the existing branch and [handoff](AGENTS.md#session-handoff) first.
 
-[Find the current state](#find-the-current-state) · [Develop a change](#develop-a-change) · [Publish preview](#publish-preview) · [Promote to production](#promote-to-production) · [Recover a release](#recover-a-release)
+[Find the current state](#find-the-current-state) · [Develop a change](#develop-a-change) · [Choose the checks](#choose-the-checks) · [Publish preview](#publish-preview) · [Promote to production](#promote-to-production) · [Recover a release](#recover-a-release)
 
 ![A feature joins main at C. While main advances to E, the owner reviews C on preview and promotes C from preview to production.](diagrams/development.svg)
 
@@ -12,21 +12,47 @@ Use **GNU Make 4.3 or newer**. On macOS, run `brew install make` and use `gmake`
 
 ## Find the current state
 
-On a new checkout, run `make setup-status` once with Python 3.9 or newer. It installs Rich and Typer into the ignored `.status-venv/` directory. The full `make setup` includes this step.
+Run `make status` before switching branches. It takes a snapshot each time you run it. Preserve uncommitted work and check the issue or pull request for the last handoff.
 
-Run `make status` before switching branches. Preserve uncommitted work and check the issue or pull request for the last handoff.
+On a fresh checkout, use Python 3.9 or newer with `venv` support. The following commands work on macOS with Homebrew Make. On Linux use `make` in place of `gmake`.
 
-| Command | What you get |
+```sh
+gmake setup-status
+gmake status
+```
+
+The first command installs [Rich and Typer](tools/status-requirements.txt) in the ignored `.status-venv/` directory. Make uses it automatically. Run setup again if dependencies change. Skip this step if you already ran `make setup`.
+
+| What you want | Command |
 | --- | --- |
-| `make status` | Working tree, test and Pages summary, branch comparison and pending commit lists |
-| `make status BRIEF=1` | Working tree and summary, including the main test run link when available |
-| `make status OFFLINE=1` | Cached Git data without fetching or contacting GitHub |
+| Branches and pending commits, with a summary at the top | `make status` |
+| A quick look at the working tree, tests and deployments | `make status BRIEF=1` |
+| Cached Git data without contacting GitHub | `make status OFFLINE=1` |
+| A short offline summary | `make status BRIEF=1 OFFLINE=1` |
+| Save a plain-text copy | `make status > "$HOME/sailing-status.txt"` |
 
-Combine both flags for a quick offline summary. Set `NO_COLOR=1` for plain text. The report also disables color when you redirect output.
+The report disables color for redirected output. Use `NO_COLOR=1 make status` to disable it in a terminal. For the underlying command’s options, run `.status-venv/bin/python tools/status.py --help`.
 
-The report refreshes Git references before comparing them. An authenticated `gh` adds the push test run for the exact remote `main` commit and the latest Pages build result. The Pages age comes from the `gh-pages` commit. A successful build alone cannot confirm what a browser currently serves. If the fetch fails, treat the cached results as unverified.
+### Read the report
 
-For a checkout without Make, use these Git commands.
+**Working tree** describes your checkout. A clean tree can still have unpushed commits. In **Branches**, `*` marks the current branch. Compare **Local** with **Origin**. A dash means that copy is absent. **Tracking** shows the configured upstream or how far ahead or behind you are.
+
+The **Main tests** row follows the push to the exact commit at `origin/main`, even while you work on a feature branch. For example, `3/8 browser jobs passed` means three groups have passed so far. Open the run link to see which jobs are waiting, running or failing. For a feature branch, scheduled run or manual deployment, find the corresponding run in [Actions](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml).
+
+The **Pages** row compares the latest GitHub Pages build with `origin/gh-pages`. The age belongs to that commit. A preview update can change the age while production stays untouched. If the build differs from the branch tip, [check publication](#recover-a-release) before retrying. Verify the intended URL in a browser after publishing.
+
+**Preview** counts commits on remote main awaiting preview. **Production** counts commits already on preview awaiting promotion. If Preview shows two pending and Production shows five, promoting the reviewed preview releases five commits. The other two stay on main. Use the full SHA recorded during review for production approval. The report abbreviates commit IDs.
+
+### When live results are missing
+
+- **Offline** or **Fetch failed** means the report uses cached references. Refresh successfully before making a release decision.
+- **Unavailable** means the GitHub lookup failed. Check `gh auth status` and your connection. The Git comparison still works without the GitHub CLI.
+- **No push run found** can appear just after pushing. Run the report again or check Actions. **Unverified** means the report could not confirm the run for this branch and commit.
+- **Missing source or destination ref** means the report cannot compute that range. Check `git remote -v` and `git branch -r` before assuming there are no pending changes.
+
+### Git fallback
+
+Without Make or the report dependencies, use these commands. Skip the fetch when offline.
 
 ```sh
 git fetch --prune --tags origin
@@ -38,6 +64,8 @@ git log -3 --oneline origin/gh-pages
 ```
 
 The first range lists work awaiting preview. The second lists what a promotion would release. A new clone may have only `main` locally. Read the freshly fetched `origin/*` references even if you keep local copies.
+
+### Branch roles
 
 | Branch | What it records | Who moves it |
 | --- | --- | --- |
@@ -51,7 +79,7 @@ The deployment branches record the last confirmed builds. They may contain older
 
 ## Develop a change
 
-Read the [project rules](AGENTS.md) first. Use Node.js 22.12 or newer, Python 3 and a Python environment with Playwright. For a new feature, substitute a short description for `anchor-drag`. Use `fix/` for a correction.
+Read the [project rules](AGENTS.md) first. Use Node.js 22.12 or newer, Python 3.9 or newer and an active Python environment for Playwright. The full setup installs Playwright there and keeps the report dependencies separate. For a new feature, substitute a short description for `anchor-drag`. Use `fix/` for a correction.
 
 ```sh
 git switch --no-track -c feature/anchor-drag origin/main
@@ -59,16 +87,26 @@ make setup
 make dev
 ```
 
+### Choose the checks
+
 Stop the development server before running browser tests. The test runner builds into a temporary directory and needs port 3000. Leave the source alone until it finishes.
 
+| Command | Coverage |
+| --- | --- |
+| `make unit` | Simulator logic tests without a browser |
+| `make check` | Logic tests, [status report tests](tools/test_status.py), Git whitespace check and the shared skill link |
+| `npm test -- bayfield ashore` | Simulator tests whose filenames match either term |
+| `make test` | Simulator logic and browser tests |
+| `GPU=1 make test` | The same suite with hardware rendering where supported. The graphics timing test stays on software rendering. |
+| `make build` | Local Pages build in the ignored `docs/` directory. Run before committing app changes. |
+
+Run `make check` for changes to the [status report](tools/status.py). The simulator runner and GitHub test workflow discover `test-*` files, so they skip `test_status.py`. To run just those Python tests after setup, use the following command.
+
 ```sh
-make check
-npm test -- bayfield ashore
-make test
-make build
+.status-venv/bin/python -m unittest discover -s tools -p test_status.py
 ```
 
-`make check` runs the logic and status report tests, checks whitespace and verifies that both agent entry points resolve to one skill. Use `make unit` for logic alone. The second command illustrates a focused run. Pick names that match the change. Run the last command before each app commit. The generated `docs/` directory stays local. See [test options](AGENTS.md#tests) for hardware, timing and diagnostic settings.
+See [test options](AGENTS.md#tests) for timing and diagnostics.
 
 Review the diff, stage only the intended files, commit, and push with `git push -u origin HEAD`. Record tests and gaps on the ticket. For work in progress, use **Actions → Test → Run workflow** on the feature branch with `tests-only`.
 
@@ -86,7 +124,7 @@ git push origin main
 
 If the branches have diverged, integrate current `main` on the feature branch and retest. Never force a push to a permanent branch. A push to `main` runs the logic suite and eight browser test groups. It leaves both sites alone.
 
-Once the checks pass, confirm the remote contains the exact work before deleting either copy. The lease prevents deletion if someone pushes another commit after you check.
+Run `make status BRIEF=1` and confirm **Main tests** refers to the commit you pushed. If main has advanced, find your commit’s run in Actions. Once its checks pass, confirm the remote contains the exact work before deleting either copy. The lease prevents deletion if someone pushes another commit after you check.
 
 ```sh
 git fetch origin
