@@ -1,6 +1,6 @@
 """The saloon moves with the cutter. Its live display and alarm survive the change of view."""
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,TimeoutError
 from browser import chromium
 dev=os.environ.get('DEV_URL','http://127.0.0.1:5173/')
 with sync_playwright() as p:
@@ -15,18 +15,29 @@ with sync_playwright() as p:
   tap=lambda id:page.click('#'+id)
   tap('settings')
   tap('below')
-  page.wait_for_timeout(600)
   page.evaluate("""async()=>{
    const {scene,cam}=await import('/src/world/world.js')
    const {boat}=await import('/src/boats/yacht.js')
    window.room=scene.getObjectByName('Saloon')
    window.table=room.getObjectByName('Chart table').material.map
-   window.check=()=>room.visible&&!boat.visible&&room.position.distanceTo(boat.position)<.001&&Math.abs(room.quaternion.dot(cam.quaternion))>.97
+   window.cabinState=()=>({
+    inside:room.visible,hull:boat.visible,offset:room.position.distanceTo(boat.position),
+    alignment:Math.abs(room.quaternion.dot(cam.quaternion)),version:table.version
+   })
   }""")
-  assert page.evaluate('check()')
+  def wait_for(condition):
+   try:page.wait_for_function(condition)
+   except TimeoutError as e:
+    raise AssertionError((width,condition,page.evaluate('cabinState()'),errors)) from e
+  # The click creates a hidden room. Only draw() positions it and paints the chart.
+  version=page.evaluate('table.version')
+  wait_for(f'table.version>{version}')
+  state=page.evaluate('cabinState()')
+  assert state['inside'] and not state['hull'],(width,'visibility',state)
+  assert state['offset']<.001,(width,'position',state)
+  assert state['alignment']>.97,(width,'camera',state)
   assert page.evaluate("room.children.filter(c=>c.name==='Berth').length")>=2
-  version=page.evaluate("table.version")
-  page.wait_for_function("n=>table.version>n",arg=version)
+  wait_for(f"table.version>{state['version']}")
   def shot(name):
    if os.getenv('SHOTS'):page.screenshot(path=os.environ['SHOTS']+'/cabin-'+name+str(width)+'.png')
   shot('desk')
@@ -34,7 +45,7 @@ with sync_playwright() as p:
   page.mouse.down()
   page.mouse.move(302,380,steps=7)
   page.mouse.up()
-  page.wait_for_timeout(250)
+  wait_for('cabinState().alignment<.9')
   shot('side')
   tap('settings')
   tap('tabWeather')
@@ -48,10 +59,10 @@ with sync_playwright() as p:
   page.mouse.down()
   page.mouse.move(45,380,steps=7)
   page.mouse.up()
-  page.wait_for_timeout(400)
+  wait_for('cabinState().alignment>.97')
   shot('rain')
   tap('camera')
-  page.wait_for_function('!room.visible')
+  wait_for('!room.visible && cabinState().hull')
   assert not errors,errors
   page.close()
  b.close()

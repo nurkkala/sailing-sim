@@ -110,6 +110,20 @@ See [test options](AGENTS.md#tests) for timing and diagnostics.
 
 Review the diff, stage only the intended files, commit, and push with `git push -u origin HEAD`. Record tests and gaps on the ticket. For work in progress, use **Actions → Test → Run workflow** on the feature branch with `tests-only`.
 
+### Where rendering runs
+
+| Browser test work | Local default | Local `GPU=1` on a supported Mac | GitHub Actions |
+| --- | --- | --- | --- |
+| Simulation and controls | CPU | CPU | CPU |
+| Three.js scene setup | CPU | CPU | CPU |
+| WebGL shaders and drawing | CPU | GPU | CPU |
+| Graphics backend | SwiftShader | Metal | SwiftShader |
+| Graphics timing test | CPU | CPU | CPU |
+
+GitHub splits the browser suite across eight Linux runners. Each serves its own build. GitHub Pages serves files to visitors, whose browsers normally use a local GPU. Logic tests use no 3D renderer.
+
+[The Chromium launcher](tools/browser.py) selects the renderer. The simulation still runs on the CPU. In browser tests, wait for the scene to change before inspecting it. A fixed delay can expire before a slow renderer draws the next frame.
+
 ### Integrate and retire the branch
 
 After explicit owner approval, refresh the remote references and verify the worktree is clean. For the example above, run the following commands one at a time and stop on any failure.
@@ -139,7 +153,7 @@ git branch -d feature/anchor-drag
 1. Run `make preview` to request a build of **remote main**. Local edits and feature commits outside main are excluded. Alternatively, open [Test → Run workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml). Choose **main** under *Use workflow from* and **preview** as the destination. Leave both production fields blank.
 2. Watch the logic job and all eight browser jobs. The workflow builds the selected main commit with read-only repository access. The publishing job replaces only the `preview/` directory on `gh-pages`.
 3. Wait for the publishing job to confirm the Pages build. Fetch again and record `git rev-parse origin/preview` alongside the run URL.
-4. Open [preview](https://nurkkala.github.io/sailing-sim/preview/) in a fresh browser profile. Exercise the changed behavior and check the helm, chart and lake selection. For offline changes, also test an installed app after disconnecting and relaunching. Record the device, result and any gaps.
+4. Use the [acceptance checklist](ACCEPTANCE.md) to record the build and device results. Open [preview](https://nurkkala.github.io/sailing-sim/preview/) in a fresh browser profile. Exercise the changed behavior and check the helm, chart and lake selection. For offline changes, also test an installed app after disconnecting and relaunching. Record the device, result and any gaps.
 
 If the build needs a fix, work from current `main` and publish a new preview. Review the new SHA before promotion.
 
