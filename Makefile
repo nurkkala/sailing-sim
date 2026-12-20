@@ -13,15 +13,7 @@ help: ## List these targets
 
 .PHONY: status
 status: ## Refresh branches and show what awaits each site
-	@git status -sb
-	@git fetch --prune --tags origin || echo 'Fetch failed. Remote references are unverified.' >&2
-	@git branch -avv
-	@echo 'Awaiting preview'
-	@git log --oneline origin/preview..origin/main
-	@echo 'Awaiting production'
-	@git log --oneline origin/production..origin/preview
-	@echo 'Last Pages commit'
-	@git log -1 --oneline origin/gh-pages
+	@bash tools/status.sh
 
 .PHONY: check unit
 check: unit ## Run fast checks without a browser or network
