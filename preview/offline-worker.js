@@ -13,6 +13,12 @@ async function offline(request){
  if(page){
   const lake=url.searchParams.get('lake')||'apostles'
   const match=keys.find(key=>key.url===base+'saved/'+lake)
+  // Tell the app that this is a fallback, not an explicit lake bookmark.
+  if(!url.search&&keys.length){
+   url.searchParams.set('lake',match?lake:keys[0].url.slice((base+'saved/').length))
+   url.searchParams.set('offlineHome','1')
+   return Response.redirect(url.href)
+  }
   if(!match){
    if(!keys.length||url.searchParams.has('lake'))return new Response('This lake is not downloaded. Reconnect and open Settings → Boat → Offline lakes.',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}})
    // A home-screen launch has no lake parameter. Preserve the remaining
