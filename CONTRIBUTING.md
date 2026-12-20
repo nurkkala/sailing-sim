@@ -8,9 +8,13 @@ For contributors and agents picking up a change, the first question is **which c
 
 *Figure 1. The owner can release C even after D and E reach main. The vertical arrows follow one build through both sites. Each letter identifies a source commit.*
 
+Use **GNU Make 4.3 or newer**. On macOS, run `brew install make` and use `gmake` in place of `make` throughout this guide. Run plain `make` to list the commands. The two publishing targets require an authenticated GitHub CLI (`gh`). They start the existing Actions workflow. You can also use the GitHub web interface.
+
 ## Find the current state
 
-Run these commands before switching branches. Preserve any uncommitted work and check the issue or pull request for the last handoff.
+Run `make status` before switching branches. It refreshes the remote references, lists branches, shows both ranges of pending commits and identifies the latest Pages commit. If the fetch fails, treat the cached results as unverified. Preserve uncommitted work and check the issue or pull request for the last handoff.
+
+For a checkout without Make, use these Git commands.
 
 ```sh
 git status --short --branch
@@ -39,22 +43,20 @@ Read the [project rules](AGENTS.md) first. Use Node.js 22.12 or newer, Python 3 
 
 ```sh
 git switch --no-track -c feature/anchor-drag origin/main
-npm ci
-python3 -m pip install playwright
-python3 -m playwright install chromium
-npm run dev
+make setup
+make dev
 ```
 
 Stop the development server before running browser tests. The test runner builds into a temporary directory and needs port 3000. Leave the source alone until it finishes.
 
 ```sh
-KIND=unit npm test
+make check
 npm test -- bayfield ashore
-npm test
-npm run pages
+make test
+make build
 ```
 
-The second command illustrates a focused run. Pick names that match the change. Run the last command before each app commit. The generated `docs/` directory stays local. See [test options](AGENTS.md#tests) for hardware, timing and diagnostic settings.
+`make check` runs the logic tests, checks whitespace and verifies that both agent entry points resolve to one skill. Use `make unit` for logic alone. The second command illustrates a focused run. Pick names that match the change. Run the last command before each app commit. The generated `docs/` directory stays local. See [test options](AGENTS.md#tests) for hardware, timing and diagnostic settings.
 
 Review the diff, stage only the intended files, commit, and push with `git push -u origin HEAD`. Record tests and gaps on the ticket. For work in progress, use **Actions → Test → Run workflow** on the feature branch with `tests-only`.
 
@@ -84,7 +86,7 @@ git branch -d feature/anchor-drag
 
 ## Publish preview
 
-1. Open [Test → Run workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml). Choose **main** under *Use workflow from* and **preview** as the destination. Leave both production fields blank.
+1. Run `make preview` to request a build of **remote main**. Local edits and feature commits outside main are excluded. Alternatively, open [Test → Run workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml). Choose **main** under *Use workflow from* and **preview** as the destination. Leave both production fields blank.
 2. Watch the logic job and all eight browser jobs. The workflow builds the selected main commit with read-only repository access. The publishing job replaces only the `preview/` directory on `gh-pages`.
 3. Wait for the publishing job to confirm the Pages build. Fetch again and record `git rev-parse origin/preview` alongside the run URL.
 4. Open [preview](https://nurkkala.github.io/sailing-sim/preview/) in a fresh browser profile. Exercise the changed behavior and check the helm, chart and lake selection. For offline changes, also test an installed app after disconnecting and relaunching. Record the device, result and any gaps.
@@ -102,7 +104,15 @@ git log --oneline origin/production..origin/preview
 git tag --list 'v*' --sort=-version:refname
 ```
 
-The owner starts a fresh [Test workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) from **main**. Use **production**, paste the full reviewed preview SHA into **approved_sha**, and supply a fresh **version** such as `v1.1.0`. Choose the next major, minor or patch number according to the change. The example reserves no version.
+The owner can request a promotion with the following command. Replace the example version and placeholder with the approved values. Copy the SHA from the review record. The command rejects a changed preview or an existing version tag.
+
+```sh
+make production VERSION=v1.1.0 APPROVED_SHA=REVIEWED_FULL_SHA
+```
+
+A successful command means the request was sent. Follow the run in Actions until publication finishes. If the response is unclear, check for an existing run before dispatching again.
+
+Alternatively, the owner starts a fresh [Test workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) from **main**. Use **production**, paste the full reviewed preview SHA into **approved_sha**, and supply a fresh **version** such as `v1.1.0`. Choose the next major, minor or patch number according to the change. The example reserves no version.
 
 The jobs test the approved preview commit. The publisher verifies the owner and rechecks the SHA, then copies the existing preview files to the site root while keeping `preview/` intact. After GitHub confirms the Pages build, one atomic push advances `production` and creates the annotated version tag. Later changes on `main` stay out of the release.
 

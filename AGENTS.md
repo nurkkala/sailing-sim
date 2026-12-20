@@ -10,9 +10,9 @@ A Three.js sailing simulator built with Vite, plain ES modules, no framework. Fo
 
 ## Start here
 
-`CLAUDE.md` imports this file. Keep agent instructions here and the shared development and publishing procedure in [CONTRIBUTING.md](CONTRIBUTING.md). Read both before acting. A checkout of an old release may predate these instructions. Check the current versions with `git show origin/main:AGENTS.md` and `git show origin/main:CONTRIBUTING.md`.
+`CLAUDE.md` imports this file. Keep agent instructions here and the shared development and publishing procedure in [CONTRIBUTING.md](CONTRIBUTING.md). Use the [sailing-workflow skill](.agents/skills/sailing-workflow/SKILL.md) for status, issue work, integration, deployment and handoff. Claude uses the same file via `.claude/skills/sailing-workflow`. If discovery is unavailable, open the linked file directly. On macOS use `gmake` wherever this guide says `make` if the system Make is older than 4.3. A checkout of an old release may predate these instructions. Check the current versions with `git show origin/main:AGENTS.md` and `git show origin/main:CONTRIBUTING.md`.
 
-1. Run `git status -sb`, `git fetch --prune --tags origin` and `git branch -avv`. Check the current branch, uncommitted files, local-only commits and open worktrees. Preserve existing edits. If offline, identify cached refs as unverified.
+1. Run `make status` or use the [Git fallback](CONTRIBUTING.md#find-the-current-state). Check the current branch, uncommitted files, local-only commits and open worktrees. Preserve existing edits. If offline, identify cached refs as unverified.
 2. Read the owner's latest request and the last handoff on the relevant issue or pull request. Inspect `git diff`, `git diff --cached` and `git log --oneline origin/main..HEAD`. Resume the existing branch for unfinished work. For a remote-only branch, use `git switch --track origin/feature/name` with the actual name.
 3. Check [Actions](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) for pending or failed runs. Compare `origin/production..origin/preview` and `origin/preview..origin/main` with `git log --oneline`. For release work, confirm the last Pages build and any pending approval before acting.
 
@@ -28,16 +28,17 @@ A Three.js sailing simulator built with Vite, plain ES modules, no framework. Fo
 ## Running it
 
 ```
-npm install
-npm run dev        # Vite dev server
-npm run pages      # rebuild docs/, the published build; run before every commit that changes the app
+make               # show commands
+make setup         # npm dependencies, Playwright and Chromium
+make dev           # Vite dev server
+make build         # rebuild docs/ before every commit that changes the app
 ```
 
 ## Tests
 
 ```
-KIND=unit npm test                 # logic tests only, a few seconds, no browser
-npm test                           # everything: builds, serves, runs tools/test-*.mjs and tools/test-*.py
+make check                         # fast logic, whitespace and shared skill checks
+make test                          # full suite with browser tests
 npm test -- bayfield ashore        # only tests whose names match
 VERBOSE=1 npm test -- ashore.py    # show a test's output
 ```
