@@ -37,7 +37,7 @@ The report disables color for redirected output. Use `NO_COLOR=1 make status` to
 
 **Working tree** describes your checkout. A clean tree can still have unpushed commits. In **Branches**, `*` marks the current branch. Compare **Local** with **Origin**. A dash means that copy is absent. **Tracking** shows the configured upstream or how far ahead or behind you are.
 
-The **Main tests** row follows the push to the exact commit at `origin/main`, even while you work on a feature branch. For example, `3/8 browser jobs passed` means three groups have passed so far. Open the run link to see which jobs are waiting, running or failing. For a feature branch, scheduled run or manual deployment, find the corresponding run in [Actions](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml).
+The **Main tests** row follows the push to the exact commit at `origin/main`, even while you work on a feature branch. Routine pushes show **Logic only** when GitHub skips the browser job. A passing push does not establish browser coverage. Open the run link for details. For a feature branch, scheduled run or manual deployment, find the corresponding run in [Actions](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml).
 
 The **Pages** row compares the latest GitHub Pages build with `origin/gh-pages`. The age belongs to that commit. A preview update can change the age while production stays untouched. If the build differs from the branch tip, [check publication](#recover-a-release) before retrying. Verify the intended URL in a browser after publishing.
 
@@ -97,7 +97,8 @@ Stop the development server before running browser tests. The test runner builds
 | `make check` | Logic tests, [status report tests](tools/test_status.py), Git whitespace check and the shared skill link |
 | `npm test -- bayfield ashore` | Simulator tests whose filenames match either term |
 | `make test` | Simulator logic and browser tests |
-| `GPU=1 make test` | The same suite with hardware rendering where supported. The graphics timing test stays on software rendering. |
+| `JOBS=3 gmake test` | Run three workers on a Mac with spare capacity. Repeat timing failures with one worker. |
+| `GPU=0 make test` | Force SwiftShader to match GitHub’s browser jobs. |
 | `make build` | Local Pages build in the ignored `docs/` directory. Run before committing app changes. |
 
 Run `make check` for changes to the [status report](tools/status.py). The simulator runner and GitHub test workflow discover `test-*` files, so they skip `test_status.py`. To run just those Python tests after setup, use the following command.
@@ -112,7 +113,7 @@ Review the diff, stage only the intended files, commit, and push with `git push 
 
 ### Where rendering runs
 
-| Browser test work | Local default | Local `GPU=1` on a supported Mac | GitHub Actions |
+| Browser test work | Local `GPU=0` | Local Mac default | GitHub browser jobs |
 | --- | --- | --- | --- |
 | Simulation and controls | CPU | CPU | CPU |
 | Three.js scene setup | CPU | CPU | CPU |
@@ -120,7 +121,9 @@ Review the diff, stage only the intended files, commit, and push with `git push 
 | Graphics backend | SwiftShader | Metal | SwiftShader |
 | Graphics timing test | CPU | CPU | CPU |
 
-GitHub splits the browser suite across eight Linux runners. Each serves its own build. GitHub Pages serves files to visitors, whose browsers normally use a local GPU. Logic tests use no 3D renderer.
+On a local Mac, `make test`, `npm test` and individual Playwright scripts request GPU acceleration by default. Actual hardware use depends on Chromium and the available driver. Other platforms and CI default to SwiftShader. Use `GPU=1` to request acceleration or `GPU=0` to force software rendering. The graphics timing test always uses SwiftShader to exercise automatic quality reduction.
+
+Run relevant browser tests locally before merging. A push does not start work on your Mac. GitHub splits the browser suite across eight Linux runners on nightly and manual runs, including both publishing destinations. Each serves its own build. GitHub Pages serves files to visitors, whose browsers normally use a local GPU. Logic tests use no 3D renderer.
 
 [The Chromium launcher](tools/browser.py) selects the renderer. The simulation still runs on the CPU. In browser tests, wait for the scene to change before inspecting it. A fixed delay can expire before a slow renderer draws the next frame.
 
@@ -136,7 +139,7 @@ git merge --ff-only feature/anchor-drag
 git push origin main
 ```
 
-If the branches have diverged, integrate current `main` on the feature branch and retest. Never force a push to a permanent branch. A push to `main` runs the logic suite and eight browser test groups. It leaves both sites alone.
+If the branches have diverged, integrate current `main` on the feature branch and retest. Never force a push to a permanent branch. Pushes and pull requests run the logic suite. A push to `main` leaves both sites alone.
 
 Run `make status BRIEF=1` and confirm **Main tests** refers to the commit you pushed. If main has advanced, find your commit’s run in Actions. Once its checks pass, confirm the remote contains the exact work before deleting either copy. The lease prevents deletion if someone pushes another commit after you check.
 

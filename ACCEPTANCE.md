@@ -15,7 +15,7 @@ For each pass, try the scenarios first. Then check off only what you observed. M
 
 The person publishing confirms the build before handing it to the owner for review.
 
-- [ ] The [main push and preview publication](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) passed for the intended SHA.
+- [ ] The [main push and preview publication](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml) passed for the intended SHA. Verify all eight browser jobs on the publication run.
 - [ ] The recorded preview SHA matches the reviewed source. The Pages build matches `origin/gh-pages`.
 - [ ] Production kept its previous SHA and root files. Compare the two Pages commits with `git diff OLD NEW -- . ':(exclude)preview'` using their actual IDs.
 - [ ] The preview opens with a working helm and chart. Switch lakes and reload.

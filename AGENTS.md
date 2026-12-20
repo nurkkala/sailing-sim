@@ -45,10 +45,10 @@ VERBOSE=1 npm test -- ashore.py    # show a test's output
 ```
 
 - Run `make check` for report changes. [The report tests](CONTRIBUTING.md#choose-the-checks) run locally outside the simulator suite and GitHub workflow.
-- Browser tests are Python with Playwright. They use `CHROMIUM=/path/to/chrome` if set, otherwise Playwright's own Chromium. `tools/browser.py` forces software WebGL (SwiftShader) so they run without a GPU. `GPU=1 npm test` uses the real GPU instead, which is more than twice as fast on a Mac but is not what CI runs; `test-graphics.py` stays on software rendering either way because it needs slow frames.
+- Browser tests are Python with Playwright. They use `CHROMIUM=/path/to/chrome` if set, otherwise Playwright's own Chromium. The shared launcher requests hardware acceleration on local Macs. Use `GPU=0` to reproduce CI rendering, or `GPU=1` to request acceleration elsewhere. The graphics timing test always uses SwiftShader. For expensive local checks on a capable Mac, try `JOBS=3 gmake test`. Repeat failures with one worker to check for contention.
 - `?warp=N` in the URL (1 to 20) runs the sim clock faster for tests.
 - Do not edit source files while a test run is in progress: the dev server reloads and tests fail for no real reason.
-- On GitHub, logic tests run on every push. The browser tests run in eight shards on `main`, nightly, and on request (Actions > Test > Run workflow).
+- On GitHub, pushes and pull requests run logic only. Run relevant browser tests locally before merging. Nightly and manually dispatched runs, including preview and production, run all eight browser groups on SwiftShader. Report local and GitHub results separately.
 
 ## Publishing
 

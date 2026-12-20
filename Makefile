@@ -49,7 +49,7 @@ setup: setup-status ## Install dependencies and Chromium in the active environme
 	python3 -m pip install playwright
 	python3 -m playwright install chromium
 
-test: ## Run the full suite, including browser tests
+test: ## Run simulator tests (Mac GPU by default, GPU=0 for CPU)
 	npm test
 
 # --- Publishing from remote main

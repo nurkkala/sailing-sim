@@ -15,8 +15,8 @@ Start with `make status` and the last handoff. Use `gmake` on macOS with Homebre
 
 ## Develop or integrate
 
-- For a ticket, read the issue and comments before choosing a branch. Resume existing work when possible. For new work, follow [Develop a change](../../../CONTRIBUTING.md#develop-a-change). Run `make check` and relevant browser tests. Run `make build` before committing app changes. Include testing gaps in the ticket handoff.
-- For an approved merge, verify the intended branch tip and clean worktree. Follow [Integrate and retire](../../../CONTRIBUTING.md#integrate-and-retire-the-branch). If fast-forward fails, return to the feature branch to resolve divergence and retest. Use `make status BRIEF=1` to find the main push run. Verify it covers the merged commit and passed before retiring the branch or continuing to a requested preview.
+- For a ticket, read the issue and comments before choosing a branch. Resume existing work when possible. For new work, follow [Develop a change](../../../CONTRIBUTING.md#develop-a-change). Run `make check` and relevant browser tests locally before merging. On a Mac, use the default GPU for routine checks and `GPU=0` to reproduce CI rendering. Run `make build` before committing app changes. Include testing gaps in the ticket handoff.
+- For an approved merge, verify the intended branch tip and clean worktree. Follow [Integrate and retire](../../../CONTRIBUTING.md#integrate-and-retire-the-branch). If fast-forward fails, return to the feature branch to resolve divergence and retest. Use `make status BRIEF=1` to find the main push run. Verify it covers the merged commit and passed before retiring the branch or continuing to a requested preview. Routine pushes run logic only. Report local browser results separately and check all eight browser groups on the publication run.
 
 ## Publish or promote
 

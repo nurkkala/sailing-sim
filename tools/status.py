@@ -64,6 +64,8 @@ def main_tests(sha):
  if jobs:
   passed = sum(j['conclusion']=='success' for j in jobs)
   details.append(f'{passed}/{len(jobs)} browser jobs passed')
+ elif any(j['name']=='browser' and j['conclusion']=='skipped' for j in data['jobs']):
+  details.append('Logic only')
  if failed:
   details.append('Failed: '+', '.join(failed))
  return (data['conclusion'] or data['status']).replace('_',' ').capitalize(), ' · '.join(details), data['url']

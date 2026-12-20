@@ -77,6 +77,12 @@ class StatusTests(unittest.TestCase):
    with patch.object(status,'github',side_effect=[[{'databaseId':42}],{**run,key:value}]):
     self.assertEqual(status.main_tests('abc')[0],'Unverified')
 
+ def test_logic_only_push(self):
+  jobs = [dict(name='logic',conclusion='success'),dict(name='browser',conclusion='skipped')]
+  run = dict(headBranch='main',headSha='abc',jobs=jobs,conclusion='success',url='run-url')
+  with patch.object(status,'github',side_effect=[[{'databaseId':42}],run]):
+   self.assertEqual(status.main_tests('abc'),('Success','Logic only','run-url'))
+
  def test_missing_gh_and_stale_pages(self):
   with patch.object(subprocess,'run',side_effect=FileNotFoundError):
    self.assertEqual(status.main_tests('abc')[0],'Unavailable')
