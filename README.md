@@ -4,6 +4,8 @@
 
 [**Launch the sailing simulator**](https://nurkkala.github.io/sailing-sim/)
 
+[Changelog](CHANGELOG.md) · [Try the preview](https://nurkkala.github.io/sailing-sim/preview/) · [Roadmap](https://github.com/nurkkala/sailing-sim/issues/51)
+
 Choose any boat on any of four sailing areas. Tap the lake name or choose **Settings → Boat**, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
 
 | Quick start | Rig and controls |

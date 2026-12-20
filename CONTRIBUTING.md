@@ -2,7 +2,7 @@
 
 For contributors and agents picking up a change, the first question is **which commit needs work?** Start new work from `main`. To reproduce a report from a sailor, use the branch for the URL they visited. To resume unfinished work, find the existing branch and [handoff](AGENTS.md#session-handoff) first.
 
-[Find the current state](#find-the-current-state) · [Develop a change](#develop-a-change) · [Choose the checks](#choose-the-checks) · [Publish preview](#publish-preview) · [Promote to production](#promote-to-production) · [Recover a release](#recover-a-release)
+[Find the current state](#find-the-current-state) · [Develop a change](#develop-a-change) · [Choose the checks](#choose-the-checks) · [Publish preview](#publish-preview) · [Prepare a release draft](#prepare-a-release-draft) · [Promote to production](#promote-to-production) · [Recover a release](#recover-a-release)
 
 ![A feature joins main at C. While main advances to E, the owner reviews C on preview and promotes C from preview to production.](diagrams/development.svg)
 
@@ -165,6 +165,14 @@ git branch -d feature/anchor-drag
 
 If the build needs a fix, work from current `main` and publish a new preview. Review the new SHA before promotion.
 
+## Prepare a release draft
+
+1. Record the full reviewed preview SHA and [acceptance results](ACCEPTANCE.md). Compare the candidate with both the last published tag and `origin/production`. A fix may already be live between tags.
+2. Write a candidate entry in the [changelog](CHANGELOG.md) on a documentation branch. Keep the reviewed SHA even if the notes reach main later. Link the evidence and remaining checks from the [roadmap](https://github.com/nurkkala/sailing-sim/issues/51).
+3. Check [GitHub Releases](https://github.com/nurkkala/sailing-sim/releases) for an existing draft and check remote tags for the proposed version. Save the notes as a **draft** targeting the full reviewed SHA. Leave the tag for the production workflow. Verify the draft target and confirm the proposed tag is still absent.
+
+If preview changes, compare the new build with the review record before any promotion. Keep the draft unpublished while the owner decides which build to release.
+
 ## Promote to production
 
 **The owner approves each release separately.** Compare the recorded review SHA with the current preview. If they differ, stop and review the new candidate.
@@ -196,6 +204,8 @@ git rev-parse origin/production
 git rev-parse origin/preview
 git rev-parse 'v1.1.0^{commit}'
 ```
+
+After verification, confirm that the GitHub release draft names the same version and reviewed SHA. Publish the notes only with owner approval, using the annotated tag the workflow created. Then update the changelog and roadmap with the release date, tag and production result. Keep unfinished device checks visible until verified.
 
 ## Recover a release
 
