@@ -188,7 +188,7 @@ Select **Portage Lake · Houghton–Hancock, MI** in Boat settings or open `?lak
 
 Use Node.js 22.12 or newer. Run `npm ci` and `npm run dev` for local development.
 
-For the contributor commands, use GNU Make 4.3 or newer. On macOS, run `brew install make` and use `gmake` or put `$(brew --prefix)/opt/make/libexec/gnubin` first on your PATH. Plain `make` lists the commands. Start with `make status` and `make check`.
+For the contributor commands, use GNU Make 4.3 or newer. On macOS, run `brew install make` and use `gmake` or put `$(brew --prefix)/opt/make/libexec/gnubin` first on your PATH. Plain `make` lists the commands. Run `make setup-status` once with Python 3.9+ or use the full `make setup`. Then run [`make status`](CONTRIBUTING.md#find-the-current-state) for branch, test and deployment information.
 
 GitHub Pages serves the root of the `gh-pages` branch. Run `npm run pages` to build the site locally into `docs/`. Commit the source changes on a branch. Generated output stays out of Git.
 

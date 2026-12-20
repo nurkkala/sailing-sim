@@ -29,7 +29,8 @@ A Three.js sailing simulator built with Vite, plain ES modules, no framework. Fo
 
 ```
 make               # show commands
-make setup         # npm dependencies, Playwright and Chromium
+make setup-status  # just the local report dependencies for status and check
+make setup         # also install npm dependencies, Playwright and Chromium
 make dev           # Vite dev server
 make build         # rebuild docs/ before every commit that changes the app
 ```
@@ -37,7 +38,7 @@ make build         # rebuild docs/ before every commit that changes the app
 ## Tests
 
 ```
-make check                         # fast logic, whitespace and shared skill checks
+make check                         # logic, status report, whitespace and shared skill checks
 make test                          # full suite with browser tests
 npm test -- bayfield ashore        # only tests whose names match
 VERBOSE=1 npm test -- ashore.py    # show a test's output

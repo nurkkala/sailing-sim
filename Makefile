@@ -12,11 +12,23 @@ help: ## List these targets
 	@awk -F ':.*## ' '/^# --- / {print "\n" substr($$0,7)} /^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' Makefile
 
 .PHONY: status
-status: ## Refresh branches and show what awaits each site
-	@bash tools/status.sh
+status: | require-status ## Show branches, tests and releases (BRIEF=1, OFFLINE=1)
+	@$(status_python) tools/status.py $(if $(filter 1,$(BRIEF)),--brief) $(if $(filter 1,$(OFFLINE)),--offline)
+
+# Isolate the report from the Python environment used by the browser tests.
+status_python := .status-venv/bin/python
+.PHONY: setup-status
+setup-status: ## Install the status report dependencies only
+	python3 -m venv .status-venv
+	$(status_python) -m pip install -r tools/status-requirements.txt
+
+.PHONY: require-status
+require-status:
+	@$(status_python) -c "import rich, typer" 2>/dev/null || { echo 'Run $(MAKE) setup-status first.' >&2; exit 1; }
 
 .PHONY: check unit
-check: unit ## Run fast checks without a browser or network
+check: unit | require-status ## Run fast checks without a browser or network
+	$(status_python) -m unittest discover -s tools -p test_status.py
 	git diff --check HEAD
 	test .agents/skills/sailing-workflow/SKILL.md -ef .claude/skills/sailing-workflow/SKILL.md
 
@@ -32,7 +44,7 @@ build: ## Build the local Pages site in docs/
 
 # --- Setup and browser testing
 .PHONY: setup test
-setup: ## Install dependencies and Chromium in the active environment
+setup: setup-status ## Install dependencies and Chromium in the active environment
 	npm ci
 	python3 -m pip install playwright
 	python3 -m playwright install chromium

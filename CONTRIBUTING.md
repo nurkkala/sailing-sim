@@ -12,13 +12,25 @@ Use **GNU Make 4.3 or newer**. On macOS, run `brew install make` and use `gmake`
 
 ## Find the current state
 
-Run `make status` before switching branches. It refreshes the remote references, lists branches, shows both ranges of pending commits and identifies the latest Pages commit. If the fetch fails, treat the cached results as unverified. Preserve uncommitted work and check the issue or pull request for the last handoff.
+On a new checkout, run `make setup-status` once with Python 3.9 or newer. It installs Rich and Typer into the ignored `.status-venv/` directory. The full `make setup` includes this step.
+
+Run `make status` before switching branches. Preserve uncommitted work and check the issue or pull request for the last handoff.
+
+| Command | What you get |
+| --- | --- |
+| `make status` | Working tree, test and Pages summary, branch comparison and pending commit lists |
+| `make status BRIEF=1` | Working tree and summary, including the main test run link when available |
+| `make status OFFLINE=1` | Cached Git data without fetching or contacting GitHub |
+
+Combine both flags for a quick offline summary. Set `NO_COLOR=1` for plain text. The report also disables color when you redirect output.
+
+The report refreshes Git references before comparing them. An authenticated `gh` adds the push test run for the exact remote `main` commit and the latest Pages build result. The Pages age comes from the `gh-pages` commit. A successful build alone cannot confirm what a browser currently serves. If the fetch fails, treat the cached results as unverified.
 
 For a checkout without Make, use these Git commands.
 
 ```sh
-git status --short --branch
 git fetch --prune --tags origin
+git status --short --branch
 git branch -avv
 git log --oneline origin/preview..origin/main
 git log --oneline origin/production..origin/preview
@@ -56,7 +68,7 @@ make test
 make build
 ```
 
-`make check` runs the logic tests, checks whitespace and verifies that both agent entry points resolve to one skill. Use `make unit` for logic alone. The second command illustrates a focused run. Pick names that match the change. Run the last command before each app commit. The generated `docs/` directory stays local. See [test options](AGENTS.md#tests) for hardware, timing and diagnostic settings.
+`make check` runs the logic and status report tests, checks whitespace and verifies that both agent entry points resolve to one skill. Use `make unit` for logic alone. The second command illustrates a focused run. Pick names that match the change. Run the last command before each app commit. The generated `docs/` directory stays local. See [test options](AGENTS.md#tests) for hardware, timing and diagnostic settings.
 
 Review the diff, stage only the intended files, commit, and push with `git push -u origin HEAD`. Record tests and gaps on the ticket. For work in progress, use **Actions → Test → Run workflow** on the feature branch with `tests-only`.
 
