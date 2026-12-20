@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sailing"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0a2740">
-  <script type="module" crossorigin src="./assets/index-Dm0Nt6wi.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Bl-25rlB.css">
+  <script type="module" crossorigin src="./assets/index-rK5GZjfi.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C46HlaNH.css">
 </head>
 <body>
 <div id="loading">Preparing your sail…</div><canvas id="scene" role="img" aria-label="View of the boat and the lake. Drag to look around."></canvas><canvas id="lens" aria-hidden="true"></canvas>
@@ -49,7 +49,10 @@
   <span id="skyTime"></span>
  </div>
 </div>
+<button id="rightBoat" hidden>Capsized · Right boat</button>
 <button id="quickSecure" hidden></button>
+<button id="quickAshore" title="Step ashore, or come back aboard (O)" hidden></button>
+<div id="walkPad" aria-label="Walk"><button data-walk="a" title="Turn left (A)">Left</button><button data-walk="w" title="Walk ahead (W)">Walk</button><button data-walk="s" title="Step back (S)">Back</button><button data-walk="d" title="Turn right (D)">Right</button></div>
 <div id="lesson" hidden role="status" aria-live="polite"><small id="lessonStep"></small><b id="lessonTitle"></b><p id="lessonText"></p><p id="lessonHint"></p><div id="lessonBar"><i></i></div><div id="lessonButtons"><button id="lessonSkip">Skip step</button><button id="lessonLeave">Leave lesson</button></div></div>
 <div id="lessonOffer" hidden><span>New to sailing?</span><button id="lessonStart">Take the first-sail lesson</button><button id="lessonLater">Not now</button></div>
 <div id="navLeg" hidden></div>
@@ -72,6 +75,7 @@
 <div class="control" id="crewControl" hidden><button id="crew" title="Move the crew in, onto the hull or out on the trapeze (T)"><span>Crew</span><b id="crewAt">Hiked</b></button></div>
 </div>
 </footer>
+<div id="dockScore" hidden><span id="dockText"></span><button id="dockRetry">Replay</button><button id="dockExit">Exit</button></div>
 <div id="status" role="status" aria-live="polite"></div>
 <dialog id="panel"><button id="close" title="Close"><i data-lucide="x"></i></button>
 <div id="sailPlan" hidden>
@@ -95,6 +99,17 @@
 <p id="boatInfo"></p>
 <button id="launch" class="action">Start new sail</button>
 </div>
+<details id="offlineLakes" hidden>
+<summary>Offline lakes</summary>
+<p id="packageNote" role="status"></p>
+<div id="lakeList"></div>
+</details>
+<details id="dockSchool"><summary>Dock under sail · Bayfield</summary>
+<p>Bring the cutter alongside the outer face of City Dock without contact. Tie up within 30° of parallel at 1 kn or less. Practice leaves your saved sail intact.</p>
+<button class="action" data-approach="upwind">Start upwind of dock</button>
+<button class="action" data-approach="downwind">Start downwind of dock</button>
+</details>
+<button class="action" id="below" hidden>Go below · Chart table</button>
 <button id="howTo" class="action">How to sail</button>
 <button class="action reset">Restart sail</button>
 </div>
@@ -102,10 +117,24 @@
 <label id="reefControl" hidden>Mainsail<select id="reef"></select></label>
 <label id="jibControl" hidden>Jib exposed<select id="jibArea"></select></label>
 <label class="auto" id="heelControl" hidden>Suggest reefing above 20° of heel<input type="checkbox" id="heelAlert"></label>
+<label id="capsizeRow" class="auto" hidden>Capsize practice<input type="checkbox" id="capsize"></label>
+<div id="kiteRig" hidden>
+ <label class="auto">Hoist asymmetric spinnaker<input type="checkbox" id="kiteUp"></label>
+ <label>Spinnaker sheet <output id="kiteAngle"></output><input type="range" min="20" max="90" id="kiteTrim" value="58"></label>
+ <p>For reaching and running. Ease as you bear away. Clear the checkbox to douse.</p>
+</div>
 <label class="auto">Automatic sail trim<input type="checkbox" id="auto"></label>
+<label>Autopilot<select id="pilot"><option value="off">Off</option><option value="heading">Hold heading</option><option value="route">Follow waypoints</option></select></label>
+<label id="pilotRow" hidden>True heading (0–359°)<input type="number" min="0" max="359" step="1" id="pilotHeading"></label>
+<p id="pilotNote">Steer to disengage. The pilot does not avoid obstacles or tack into the wind.</p>
 <label for="rate">Passage speed<select id="rate"><option value="1">Real time</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
 <label>Shallow alarm<select id="alarmDepth" aria-describedby="alarmNote"></select></label>
 <p id="alarmNote"></p>
+<button class="action" id="fixPractice">Practice a visual fix</button>
+<p>Use binoculars to sight landmarks. Open the chart and tap your estimated position to submit a fix.</p>
+<button class="action" id="dropBuoy">Drop recovery buoy</button>
+<p>Practice a crew-overboard pickup. Return within 5 m at 1.5 kn or less. Open the chart to see your track.</p>
+<button class="action" id="endBuoy" hidden>End pickup practice</button>
 </div>
 <div role="tabpanel" id="prefsWeather" aria-labelledby="tabWeather" hidden>
 <label>Weather<select id="wxSetting"></select></label>
@@ -124,8 +153,17 @@
 <p id="frameNote"></p>
 <label class="auto">Reduce wake and spray<input type="checkbox" id="reduced"></label>
 <label class="auto">Raindrops on the lens<input type="checkbox" id="lensDrops"></label>
+<details id="gauges">
+<summary>Choose and arrange gauges</summary>
+<p>Move a gauge up to bring it farther left. Depth always appears in shallow water when the alarm triggers.</p>
+<div id="gaugeList"></div>
+<button type="button" id="resetGauges">Reset gauges</button>
+</details>
 <label>Instruments<select id="palette"><option value="auto">Night colours after dark</option><option value="day">Day colours</option><option value="night">Night colours</option></select></label>
 <label id="glowRow">Night brightness <output></output><input type="range" min="25" max="100" step="5" id="glow" value="65"></label>
+<label class="auto" hidden>Look around with motion<input type="checkbox" id="motionLook" aria-describedby="motionNote" autocomplete="off"></label>
+<p id="motionNote" role="status" hidden></p>
+<label class="auto" hidden>Vibrate on tacks and grounding<input type="checkbox" id="haptics"></label>
 <label class="auto">Patterns as well as colour<input type="checkbox" id="cues"></label>
 <label>Text size<select id="textSize"><option value="1">Standard</option><option value="1.15">Large</option><option value="1.3">Largest</option></select></label>
 </div>
@@ -195,6 +233,13 @@
  <button id="plot" aria-pressed="false" aria-controls="aimTools">Add waypoints</button>
  <button id="undo">Undo</button><button id="skip" title="Drop the next waypoint and steer for the one after">Skip next</button><button id="resetRoute">Clear route</button><button id="openRoutes" aria-expanded="false" aria-controls="routeBook">Saved routes</button>
 </div>
+<button id="courseMode" class="action">Buoy race</button>
+<div id="raceTools" hidden>
+ <div class="line plot-tools"><select id="roundSide" aria-label="Leave next mark to"><option value="-1">Port</option><option value="1">Starboard</option></select><button id="raceUndo">Undo buoy</button><button id="raceStart">Start race</button></div>
+ <label class="auto" id="fleetRow"><input type="checkbox" id="regatta"> Race a fleet · Simulated traffic only</label>
+ <ol id="standings" hidden></ol>
+ <p id="raceInfo" role="status"></p>
+</div>
 <div id="routeBook" hidden>
  <div class="line"><strong id="routeBookName">Saved routes</strong><span class="plot-tools"><button id="saveRoute">Save this route</button><button id="closeRoutes">Done</button></span></div>
  <div id="routeNotice" role="alert"></div>
@@ -211,6 +256,18 @@
 <div class="line plot-tools" id="aimTools" hidden>
  <button id="drop">Drop waypoint</button><span>Drag water under the crosshair</span>
 </div>
+<div id="visualTools" hidden>
+ <div class="line plot-tools"><button id="submitFix" disabled>Submit fix</button><button id="exitFix">End practice</button></div>
+ <p role="status" id="fixResult"></p>
+</div>
+<p id="buoyReport" hidden></p>
+<details id="circuit" hidden>
+ <summary>Apostle Islands circuit</summary>
+ <p>Cross the Bayfield start northbound, then sail through each numbered gate in order. The course is about 86 NM. Move boat can take you to Bayfield before starting. Jumps after the start flag the result.</p>
+ <button class="action" id="circuitToggle">Show circuit</button>
+ <p id="circuitProgress" role="status"></p>
+ <ol id="gateList"></ol>
+</details>
 <div id="chartFrame">
  <canvas id="chart" width="1200" height="1000" aria-label="Tap open water to add waypoints"></canvas>
  <span id="aim" hidden aria-hidden="true"></span>
