@@ -2,15 +2,15 @@
 
 [Published releases](https://github.com/nurkkala/sailing-sim/releases) · [Roadmap](https://github.com/nurkkala/sailing-sim/issues/51) · [Release procedure](CONTRIBUTING.md#promote-to-production)
 
-## v1.1.0 · Release candidate
+## [v1.1.0](https://github.com/nurkkala/sailing-sim/releases/tag/v1.1.0) · 2026-12-21
 
 Sail *Joy* through the lift bridge between Houghton and Hancock, race a fleet around your own buoys, or take a downloaded lake offline.
 
-**Build under review** · [`54acb0b`](https://github.com/nurkkala/sailing-sim/commit/54acb0bf810de47dcbb0dd99cdfdae86c7e8a1ae) · [Preview](https://nurkkala.github.io/sailing-sim/preview/) · [Changes since v1.0](https://github.com/nurkkala/sailing-sim/compare/v1.0...54acb0bf810de47dcbb0dd99cdfdae86c7e8a1ae)
+[Sail now](https://nurkkala.github.io/sailing-sim/) · [Released source `54acb0b`](https://github.com/nurkkala/sailing-sim/commit/54acb0bf810de47dcbb0dd99cdfdae86c7e8a1ae) · [Changes since v1.0](https://github.com/nurkkala/sailing-sim/compare/v1.0...v1.1.0)
 
-### New in preview
+### New in v1.1.0
 
-These [29 commits since the live build](https://github.com/nurkkala/sailing-sim/compare/e0aa477879f6747e98558aef4cb2fbaaf7911a77...54acb0bf810de47dcbb0dd99cdfdae86c7e8a1ae) add a fourth sailing area, new ways to practice and offline lake downloads.
+The [29 commits since the previous production build](https://github.com/nurkkala/sailing-sim/compare/e0aa477879f6747e98558aef4cb2fbaaf7911a77...v1.1.0) add a fourth sailing area, new ways to practice and offline lake downloads.
 
 | Try a sail | Where to start |
 | --- | --- |
@@ -37,7 +37,7 @@ These [29 commits since the live build](https://github.com/nurkkala/sailing-sim/
 
 Hardwoods change colour with the simulated season. Water tint varies with modeled depth and lake clarity. Use the sounder to check simulated depth. Bayfield walking remains experimental and requires `ashore=1` in the URL.
 
-### Already on the live site since v1.0
+### Earlier updates between v1.0 and v1.1.0
 
 The [six commits through `e0aa477`](https://github.com/nurkkala/sailing-sim/compare/v1.0...e0aa477879f6747e98558aef4cb2fbaaf7911a77) introduced stepped mainsail reefs, *Joy*’s roller furler, proportional steering and five settings tabs. They also corrected harbor collisions, shallow alarms, trip storage and Hobie target speeds, cleared trees from charted piers and made lens raindrops opt-in.
 
@@ -49,7 +49,9 @@ The [six commits through `e0aa477`](https://github.com/nurkkala/sailing-sim/comp
 
 ### Release review
 
-The [preview run](https://github.com/nurkkala/sailing-sim/actions/runs/50692784471) and [18 targeted checks](https://github.com/nurkkala/sailing-sim/issues/53#issuecomment-7896735269) passed. Physical iPhone checks and speaker listening remain open. See the [acceptance checklist](ACCEPTANCE.md) for the device steps. Production promotion and the version tag are pending.
+The [preview run](https://github.com/nurkkala/sailing-sim/actions/runs/50692784471) and [18 targeted checks](https://github.com/nurkkala/sailing-sim/issues/53#issuecomment-7896735269) passed. The [production run](https://github.com/nurkkala/sailing-sim/actions/runs/50696103004) passed all eight browser groups and published the reviewed files unchanged. The annotated `v1.1.0` tag points to `54acb0b`.
+
+Physical iPhone checks and speaker listening remain open. See the [acceptance checklist](ACCEPTANCE.md) for the device steps.
 
 ## [v1.0](https://github.com/nurkkala/sailing-sim/releases/tag/v1.0) · 2026-12-14
 
