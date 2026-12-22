@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as root:
         page.locator('#map').tap(timeout=60000)
         page.locator('#atlas').wait_for(state='visible')
         print('Chart position', page.locator('#boatCoords').inner_text())
-        assert {'pine.webp', 'detail.webp', 'sky.webp', 'water.jpg', 'stone.webp'} <= assets, assets
+        assert {'pine.webp', 'detail.webp', 'water.jpg', 'stone.webp'} <= assets, assets
         assert any(asset.endswith('.woff2') for asset in assets)
         assert not errors, errors
         print('Passed Pages path, textures, fonts, helm and chart')

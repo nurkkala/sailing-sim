@@ -87,24 +87,31 @@ function ground(random){
 export const leaves={value:new T.Vector3(1,0,0)}
 export function hardwoods(random){
  const c=document.createElement('canvas')
- c.width=768;c.height=320
+ c.width=1536;c.height=640
  const g=c.getContext('2d')
+ g.scale(2,2)
  for(let i=0;i<3;i++){
-  const cx=128+i*256
-  g.strokeStyle='#493626';g.lineCap='round'
-  for(let j=0;j<20;j++){
-   g.beginPath();g.lineWidth=2+random()*2
-   g.moveTo(cx,252-j*4);g.lineTo(cx+(random()-.5)*145,65+random()*120);g.stroke()
+  const cx=128+i*256,wide=[98,82,66][i],tall=[92,104,112][i],mid=122
+  g.strokeStyle='#4d4033';g.lineCap='round'
+  g.lineWidth=8;g.beginPath();g.moveTo(cx,320);g.quadraticCurveTo(cx+5,240,cx-2,150);g.stroke()
+  for(let j=0;j<16;j++){
+   const y=250-j*8,s=j%2?1:-1
+   g.lineWidth=4.5-j*.2;g.beginPath();g.moveTo(cx,y);g.quadraticCurveTo(cx+s*30,y-22,cx+s*(35+random()*wide*.55),y-45-random()*30);g.stroke()
   }
-  g.lineWidth=9;g.beginPath();g.moveTo(cx,320);g.lineTo(cx,140);g.stroke()
-  for(let j=0;j<170;j++){
-   const a=random()*2*PI,r=Math.sqrt(random())
-   const x=cx+cos(a)*r*(95-i*8),y=130+sin(a)*r*100
-   const light=28+random()*16+(130-y)*.095
-   for(let k=0;k<90;k++){
-    const u=random()*PI*2,l=Math.sqrt(random())*23
-    g.fillStyle='hsl('+(76+i*9)+' 39% '+(light-sin(u)*l*.5+random()*13)+'%)'
-    g.fillRect(x+cos(u)*l,y+sin(u)*l,2+random()*4,2+random()*4)
+  // Clumps of leaves, back ones first, each lit from above and dark beneath, with sky showing between.
+  const clumps=[]
+  for(let j=0;j<74;j++){
+   const a=random()*2*PI,r=.25+.75*Math.sqrt(random()),lump=1+.16*sin(a*3+i*2)+.1*sin(a*5+i)
+   clumps.push([cx+cos(a)*r*wide*lump,mid+sin(a)*r*tall*lump*.98,11+random()*17,random()])
+  }
+  clumps.sort((p,q)=>p[3]-q[3])
+  for(const [x,y,size,front] of clumps){
+   const lift=(mid+tall-y)/(2*tall)
+   for(let k=0;k<size*13;k++){
+    const u=random()*PI*2,l=random()**.6*size,v=sin(u)*l*.72,tone=14+front*10+lift*9-v/size*13+random()*9
+    g.fillStyle='hsl('+(79+i*7+random()*14)+' '+(27+random()*12)+'% '+Math.max(5,tone)+'%)'
+    const w=1+random()*2.4
+    g.fillRect(x+cos(u)*l,y+v,w,1+random()*1.7)
    }
   }
  }

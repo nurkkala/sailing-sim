@@ -1,3 +1,4 @@
+import {sunCloth} from '../world/materials.js'
 import {reefGear} from './reef-gear.js'
 import {setMainShape} from '../sim/reef.js'
 import {sailFlow} from './yarn.js'
@@ -40,7 +41,7 @@ function sailcloth(jib=false){
   c.strokeStyle='#6b645966';c.lineWidth=13;c.strokeRect(0,0,w,h)
   for(let x of [16,w-18]){c.strokeStyle='#ffffff80';c.lineWidth=6;c.strokeRect(x,0,1,h)}
  })
- return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
+ return sunCloth(map)
 }
 function sheet(parent,color){
  const rope=cyl(parent,color,0,0,0,.006,1)

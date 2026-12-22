@@ -1,3 +1,4 @@
+import {sunCloth} from '../world/materials.js'
 import {reefGear} from './reef-gear.js'
 import {setMainShape} from '../sim/reef.js'
 import {sailFlow} from './yarn.js'
@@ -141,7 +142,7 @@ function cloth(main){
  for(let j=0;j<45000;j++){c.fillStyle='rgba(20,42,62,.05)';c.fillRect(rng()*w,rng()*h,1,6)}
  c.strokeStyle='#74675066';c.lineWidth=12;c.strokeRect(0,0,w,h)
  })
- return new T.MeshBasicMaterial({side:T.DoubleSide,map:m,vertexColors:true})
+ return sunCloth(m)
 }
 boom.position.set(0,2.85,-1.5)
 rod(boom,silver,[0,0,0],[0,0,5.85],.112)

@@ -1,3 +1,4 @@
+import {sunCloth} from '../world/materials.js'
 import * as T from 'three'
 import {sailFlow} from './yarn.js'
 import {surface,canvasMap} from '../world/world.js'
@@ -21,7 +22,7 @@ export function spinnaker(boat,small){
    g.fill()
   }
  })
- const cloth=surface(group,28,36,(s,v)=>[0,0,0,s,v,.75+.24*Math.sin(Math.PI*s)-.09*Math.cos(s*8)],new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true}))
+ const cloth=surface(group,28,36,(s,v)=>[0,0,0,s,v,.75+.24*Math.sin(Math.PI*s)-.09*Math.cos(s*8)],sunCloth(map))
  cloth.frustumCulled=false
  const pos=cloth.geometry.attributes.position
  const span=small?2.25:7.8,stream=sailFlow(cloth,span,false,true)

@@ -1,5 +1,6 @@
 // A 16 ft beach catamaran to the Hobie 16 class dimensions: two asymmetric hulls with no boards, a raised
 // trampoline frame on four pylons, twin kick-up rudders joined by a tiller crossbar, and a raked rotating mast.
+import {sunCloth} from '../world/materials.js'
 import {sailFlow} from './yarn.js'
 import * as T from 'three'
 import {scene,mesh,rod,box,cyl,surface,canvasMap,sin,cos,PI,vec,rad} from '../world/world.js'
@@ -14,7 +15,7 @@ function cloth(jib){
   for(let i=1;i<(jib?4:9);i++){c.fillStyle='#3c2f2455';c.fillRect(0,i*h/(jib?4:9),w,5)}
   c.strokeStyle='#5a534866';c.lineWidth=12;c.strokeRect(0,0,w,h)
  })
- return new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide})
+ return sunCloth(map)
 }
 function sheet(parent,color){
  const rope=cyl(parent,color,0,0,0,.007,1)

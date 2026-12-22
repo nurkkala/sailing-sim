@@ -42,8 +42,9 @@ import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeLimit,route
 import {landing,stride,whereabouts,eye as eyeHeight} from './places/ashore.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
-import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,PI,rad,sin,cos,abs} from './world/world.js'
+import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,shadowSize,plainScene,reflectSky,PI,rad,sin,cos,abs} from './world/world.js'
 import {levels,lower,frameWatch} from './sim/quality.js'
+import {refinish} from './world/materials.js'
 import {boat,rig,wheel} from './boats/yacht.js'
 import {setCrew} from './boats/hobie.js'
 import {side as hullOffset} from './boats/hobie-plan.js'
@@ -51,6 +52,9 @@ import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gau
 const $=id=>document.getElementById(id)
 if(!$("scene").getContext("webgl2",{antialias:true,powerPreference:"high-performance"})){$("loading").textContent="To sail, open in a browser with WebGL 2 and hardware acceleration enabled."}
 const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'})
+// Highlights roll off as they do on film, leaving ordinary colours as they are.
+renderer.toneMapping=T.NeutralToneMapping
+renderer.shadowMap.enabled=true
 // The most device pixels drawn for each CSS pixel. The graphics quality setting moves it.
 let pixelCap=1.6
 function resize(){
@@ -524,6 +528,7 @@ function setQuality(name){
  qualityName=name;quality=levels[name]
  pixelCap=quality.ratio;resize()
  reflectEvery(quality.mirror)
+ shadowSize(quality.shadow);plainScene(name==='low')
  scene.traverse(o=>{const f=o.userData.forest;if(f)o.geometry.setDrawRange(0,quality.trees<1?f.half:f.all)})
  slowFrames.reset()
 }
@@ -891,6 +896,9 @@ function draw(){
  const below=view===4&&!walker&&!sight
  const brightness=environment(wx,sky,t,x,z,dateNow(),below)
  for(const sail of sails)sail.color.setScalar(brightness)
+ // The eye opens up as the light goes at dusk.
+ renderer.toneMappingExposure=(1+4.4*sky.day*(1-sky.day))*(1+.4*wx.dark)*(1+1.8*(1-sky.day)**4)
+ reflectSky(renderer)
  const night=lampsLit(sky.day,wx.visibility)
  if(port)harborNight(night)
  drawTraffic(traffic.update(simTime,racingUI.fleet),x,z,t,night,cam.position)
@@ -935,11 +943,15 @@ function draw(){
  boat.userData.lit=showLamps(boat,night,mooring?.dock?'alongside':mooring?'anchor':motor&&orders[order][0]?'power':'sail',a,cam.position)
  if(boat.userData.ports&&boat.userData.glow!==night){boat.userData.glow=night;for(const glass of boat.userData.ports)glass.emissive.setHex(night?0xffb766:0)}
  water(t,x,z,h,speed,$('reduced').checked||quality.few,resetWake);resetWake=false;soar(t)
+ // The sails change shape every frame and the light on them follows.
+ for(const o of cloths)if(o.visible)o.geometry.computeVertexNormals()
  renderer.render(scene,cam)
  updateUI()
  showWaypoint(drill?null:racingUI.course?racingUI.flag():waypoints[0],cam,!!racingUI.course)
 }
-const sails=new Set()
+refinish(boat)
+const sails=new Set(),cloths=[]
+boat.traverse(o=>{if(o.material?.userData.sail)cloths.push(o)})
 boat.traverse(o=>{if(o.material?.isMeshBasicMaterial&&o.material.map)sails.add(o.material)})
 let previous=0
 function loop(now){
