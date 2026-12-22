@@ -113,7 +113,7 @@ Off by default. Turn on **Raindrops on the lens** in **Settings → Display** an
 
 ## Graphics quality
 
-**Graphics** in **Settings → Display** chooses High, Balanced or Low. High draws up to two device pixels per point. Both cast the sun's shadow from the rig, with a finer one on High. Low draws one pixel per point, drops the shadow and the finer cloud, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
+**Graphics** in **Settings → Display** chooses High, Balanced or Low. High draws up to two device pixels per point. Both cast the sun's shadow from the rig. High sharpens it and adds finer cloud, ripples and reflections. Low draws one pixel per point, drops the shadow and the finer cloud, redraws the water's reflection every third frame, draws half the shore trees on the inland lakes and halves wake, spray and lens drops. **Automatic**, the default, starts at Balanced and steps down to Low if frames stay slower than about 22 a second for four seconds. It says so once, remembers it for next time and never steps back up by itself. The note under the setting gives the present frame time, for comparing levels on a particular phone.
 
 ## Motion and vibration
 

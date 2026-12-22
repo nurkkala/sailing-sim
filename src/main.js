@@ -42,7 +42,7 @@ import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeLimit,route
 import {landing,stride,whereabouts,eye as eyeHeight} from './places/ashore.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
-import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,shadowSize,plainScene,reflectSky,PI,rad,sin,cos,abs} from './world/world.js'
+import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,shadowSize,sceneDetail,reflectSky,PI,rad,sin,cos,abs} from './world/world.js'
 import {levels,lower,frameWatch} from './sim/quality.js'
 import {refinish} from './world/materials.js'
 import {boat,rig,wheel} from './boats/yacht.js'
@@ -528,7 +528,7 @@ function setQuality(name){
  qualityName=name;quality=levels[name]
  pixelCap=quality.ratio;resize()
  reflectEvery(quality.mirror)
- shadowSize(quality.shadow);plainScene(name==='low')
+ shadowSize(quality.shadow);sceneDetail(name==='low'?0:name==='high'?2:1)
  scene.traverse(o=>{const f=o.userData.forest;if(f)o.geometry.setDrawRange(0,quality.trees<1?f.half:f.all)})
  slowFrames.reset()
 }

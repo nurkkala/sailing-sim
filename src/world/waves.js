@@ -42,7 +42,7 @@ uniform mat4 textureMatrix;
 uniform vec4 trains[3],ripples[${rippleCount}];
 uniform vec3 origin,eye,sunColor,sunDirection,bottomArea,boat,deep,skyLow,skyHigh;
 uniform vec2 anchor,blow;
-uniform bool plain;
+uniform bool plain;uniform int waves;
 uniform float time,rough,gray,daylight,speed,spread,gale;
 varying vec4 worldPosition;varying float lift;
 #include <common>
@@ -77,8 +77,10 @@ void main(){
   vec4 w=trains[i];float k=length(w.xy),a=w.w*k,keep=1.-smoothstep(.12,.45,max(abs(dot(w.xy,ax)),abs(dot(w.xy,ay)))*.159);
   slope+=w.xy/k*a*keep*cos(dot(rel,w.xy)+w.z);unseen+=.5*a*a*(1.-keep*keep);
  }
- for(int i=0;i<${rippleCount};i++){
-  vec4 w=ripples[i];float k=length(w.xy),a=w.w*gust,keep=1.-smoothstep(.12,.45,max(abs(dot(w.xy,ax)),abs(dot(w.xy,ay)))*.159);
+ float share=sqrt(${rippleCount}./float(waves));
+ for(int i=0;i<waves;i++){
+  // Fewer ripples still run from the longest to the shortest.
+  vec4 w=ripples[i*${rippleCount}/waves];float k=length(w.xy),a=w.w*gust*share,keep=1.-smoothstep(.12,.45,max(abs(dot(w.xy,ax)),abs(dot(w.xy,ay)))*.159);
   if(keep>0.)slope+=w.xy/k*a*keep*cos(dot(rel,w.xy)+w.z+1.7*slope.x);unseen+=.5*a*a*(1.-keep*keep);
  }
  vec2 drift=blow*time;
@@ -110,9 +112,11 @@ void main(){
  body+=vec3(.01,.07,.065)*sunColor*sunUp*(.03+.35*through)*crest*crest*clamp(length(slope)*2.2,0.,1.)*min(1.,height*2.);
  vec2 bedUV=(worldPosition.xz-bottomArea.xy)/bottomArea.z;
  float seen=texture2D(bottomMap,bedUV+.5).r*(1.-smoothstep(.33,.48,length(bedUV)));
+ if(seen>.004){
  float sand=n(at*3.1)*.6+n(at*11.+slope*9.)*.4;
  vec3 bed=mix(vec3(.05,.12,.075),vec3(.3,.26,.15),sand)*(.35*daylight+.25*sunColor*sunUp);
  body=mix(body,bed,seen*.86);
+ }
  vec3 color=mix(body,mirror,F);
  // Sun glitter from the same slopes.
  vec3 H=normalize(V+sunDirection);

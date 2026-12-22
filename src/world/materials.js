@@ -42,11 +42,9 @@ export function refinish(boat){
   if(!next){
    const metal=!old.map&&hsl.s<.16&&hsl.l>.2&&hsl.l<.75
    const wood=!old.map&&r>g&&g>b&&r>b*2.4&&hsl.s>.2&&hsl.l<.45&&g>b*1.25
-   next=new T.MeshPhysicalMaterial({color:old.color.clone().multiplyScalar(wood?1.25:1),map:old.map||(wood?timber():null),side:old.side,vertexColors:old.vertexColors,transparent:old.transparent,opacity:old.opacity,
-    metalness:metal?.4:0,roughness:metal?.3:wood?.5:old.map?.5:.42,envMapIntensity:metal?1.1:.7})
-   // Varnish and gelcoat carry a thin gloss over the colour beneath.
+   next=new T.MeshStandardMaterial({color:old.color.clone().multiplyScalar(wood?1.25:1),map:old.map||(wood?timber():null),side:old.side,vertexColors:old.vertexColors,transparent:old.transparent,opacity:old.opacity,
+    metalness:metal?.4:0,roughness:metal?.3:wood?.36:old.map?.48:.34,envMapIntensity:metal?1.1:.8})
    if(metal)next.color.lerp(new T.Color(hsl.l,hsl.l,hsl.l),.7)
-   if(!metal&&!old.transparent){next.clearcoat=wood?.5:.3;next.clearcoatRoughness=.16}
    if(ports.has(old)){panes.push(next);next.roughness=.07;next.envMapIntensity=1.3}
    if(old.transparent)next.roughness=.05
    made.set(key,next)

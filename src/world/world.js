@@ -100,9 +100,11 @@ const dome=mesh(scene,new T.SphereGeometry(17300,48,32),new T.ShaderMaterial({
   result+=vec3(.0026,.0048,.0105);
   // Stars, only once the sky is truly dark.
   float dark=pow(1.-light,6.);
+  if(dark>.001){
   vec2 star=vec2(atan(d.x,d.z)+starTime,asin(d.y))*360.;
   float hash=texture2D(randomMap,(floor(star)+.5)/256.).r;
   result+=pow(smoothstep(.982,1.,hash),2.)*1.3*(1.-smoothstep(.04,.42,length(fract(star)-.5)))*dark*.66;
+  }
   float clear=1.-.85*mist;
   result+=sunTint*smoothstep(-.02,.01,sunVec.y)*clear*(9.*smoothstep(.0062,.0046,length(d-sunVec))+.5*pow(glow,1800.));
   vec3 disk=(d-moonVec)/.00465;
@@ -121,7 +123,7 @@ const dome=mesh(scene,new T.SphereGeometry(17300,48,32),new T.ShaderMaterial({
   // March a few steps toward the sun to find how much cloud stands in its way.
   vec2 toward=sunVec.xz/max(.35,sunVec.y+.2)*.13;
   float shade=max(0.,n-edge)*.9;
-  if(mass>.01)for(int i=1;i<=steps;i++)shade+=max(0.,cloud(p+toward*float(i))-edge)*.62;
+  if(mass>.01)for(int i=1;i<=steps;i++)shade+=max(0.,cloud(p+toward*float(i)*(3./float(steps)))-edge)*1.86/float(steps);
   float lit=exp(-shade*(steps>0?4.6:9.));
   float rim=pow(glow,9.)*(1.-mass*.75);
   vec3 above=airlight(vec3(0.,1.,0.),sunVec,mist,light)+airlight(normalize(vec3(-sunVec.x,.12,-sunVec.z)),sunVec,mist,light);
@@ -174,7 +176,7 @@ u.bottomArea={value:vec()}
 const trail=wakeTrail(scene,vessel.size)
 const trains=[new T.Vector4(),new T.Vector4(),new T.Vector4()]
 Object.assign(u,{trains:{value:trains},ripples:{value:ripples},anchor:{value:new T.Vector2()},spread:{value:.01},blow:{value:new T.Vector2(0,1)},gale:{value:0},
- deep:{value:new T.Color(...seaColor[lakeId])},skyLow:{value:vec()},skyHigh:{value:vec()},grain:{value:noiseMap},plain:{value:false}})
+ deep:{value:new T.Color(...seaColor[lakeId])},skyLow:{value:vec()},skyHigh:{value:vec()},grain:{value:noiseMap},plain:{value:false},waves:{value:12}})
 u.origin={value:vec()}
 let lastTime
 function level(x,z){
@@ -197,7 +199,13 @@ sea.onBeforeRender=function(...a){
  ;[octaves.value,steps.value]=full
 }
 // Plain water and sky for devices that need every millisecond.
-export function plainScene(on){atmo.octaves.value=on?4:7;atmo.steps.value=on?0:3;u.plain.value=on}
+// detail: 0 plain, 1 the usual look, 2 everything. It sets the layers of cloud, the ripples drawn and the size of the mirror.
+export function sceneDetail(detail){
+ atmo.octaves.value=[4,5,7][detail];atmo.steps.value=[0,1,3][detail]
+ u.plain.value=detail<2;u.waves.value=[5,8,12][detail]
+ const [w,h]=detail===2?[896,560]:[640,384],glass=u.mirrorSampler.value.renderTarget
+ if(glass&&glass.width!==w)glass.setSize(w,h)
+}
 export function reflectEvery(frames){mirrorEvery=Math.max(1,frames)}
 export function seaMotion(t,x,z,h,from,height,length=9.8,response=1){
  const dt=lastTime==null?0:Math.max(0,t-lastTime)
@@ -444,14 +452,17 @@ const around=new T.Scene(),floor=new T.MeshBasicMaterial({side:T.DoubleSide,fog:
 let bake,baked,bakedAt=vec(),bakedGloom=-1
 export function reflectSky(renderer){
  const gloom=u.daylight.value
- if(baked&&bakedAt.distanceTo(atmo.sunVec.value)<.02&&abs(gloom-bakedGloom)<.05)return
+ if(baked&&bakedAt.distanceTo(atmo.sunVec.value)<.05&&abs(gloom-bakedGloom)<.08)return
  bakedAt.copy(atmo.sunVec.value);bakedGloom=gloom
  const {skyLow:{value:l},skyHigh:{value:h},deep:{value:d}}=u
  floor.color.setRGB(.25*l.x+.1*h.x+d.r*gloom,.25*l.y+.1*h.y+d.g*gloom,.25*l.z+.1*h.z+d.b*gloom)
  // The sun is already a light of its own. Left in, its disk would add speckles.
  const tint=atmo.sunTint.value.clone();atmo.sunTint.value.multiplyScalar(.75)
+ const {octaves,steps}=atmo,full=[octaves.value,steps.value]
+ octaves.value=3;steps.value=0
  bake||=new T.PMREMGenerator(renderer)
- const next=bake.fromScene(around,.02,1,20000,{size:128})
+ const next=bake.fromScene(around,.02,1,20000,{size:64})
+ ;[octaves.value,steps.value]=full
  atmo.sunTint.value.copy(tint)
  baked?.dispose();baked=next;scene.environment=next.texture
 }
