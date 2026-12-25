@@ -2,6 +2,26 @@
 
 [Published releases](https://github.com/nurkkala/sailing-sim/releases) · [Roadmap](https://github.com/nurkkala/sailing-sim/issues/51) · [Release procedure](CONTRIBUTING.md#promote-to-production)
 
+## [v1.2.0](https://github.com/nurkkala/sailing-sim/releases/tag/v1.2.0) · 2026-12-25
+
+[Sail now](https://nurkkala.github.io/sailing-sim/) · [Changes since v1.1.0](https://github.com/nurkkala/sailing-sim/compare/v1.1.0...v1.2.0)
+
+Sail at sunrise or dusk to see the sky, haze and water change together. Sunlight catches the sails, the rig casts shadows, and wind leaves ripples and whitecaps on the water. The new surface detail leaves boat handling unchanged.
+
+- Choose **Settings → Display → Graphics**. **High** adds finer clouds, ripples and reflections. **Balanced** draws fewer layers and uses a smaller reflection image. **Low** turns off rig shadows.
+- Open **Settings** on any tab to see the site and the running build ID. Tap the ID on production or preview to open the source commit on GitHub. A downloaded copy keeps its own build ID.
+
+### Development and testing
+
+- [`make preview`](CONTRIBUTING.md#publish-preview) runs the full suite locally. GitHub checks the commit, runs logic and tests the exact Pages files before publishing. Production and nightly runs still use eight browser groups. See the [Test workflow diagram](diagrams/test-workflow.svg).
+- The mooring test now samples movement in simulated time. The reefing test holds the sail label until the menu appears. Both retain their checks on slow renderers.
+
+### Release verification
+
+All 94 local tests and the [preview checks](https://github.com/nurkkala/sailing-sim/actions/runs/51861963991) passed for [`db9388a`](https://github.com/nurkkala/sailing-sim/commit/db9388ab085a5b4e80132567ad9536a1f67ed096). The [owner confirmed phone and audio results](https://github.com/nurkkala/sailing-sim/issues/53#issuecomment-8078845826).
+
+The [production run](https://github.com/nurkkala/sailing-sim/actions/runs/51863205465) passed all eight browser groups and published the reviewed preview files unchanged. The annotated `v1.2.0` tag points to `db9388a`. A downloaded Dowling Lake upgraded from v1.1.0 and reopened offline with the saved Sunfish and its waypoint.
+
 ## [v1.1.0](https://github.com/nurkkala/sailing-sim/releases/tag/v1.1.0) · 2026-12-21
 
 Sail *Joy* through the lift bridge between Houghton and Hancock, race a fleet around your own buoys, or take a downloaded lake offline.
@@ -51,7 +71,7 @@ The [six commits through `e0aa477`](https://github.com/nurkkala/sailing-sim/comp
 
 The [preview run](https://github.com/nurkkala/sailing-sim/actions/runs/50692784471) and [18 targeted checks](https://github.com/nurkkala/sailing-sim/issues/53#issuecomment-7896735269) passed. The [production run](https://github.com/nurkkala/sailing-sim/actions/runs/50696103004) passed all eight browser groups and published the reviewed files unchanged. The annotated `v1.1.0` tag points to `54acb0b`.
 
-Physical iPhone checks and speaker listening remain open. See the [acceptance checklist](ACCEPTANCE.md) for the device steps.
+The phone and listening checks were deferred at release. The owner [confirmed phone and audio results](https://github.com/nurkkala/sailing-sim/issues/53#issuecomment-8078845826) on the v1.2.0 preview.
 
 ## [v1.0](https://github.com/nurkkala/sailing-sim/releases/tag/v1.0) · 2026-12-14
 
