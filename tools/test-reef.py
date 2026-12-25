@@ -20,9 +20,11 @@ with sync_playwright() as pw:
             box=page.locator('#'+label).bounding_box()
             page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
             page.mouse.down()
-            page.wait_for_timeout(700)
-            page.mouse.up()
-            page.locator('#planChoices').wait_for(state='visible')
+            # Slow frames can delay the long-press timer. Releasing early cancels it.
+            try:
+                page.locator('#planChoices').wait_for(state='visible')
+            finally:
+                page.mouse.up()
         if boat=='cutter':
             track=page.locator('#steering i').bounding_box()
             def slide(f):
