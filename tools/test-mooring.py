@@ -125,14 +125,22 @@ with sync_playwright() as p:
   u,v,U,V=dock
   return (U-u)*(point[1]-v)-(V-v)*(point[0]-u)
  first=sideOf((x,z))
+ # Each frame advances by at most 0.32 s. On software WebGL the wall clock can run much faster.
+ # Ask the existing pagehide handler to save a fresh simulation timestamp before each read.
+ clock="""([key,target])=>{
+  window.dispatchEvent(new Event('pagehide'))
+  const now=JSON.parse(localStorage.getItem(key)).simTime
+  return now>=target && now
+ }"""
+ start=page.evaluate(clock,[origin,0])
  for step in range(6):
-  page.wait_for_timeout(1500)
+  now=page.wait_for_function(clock,arg=[origin,start+1.5*(step+1)],polling=250).json_value()
   spot=local(*position(page))
   u,v,U,V=dock
   f=((spot[0]-u)*(U-u)+(spot[1]-v)*(V-v))/((U-u)**2+(V-v)**2)
   assert not(0<=f<=1 and sideOf(spot)*first<0),'crossed the pier at '+str(spot)
  away=math.hypot(spot[0]-x,spot[1]-z)
  assert 3<away<80,away
- print('Cast off and motored',round(away,1),'m clear without crossing the pier')
+ print('Cast off and motored',round(away,1),'m clear in',round(now-start,1),'simulated seconds without crossing the pier')
  assert not page.errors,page.errors
  b.close()
