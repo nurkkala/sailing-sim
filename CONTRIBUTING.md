@@ -116,6 +116,12 @@ See [test options](AGENTS.md#tests) for timing and diagnostics.
 
 Review the diff, stage only the intended files, commit, and push with `git push -u origin HEAD`. Record tests and gaps on the ticket. For work in progress, use **Actions → Test → Run workflow** on the feature branch with `tests-only`.
 
+### Add an adventure
+
+Add a preset to [the adventure list](src/sim/adventures.js). The Boat menu uses the list directly. Keep each `id` stable for bookmarks and leave the plotter’s numbered start locations unchanged. Each trip specifies its lake, boat, position in chart metres, heading, wind, starting mode and goal. A visit needs an offshore mark and can include a binoculars target. [Raspberry Island](src/places/raspberry.js) shares its sighting position with the renderer.
+
+Check the start and the whole approach against shore, depth and pier clearance. Test the actual goal, including a missed approach or skipped waypoint, and confirm that replay and exit preserve the original sail. Extend [the logic tests](tools/test-adventures.mjs) and [the browser walkthrough](tools/test-adventures.py). Run `npm test -- adventures` and check the sightline on a narrow screen.
+
 ### Where rendering runs
 
 [![The Test workflow runs logic on pushes, smoke checks for locally tested previews and eight browser groups for full runs.](diagrams/test-workflow.svg)](diagrams/test-workflow.svg)

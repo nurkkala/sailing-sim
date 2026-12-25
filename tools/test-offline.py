@@ -98,6 +98,8 @@ with tempfile.TemporaryDirectory() as root,tempfile.TemporaryDirectory() as prof
  assert len(cache_names())==2
  page.wait_for_function("document.querySelector('#water option[value=portage]').disabled")
  assert not page.locator('#water option[value=dowling]').is_disabled()
+ assert page.locator('#adventureList [data-lake=apostles]:enabled').count()==0
+ assert not page.locator('#adventureOffline').evaluate('el=>el.hidden')
  # An offline visit with no traffic parameter must remember the selected feed.
  sail('?lake=dowling')
  assert page.locator('#traffic').input_value()=='public'

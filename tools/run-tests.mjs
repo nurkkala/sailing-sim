@@ -25,6 +25,7 @@ let tests=smoke?['install','pages','sailing','settings'].map(name=>['test-'+name
 const cost={
  'test-ashore.py':60,'test-deck.py':95,'test-portage.py':70,
  'test-access.py':160,
+ 'test-adventures.py':70,
  'test-bayfield.py':41,
  'test-close-approach.py':104,
  'test-depths.py':38,

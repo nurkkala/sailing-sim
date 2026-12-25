@@ -10,6 +10,7 @@ import {inland,lakeId,small,vessel,vesselId} from '../places/voyage.js'
 import {land,lights,segments,distanceTo,onLand} from '../places/geography.js'
 import {addHarbor} from '../places/harbor.js'
 import {wooded} from '../places/bayfield.js'
+import {raspberry,treeScale} from '../places/raspberry.js'
 import * as T from 'three'
 import {Water} from 'three/addons/objects/Water.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -315,6 +316,7 @@ function landscape(segment){
   if(!inland&&!name){const keep=wooded(X,Z);if(keep<1&&((X*7.31+Z*3.17)%1+1)%1>=keep)continue}
   if(lights.some(([a,b])=>Math.hypot(a-X,b-Z)<25 || (name==="Devils" && Z<10 && Math.abs(X+1.22*Z)<31)))continue
   let size=(inland?9+rand()*17:8+rand()*13)*(name==='Long'?.53:1),kind=Math.floor(rand()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=.62+rand()*.5
+  if(name==='Raspberry')size*=treeScale(X,Z)
   const deciduous=kind<2
   if(deciduous){
    const species=Math.floor(s*3)
@@ -383,8 +385,9 @@ for(let i=5;i<=15;i+=3)box(tower,dark,i,5,4.05,1,1.75,.13)
 
 for(const [x,z,h] of lights){
  if(!x&&!z)continue
- const light=tower.clone();light.position.set(x,h,z)
- light.scale.setScalar(x===-5829?.56:.88);scene.add(light)
+ const light=tower.clone(),smallTower=x===raspberry.x&&z===raspberry.z
+ light.position.set(x,smallTower?raspberry.base:h,z)
+ light.scale.setScalar(smallTower?.56:.88);scene.add(light)
 }
 // Gulls wheel above the channel, gliding between short bursts of wingbeats.
 const gulls=[]

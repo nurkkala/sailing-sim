@@ -45,6 +45,7 @@
   <div class="line"><button id="magnify">7×</button><b id="bearing"></b><button id="fix">Mark</button><button id="exitSight" title="Exit binoculars">×</button></div>
   <div id="marked"></div>
   <button id="sunSight" title="Look toward the sun"></button><button id="moonSight" title="Look toward the moon"></button> <button id="skylineSight" hidden>Skyline</button>
+  <button id="landmarkSight" hidden>Look at landmark</button>
   <span id="skyTime"></span>
  </div>
 </div>
@@ -95,12 +96,24 @@
 <button role="tab" id="tabUnits" aria-controls="prefsUnits">Units</button>
 </div>
 <div role="tabpanel" id="prefsBoat" aria-labelledby="tabBoat" hidden>
+<div id="outing" hidden>
+<small id="outingState">Adventure in progress</small>
+<h3 id="outingTitle"></h3>
+<p id="outingBrief"></p>
+<div><button id="replayAdventure">Replay</button><button id="exitAdventure">Return to sail</button></div>
+</div>
 <div class="launch">
 <label>Location<select id="water"></select></label>
 <label>Boat<select id="vessel"></select></label>
 <p id="boatInfo"></p>
 <button id="launch" class="action">Start new sail</button>
 </div>
+<details id="adventures">
+<summary><i data-lucide="compass"></i>Adventures<i data-lucide="chevron-down"></i></summary>
+<p>Choose a short trip. Your regular sail stays saved.</p>
+<div id="adventureList"></div>
+<p id="adventureOffline" hidden>Download the Apostle Islands or reconnect to start these trips.</p>
+</details>
 <details id="offlineLakes" hidden>
 <summary>Offline lakes</summary>
 <p id="packageNote" role="status"></p>

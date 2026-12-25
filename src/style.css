@@ -91,7 +91,7 @@ body.sighting>:is(footer,header,#dial,#map,#weatherUI,#engine,nav,#compass,#navL
 #sight{position:absolute;top:50%;left:50%;width:148px;height:90px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #fff8);background:linear-gradient(#10212f,#10212f) center/1px 100% no-repeat,linear-gradient(#10212f,#10212f) center/100% 1px no-repeat,repeating-linear-gradient(90deg,#10212f 0 1px,transparent 1px 15px) center/121px 9px no-repeat}
 #sightControls{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);pointer-events:auto;background:#071925ed;border:var(--line);padding:12px;border-radius:18px;width:min(94vw,360px);text-align:center}
 #bearing{font-size:22px}#marked,#skyTime{display:block;font-size:12px;color:#a6deec;margin-top:6px}
-#sightControls :is(#sunSight,#moonSight,#skylineSight){display:inline-block;margin-top:9px;padding:7px 5px}
+#sightControls :is(#sunSight,#moonSight,#skylineSight,#landmarkSight){display:inline-block;margin-top:9px;padding:7px 5px}
 #scope #traffic{max-width:72%}
 @media(max-width:920px){#weatherUI,#engine{top:83px}#scope{max-height:calc(100dvh - 141px)}#sensors span{font-size:11px}#navLeg{top:132px}}
 @media(max-width:740px){header{font-size:18px;gap:4px}header svg{width:28px}nav{gap:4px}nav button{width:32px;height:32px}nav svg.lucide{width:17px}
@@ -405,9 +405,27 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 #visualTools p{margin:8px 0 12px;color:#b6ecf0}
 
 #dockSchool summary{cursor:pointer;padding:14px 0;color:#ace8ee;font-weight:600}
+#adventures,#outing{margin:12px 0;padding:0 14px;border:1px solid #74cdd956;background:#103148;border-radius:14px}
+#adventures summary{display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;color:#b3f4f5;font-weight:600}
+#adventures summary::-webkit-details-marker{display:none}
+#adventures summary svg:last-child{margin-left:auto;width:16px}
+#adventures[open] summary svg:last-child{transform:rotate(180deg)}
+#adventures p,#outing p{margin:0 0 12px;line-height:1.45;font-size:13px}
+#adventures button{grid-template-columns:auto 1fr;gap:3px 12px;width:100%;height:auto;padding:13px 0;border:0;border-top:1px solid #91c4ce45;border-radius:0;text-align:left;justify-items:start;background:none;font:inherit}
+#adventures button svg{grid-row:span 2;color:#ffcd89}
+#adventures button span{font-size:12px;line-height:1.45;color:#c3dbe7}
+#adventures button:hover b,#adventures button:focus-visible b{color:#9ff3f6;text-decoration:underline}
+#adventures button:disabled{opacity:.55}
+#outing{padding:16px}
+#outing h3{margin:8px 0;font:23px/1.1 Georgia,serif}
+#outing div{display:flex;gap:8px;flex-wrap:wrap}
+#outing button{border-radius:10px;width:auto;flex:auto;padding:0 10px;font:600 13px 'Inter Variable'}
+#exitAdventure{background:#175569}
+.adventuring #vesselTitle{color:#ffdb9e}
+.adventuring #prefsBoat>.reset,.docking #adventures,.ashore #below{display:none}
 #dockScore{position:fixed;top:34%;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;max-width:94vw;padding:7px 10px;background:var(--glass);border:var(--line);border-radius:14px;font-size:13px;z-index:2}
 #dockScore button{width:auto;padding:0 10px;border-radius:10px;height:38px}
-.docking :is(#lessonGuide,#dockSchool,.launch,#restartTools,#moveBoat){display:none}
+:is(.docking,.adventuring) :is(#lessonGuide,#dockSchool,.launch,#restartTools,#moveBoat){display:none}
 
 #atlas #courseMode{width:auto;height:36px;font-size:13px;padding:0 14px;margin:6px 0;border-radius:10px}
 #atlas:has(:is(#moveControls,#routeBook,#markTools,#aimTools,#routeOffer):not([hidden])) #courseMode,
@@ -418,4 +436,4 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 #gateList{columns:2;font-size:12px;line-height:1.6;padding-left:22px}
 #gateList .passed{color:#89d7ac;text-decoration:line-through}
 
-.visualFix :is(#courseMode,#circuit),.docking #courseMode{display:none}
+.visualFix :is(#courseMode,#circuit),:is(.docking,.adventuring) #courseMode{display:none}

@@ -1,6 +1,6 @@
 // Publish the cache pointer only after every file is available. A failed
 // update leaves the previous playable version intact.
-export function offlineLakes(waters){
+export function offlineLakes(waters,updateLaunch){
  const $=id=>document.getElementById(id)
  const panel=$('offlineLakes'),list=$('lakeList'),notice=$('packageNote')
  if(!import.meta.env.PROD||window.sailingAssets||!window.isSecureContext||!('serviceWorker' in navigator)||!('caches' in window))return
@@ -13,11 +13,11 @@ export function offlineLakes(waters){
    if(navigator.onLine)return
    for(const option of $('water').options)option.disabled=!keys.some(k=>k.url===base+'saved/'+option.value)
   }catch{for(const option of $('water').options)option.disabled=true}
-  $('launch').disabled=$('water').selectedOptions[0]?.disabled
+  updateLaunch()
  }
  addEventListener('online',()=>{
   for(const option of $('water').options)option.disabled=false
-  $('launch').disabled=false
+  updateLaunch()
  })
  addEventListener('offline',available)
  $('water').addEventListener('change',available)

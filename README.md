@@ -15,7 +15,7 @@ Choose any boat on any of four sailing areas. Tap the lake name or choose **Sett
 | [Apostle Islands, Lake Superior](https://nurkkala.github.io/sailing-sim/) | **Joy**, an Island Packet 38 cutter with a wheel, main, jib and staysail |
 | [Lake Harriet, Minneapolis](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop) | 12-foot training sloop with a tiller, main and jib |
 | [Dowling Lake, Douglas County, Wisconsin](https://nurkkala.github.io/sailing-sim/?lake=dowling&boat=sunfish) | Sunfish with a tiller and a single lateen sail |
-| [Bayfield harbor, Apostle Islands](https://nurkkala.github.io/sailing-sim/) | Choose **Bayfield • off the City Dock** in the chart plotter's start list. The town climbs the hill behind the City Dock, the marina and the Madeline Island ferry. Hold your heading, slow down and **Tie up** along the dock head. Going ashore is unfinished and hidden: add `&ashore=1` to the address and, once tied up, **Go ashore** (`O`) lets you walk the streets with the walking pad or `W A S D`, dragging to look around; **Back aboard** returns you to the boat from anywhere |
+| [Bayfield harbor, Apostle Islands](https://nurkkala.github.io/sailing-sim/) | Choose **Bayfield • off the City Dock** in the chart plotter for a regular sail. To try the final approach or start a walk, open [Adventures](#adventures). |
 | [Hobie 16 on Lake Harriet](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=hobie) | Catamaran with a tiller, main and jib. Move the crew in, onto the hull or out on the trapeze with **Crew** or `T`. Too much wind for where they sit and the windward hull flies: ease the main or send them out |
 
 [See the Minneapolis skyline from Lake Harriet](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sunfish&view=skyline&weather=clear) or [start above the bandshell](https://nurkkala.github.io/sailing-sim/?lake=harriet&boat=sloop&view=shore). Tap **Skyline** in the binoculars or plotter to aim toward downtown. The south basin gives the clearest sightline.
@@ -25,6 +25,18 @@ Choose any boat on any of four sailing areas. Tap the lake name or choose **Sett
 Drag a tiller to the left to turn the bow right. Drag right to turn left. You can use the tiller in cockpit view or the one on the round dial. Port and Stbd indicate where the bow turns when moving forward. Steering reverses when backing up and fades as the boat stops. Release to center. Use the In and Out buttons to trim and ease each sail independently. The bar under each sail shows its power, and the shaded wedge on the round dial marks the no-go zone. Tap a sail's name to douse it or raise it again. The fan button starts a motor, which every boat here has, and shows its control. Ahead and Astern step the throttle from neutral to full either way. Choose wind speed in knots or by Beaufort force. Force 0 gives calm conditions. Each saved sail remembers its simulated wind speed and direction across reloads.
 
 **For simulation only.** Do not use this app for navigation. [Read about the controls, datasets and limitations](CHARTS.md).
+
+## Adventures
+
+Open **Settings → Boat → Adventures** and choose a short trip aboard *Joy*. The simulator saves your regular sail before you leave. Tap the place name in the top left to **Replay**, pick another trip or **Return to sail**. Reloading starts the adventure again.
+
+| Trip | What to do |
+| --- | --- |
+| **Dock at Bayfield** | Start at Slow ahead with the sails down. Hold your course. At the prompt, tap **Astern** once for Neutral. When you slow to 1 kn or less alongside City Dock, tap **Tie up**. You can also go ashore from here. |
+| **Dock at Bayfield and go ashore** | Start tied up. Tap **Go ashore** or press `O`. Walk straight up the pier toward Rittenhouse Avenue with the walking pad or `W A S D`. Drag to look around. **Back aboard** returns you from anywhere in town. |
+| **Visit Raspberry Island Light** | Sail to **WP 1** off the south shore. Look to port. Open the binoculars and tap **Raspberry Island Light** to aim at the tower. The visit finishes offshore. |
+
+To save a shortcut, bookmark the trip after launching it. To play offline, download **Apostle Islands** first. Walking uses an approximate town layout. On a regular Apostle Islands sail, add `&ashore=1` to an existing query to enable it at City Dock.
 
 ## Sailing physics
 
