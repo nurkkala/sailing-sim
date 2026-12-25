@@ -49,11 +49,11 @@ VERBOSE=1 npm test -- ashore.py    # show a test's output
 - Local Mac GPU runs use up to eight workers. In parallel runs the runner executes `test-nav-lights.py` alone first if selected. Use `JOBS=1 gmake test` to check for contention or `JOBS=1 npm test -- nav-lights.py` to isolate a failure. Report the original failure even if the repeat passes.
 - `?warp=N` in the URL (1 to 20) runs the sim clock faster for tests.
 - Do not edit source files while a test run is in progress: the dev server reloads and tests fail for no real reason.
-- On GitHub, pushes and pull requests run logic only. Run relevant browser tests locally before merging. Nightly and manually dispatched runs, including preview and production, run all eight browser groups on SwiftShader. Report local and GitHub results separately.
+- Pushes and pull requests run logic only. Run relevant browser tests locally before merging. For preview, `make preview` runs the full local suite and GitHub checks the Pages artifact with one SwiftShader smoke job. Nightly, `tests-only`, production and previews without a locally tested SHA use all eight GitHub browser groups. Report local and GitHub results separately.
 
 ## Publishing
 
-Follow [the release procedure](CONTRIBUTING.md#publish-preview). Dispatch **Test** from `main` for publication. Use `tests-only` for verification. Only automation moves `preview`, `production`, release tags and `gh-pages`. Never edit a deployment branch, replace both destinations, or run the publisher directly against the repository. If publication stops mid-run, follow [recovery](CONTRIBUTING.md#recover-a-release).
+Follow [the release procedure](CONTRIBUTING.md#publish-preview). Run `make preview` from a clean checkout matching remote main. Let the command supply `tested_sha`. Leave it blank in the Actions UI. Dispatch **Test** from `main` for publication. Use `tests-only` for verification. Only automation moves `preview`, `production`, release tags and `gh-pages`. Never edit a deployment branch, replace both destinations, or run the publisher directly against the repository. If publication stops mid-run, follow [recovery](CONTRIBUTING.md#recover-a-release).
 
 The preview workflow owns `pages-source/<run-id>` while testing and publishing. Leave it alone during branch cleanup. Confirm the temporary branch is gone after success. If it remains, check the run and recovery instructions before taking further action.
 

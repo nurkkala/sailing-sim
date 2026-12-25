@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 746" width="1040" height="746" role="img" aria-labelledby="title desc">
+ <title id="title">Sailing Sim • GitHub Actions Test workflow</title>
+ <desc id="desc">Read each row from left to right. Pushes and pull requests run logic. The preview command runs all tests locally, then GitHub checks the same commit and smoke tests the built files. Manual previews with a blank tested SHA, scheduled runs, tests-only runs and production use eight browser groups. Only preview and owner-approved production runs from main can publish.</desc>
+ <defs>
+  <linearGradient id="sky" x2="1" y2=".25"><stop stop-color="#102e45"/><stop offset="1" stop-color="#155465"/></linearGradient>
+  <g id="arrow" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M0 0h25m-7-7 7 7-7 7"/>
+  </g>
+  <g id="eight" fill="#32708a">
+   <rect width="8" height="8" rx="2"/><rect x="11" width="8" height="8" rx="2"/>
+   <rect x="22" width="8" height="8" rx="2"/><rect x="33" width="8" height="8" rx="2"/>
+   <rect y="11" width="8" height="8" rx="2"/><rect x="11" y="11" width="8" height="8" rx="2"/>
+   <rect x="22" y="11" width="8" height="8" rx="2"/><rect x="33" y="11" width="8" height="8" rx="2"/>
+  </g>
+  <g id="check" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+   <circle r="13"/><path d="m-6 0 4 4 8-9"/>
+  </g>
+  <g id="row" fill="white" stroke="#cfdee6">
+   <rect x="28" y="0" width="254" height="80" rx="12"/>
+   <rect x="335" y="0" width="378" height="80" rx="12"/>
+   <rect x="766" y="0" width="246" height="80" rx="12"/>
+  </g>
+  <g id="flow" color="#51768b">
+   <use href="#arrow" x="296" y="40"/><use href="#arrow" x="727" y="40"/>
+  </g>
+ </defs>
+ <style>
+  text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:19px;font-weight:650;fill:#17354a}
+  .k{font-size:14px;letter-spacing:1.7px;font-weight:700;fill:#456478}
+  .sub{font-size:16px;font-weight:400;fill:#435e70}
+  .mono{font-family:ui-monospace,Menlo,monospace}
+  .sea{fill:#096755}
+  .light{fill:#fff}
+ </style>
+ <rect width="1040" height="746" rx="20" fill="#f3f7fa"/>
+ <path d="M0 20Q0 0 20 0H1020Q1040 0 1040 20V118H0Z" fill="url(#sky)"/>
+ <text x="32" y="37" class="k" style="fill:#8ce4ce">SAILING SIM   /   GITHUB ACTIONS</text>
+ <text x="30" y="87" class="light" style="font-size:40px">Test workflow</text>
+ <g transform="translate(902 9)">
+  <circle cx="58" cy="33" r="20" fill="#ffc978"/>
+  <path d="M-47 74Q-18 45 1 7L1 74Z" fill="#fff"/>
+  <path d="M7 18 43 74H7Z" fill="#97e2eb"/>
+  <path d="M-56 79H51L32 91H-38Z" fill="#fff"/>
+  <path d="M-284 96q29-9 58 0t58 0 58 0 58 0 58 0 58 0 58 0" fill="none" stroke="#69d8cf" stroke-width="3"/>
+ </g>
+ <text x="32" y="151" class="k">TRIGGER</text>
+ <text x="340" y="151" class="k">CHECKS ON GITHUB</text>
+ <text x="771" y="151" class="k">WHEN CHECKS PASS</text>
+ <g transform="translate(0 168)">
+  <use href="#row"/><use href="#flow"/>
+  <text x="46" y="34">Push or pull request</text><text x="46" y="59" class="sub">Any branch</text>
+  <text x="355" y="34">Logic tests</text><text x="355" y="59" class="sub">No browser required</text>
+  <use href="#check" x="794" y="40" color="#51768b"/>
+  <text x="819" y="34">Report results</text><text x="819" y="59" class="sub">Sites unchanged</text>
+ </g>
+ <g transform="translate(0 262)">
+  <rect x="14" y="-5" width="1012" height="122" rx="16" fill="#d6f1eb"/>
+  <rect x="28" y="6" width="254" height="100" rx="12" fill="#fff"/>
+  <rect x="335" y="6" width="378" height="100" rx="12" fill="#fff"/>
+  <rect x="766" y="6" width="246" height="100" rx="12" fill="#086657"/>
+  <g color="#086657"><use href="#arrow" x="296" y="56"/><use href="#arrow" x="727" y="56"/></g>
+  <text x="46" y="34" class="mono sea">gmake preview</text>
+  <text x="46" y="60" class="sub">Full suite on the Mac</text><text x="46" y="84" class="sub">Send the tested commit</text>
+  <text x="355" y="34" class="sea">Logic + 1 browser job</text>
+  <text x="355" y="60" class="sub">Match the commit and build the site</text><text x="355" y="84" class="sub">Check install, helm, chart and Settings</text>
+  <text x="786" y="48" class="light">Publish preview</text>
+  <text x="786" y="77" class="sub mono light">/sailing-sim/preview/</text>
+ </g>
+ <g transform="translate(0 388)">
+  <use href="#row"/><use href="#flow"/>
+  <text x="46" y="34">Preview from Actions</text><text x="46" y="59" class="sub">Leave tested_sha blank</text>
+  <text x="355" y="34">Logic + 8 browser groups</text><text x="355" y="59" class="sub">Full suite on GitHub</text><use href="#eight" x="650" y="31"/>
+  <text x="786" y="34" class="sea">Publish preview</text><text x="786" y="59" class="sub">Production unchanged</text>
+ </g>
+ <g transform="translate(0 480)">
+  <use href="#row"/><use href="#flow"/>
+  <text x="46" y="34">Nightly or tests-only</text><text x="46" y="59" class="sub">08:17 UTC or on request</text>
+  <text x="355" y="34">Logic + 8 browser groups</text><text x="355" y="59" class="sub">Full suite on GitHub</text><use href="#eight" x="650" y="31"/>
+  <use href="#check" x="794" y="40" color="#51768b"/>
+  <text x="819" y="34">Report results</text><text x="819" y="59" class="sub">Sites unchanged</text>
+ </g>
+ <g transform="translate(0 572)">
+  <use href="#row"/><use href="#flow"/>
+  <text x="46" y="34">Approved release</text><text x="46" y="59" class="sub">Preview SHA + version</text>
+  <text x="355" y="34">Logic + 8 browser groups</text><text x="355" y="59" class="sub">Test the reviewed preview commit</text><use href="#eight" x="650" y="31"/>
+  <text x="786" y="34" class="sea">Publish production</text><text x="786" y="59" class="sub">Promote files and tag</text>
+ </g>
+ <path d="M28 675H1012" stroke="#c5d6de"/>
+ <g transform="translate(47 708)" stroke="#91500f" stroke-width="2.5" fill="none" stroke-linecap="round">
+  <rect x="-11" y="-2" width="22" height="16" rx="4"/><path d="M-7-2v-5a7 7 0 0 1 14 0v5M0 4v4"/>
+ </g>
+ <text x="78" y="715" style="font-size:17px">Only runs from main can publish. A failed check stops publication. Production requires owner approval.</text>
+</svg>

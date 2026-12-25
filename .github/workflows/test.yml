@@ -1,6 +1,6 @@
 name: Test
 # Logic tests run on every push and pull request and take a few seconds.
-# Browser coverage runs nightly and on manual dispatch, including both publishing destinations.
+# Locally tested previews check the Pages artifact. Other browser runs use all eight groups.
 on:
   push:
   pull_request:
@@ -11,6 +11,9 @@ on:
         type: choice
         default: tests-only
         options: [tests-only, preview, production]
+      tested_sha:
+        description: Preview only — set by make preview after local tests. Leave blank for full GitHub tests.
+        type: string
       approved_sha:
         description: Production only — full SHA of the reviewed preview
         type: string
@@ -45,6 +48,11 @@ jobs:
         env:
           APPROVED_SHA: ${{ inputs.approved_sha }}
         run: test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+      - name: Check the locally tested preview commit
+        if: inputs.destination == 'preview' && inputs.tested_sha != ''
+        env:
+          TESTED_SHA: ${{ inputs.tested_sha }}
+        run: test "$(git rev-parse HEAD)" = "$TESTED_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -54,10 +62,10 @@ jobs:
         env:
           KIND: unit
       - name: Build the requested site without deployment credentials
-        if: github.ref == 'refs/heads/main' && inputs.destination == 'preview'
+        if: inputs.destination == 'preview'
         run: npm run pages
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main' && inputs.destination == 'preview'
+        if: inputs.destination == 'preview'
         with:
           name: pages-build
           path: docs/
@@ -65,6 +73,7 @@ jobs:
           if-no-files-found: error
           retention-days: 2
   browser:
+    needs: logic
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -72,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: ${{ fromJSON(inputs.destination == 'preview' && inputs.tested_sha == github.sha && '["smoke"]' || '[1,2,3,4,5,6,7,8]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,13 +102,18 @@ jobs:
       - run: npm ci
       - run: pip install playwright
       - run: python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        if: matrix.shard == 'smoke'
+        with:
+          name: pages-build
+          path: docs
       # The runner image has no /usr/bin/chromium, so the tests fall back to Playwright's Chromium.
       - run: npm test
         env:
           CHROMIUM: ''
           GPU: '0'
-          KIND: browser
-          SHARD: ${{ matrix.shard }}/8
+          KIND: ${{ matrix.shard == 'smoke' && 'smoke' || 'browser' }}
+          SHARD: ${{ matrix.shard != 'smoke' && format('{0}/8', matrix.shard) || '' }}
   publish:
     needs: [pin, logic, browser]
     if: >-

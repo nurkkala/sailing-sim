@@ -118,6 +118,8 @@ Review the diff, stage only the intended files, commit, and push with `git push 
 
 ### Where rendering runs
 
+[![The Test workflow runs logic on pushes, smoke checks for locally tested previews and eight browser groups for full runs.](diagrams/test-workflow.svg)](diagrams/test-workflow.svg)
+
 | Browser test work | Local `GPU=0` | Local Mac default | GitHub browser jobs |
 | --- | --- | --- | --- |
 | Simulation and controls | CPU | CPU | CPU |
@@ -128,7 +130,14 @@ Review the diff, stage only the intended files, commit, and push with `git push 
 
 On a local Mac, `make test`, `npm test` and individual Playwright scripts request GPU acceleration by default. Actual hardware use depends on Chromium and the available driver. Other platforms and CI default to SwiftShader. Use `GPU=1` to request acceleration or `GPU=0` to force software rendering. The graphics timing test always uses SwiftShader to exercise automatic quality reduction.
 
-Run relevant browser tests locally before merging. A push does not start work on your Mac. GitHub splits the browser suite across eight Linux runners on nightly and manual runs, including both publishing destinations. Each serves its own build. GitHub Pages serves files to visitors, whose browsers normally use a local GPU. Logic tests use no 3D renderer.
+Run relevant browser tests locally before merging. A push does not start work on your Mac. GitHub Pages serves files to visitors, whose browsers normally use a local GPU. Logic tests use no 3D renderer.
+
+| Trigger | Local tests started by the command | GitHub checks |
+| --- | --- | --- |
+| Push or pull request | None | Logic |
+| `make preview` | Full suite, Mac GPU by default | Logic and one SwiftShader job on the Pages artifact |
+| Preview from Actions with `tested_sha` blank | None | Logic and all eight browser groups |
+| Nightly, manual `tests-only` or production | None | Logic and all eight browser groups |
 
 [The Chromium launcher](tools/browser.py) selects the renderer. The simulation still runs on the CPU. In browser tests, wait for the scene to change before inspecting it. A fixed delay can expire before a slow renderer draws the next frame.
 
@@ -158,12 +167,14 @@ git branch -d feature/anchor-drag
 
 ## Publish preview
 
-1. Run `make preview` to request a build of **remote main**. Local edits and feature commits outside main are excluded. Alternatively, open [Test → Run workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml). Choose **main** under *Use workflow from* and **preview** as the destination. Leave both production fields blank.
-2. Watch `pin`, the logic job and all eight browser jobs. The workflow tests and builds the selected main commit with read-only repository access. A separate job holds the exact source on `pages-source/<run-id>` while tests run. The publishing job replaces only the `preview/` directory on `gh-pages`.
+1. Start with a clean checkout matching `origin/main`. Run `make preview` once. The [preview command](tools/request-preview.sh) runs the full local suite, ignoring `KIND` and `SHARD` filters. It checks for edits and compares HEAD with remote main before and after testing. If either changes or a test fails, it stops before dispatch. Run `make status` and review the change or failure before retrying.
+2. Record the local result and follow the GitHub run. The command supplies the full commit as `tested_sha`. GitHub rejects a mismatch, runs logic and builds the site. The **browser (smoke)** job downloads that artifact and checks installation, startup, helm, chart and Settings on SwiftShader. The publisher uses the same artifact and replaces only `preview/`. A separate `pin` job holds the dispatched source on `pages-source/<run-id>`.
 3. Wait for the publishing job to confirm the Pages build and advance `preview`. Check that `unpin` removed the temporary branch. Fetch again and record `git rev-parse origin/preview` alongside the run URL.
 4. Use the [acceptance checklist](ACCEPTANCE.md) to record the build and device results. Open [preview](https://nurkkala.github.io/sailing-sim/preview/) in a fresh browser profile. Exercise the changed behavior and check the helm, chart and lake selection. For offline changes, also test an installed app after disconnecting and relaunching. Record the device, result and any gaps.
 
-If the build needs a fix, work from current `main` and publish a new preview. Review the new SHA before promotion.
+**Full GitHub fallback.** If local browser testing is unavailable, open [Test → Run workflow](https://github.com/nurkkala/sailing-sim/actions/workflows/test.yml), select `main` and choose `preview`. Leave all SHA and version inputs blank. Confirm all eight browser groups pass. The local SHA is a report from the caller, so let `make preview` supply it only after the tests pass.
+
+To reproduce the short checks locally, run `make build` followed by `GPU=0 KIND=smoke npm test`. These checks use the existing `docs/` files. If the build needs a fix, work from current `main` and publish a new preview. Review the new SHA before promotion.
 
 ## Prepare a release draft
 

@@ -54,8 +54,8 @@ test: ## Run simulator tests (Mac GPU, up to 8 workers, JOBS=1 for serial, GPU=0
 
 # --- Publishing from remote main
 .PHONY: preview production guard-release
-preview: ## Request a preview build in GitHub Actions
-	gh workflow run test.yml --ref main -f destination=preview
+preview: ## Test remote main locally, then request preview with GitHub smoke checks
+	bash tools/request-preview.sh
 
 # Compare against the SHA recorded during review, even if preview moved since then.
 guard-release:

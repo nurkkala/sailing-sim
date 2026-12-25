@@ -14,8 +14,11 @@ const only=process.argv.slice(2)
 // A long test that takes its sections as arguments runs as several entries, so workers can share it.
 const parts={'test-persistence.py':[['apostles'],['harriet'],['wind','speed'],['corrupt','unavailable']]}
 // KIND=unit runs only the logic tests, which need no browser or server and finish in a second or two. KIND=browser runs the rest.
-const kind=process.env.KIND||'all'
-let tests=readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))&&(kind==='all'||(kind==='unit')===f.endsWith('.mjs'))).sort()
+const kind=process.env.KIND||'all',smoke=kind==='smoke'
+// The smoke job serves the exact downloaded Pages artifact. Missing checks must fail.
+if(smoke&&(only.length||process.env.SHARD))throw Error('Preview smoke checks cannot be filtered or sharded')
+let tests=smoke?['install','pages','sailing','settings'].map(name=>['test-'+name+'.py']):
+ readdirSync('tools').filter(f=>/^test-.*\.(mjs|py)$/.test(f)&&(!only.length||only.some(w=>f.includes(w)))&&(kind==='all'||(kind==='unit')===f.endsWith('.mjs'))).sort()
  .flatMap(f=>(parts[f]||[[]]).map(args=>[f,...args]))
 // SHARD=2/6 runs the second of six roughly equal shares, so several machines can split the suite.
 // Rough seconds on a hosted runner for the slow ones. Anything else counts as half a minute.
@@ -81,7 +84,7 @@ const run=([file,...args],env)=>new Promise(done=>{
  child.on('close',code=>{clearTimeout(timer);done([code===0,out])})
 })
 
-const out=mkdtempSync(join(tmpdir(),'sailing-sim-'))
+const out=smoke?join(root,'docs'):mkdtempSync(join(tmpdir(),'sailing-sim-'))
 const servers=[]
 let failed=[]
 try{
@@ -89,12 +92,14 @@ try{
  const env={ENGINE:'chromium',...process.env,PAGES_BUILD:out}
  // Logic tests alone need neither a build nor a server.
  if(tests.some(t=>t[0].endsWith('.py'))){
-  await build({logLevel:'error',build:{outDir:out,emptyOutDir:true}})
+  if(!smoke)await build({logLevel:'error',build:{outDir:out,emptyOutDir:true}})
   servers.push(await preview({logLevel:'warn',build:{outDir:out},preview:{host:'127.0.0.1',port:3000,strictPort:true}}))
   // Some tests read module variables, which only the unbundled source exposes.
-  const dev=await createServer({logLevel:'warn',server:{host:'127.0.0.1',port:0}})
-  servers.push(await dev.listen())
-  env.DEV_URL=`http://127.0.0.1:${dev.httpServer.address().port}/`
+  if(!smoke){
+   const dev=await createServer({logLevel:'warn',server:{host:'127.0.0.1',port:0}})
+   servers.push(await dev.listen())
+   env.DEV_URL=`http://127.0.0.1:${dev.httpServer.address().port}/`
+  }
  }
  if(jobs>1)console.log(`Running up to ${jobs} tests at a time`)
  await runTests(tests,jobs,async test=>{
@@ -106,7 +111,7 @@ try{
  })
 }finally{
  for(const s of servers)await s.close()
- rmSync(out,{recursive:true,force:true})
+ if(!smoke)rmSync(out,{recursive:true,force:true})
 }
 console.log(failed.length?`${failed.length} of ${tests.length} tests failed: ${failed.join(', ')}`:`All ${tests.length} tests passed`)
 process.exit(failed.length?1:0)
