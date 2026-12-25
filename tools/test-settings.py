@@ -1,5 +1,5 @@
 """Settings tabs on a phone, including large text and landscape."""
-import os
+import os,subprocess
 from playwright.sync_api import sync_playwright
 from browser import chromium
 
@@ -14,12 +14,19 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
     def tap(id):page.locator('#'+id).tap()
     def active(name):
+        assert page.locator('#buildInfo').is_visible()
+        assert page.locator('#buildInfo').bounding_box()['y']>=0
         assert page.locator('[role=tab][aria-selected=true]').all_text_contents()==[name]
         assert page.locator('[role=tabpanel]:visible').count()==1
         assert page.locator('#prefs'+name).is_visible()
         assert page.evaluate("""()=>[...document.querySelectorAll('#prefs,#prefs [role=tablist],#prefs [role=tabpanel]:not([hidden])')].every(el=>el.scrollWidth<=el.clientWidth+1)"""),name
     tap('settings')
     active('Boat')
+    if os.getenv('PAGES_BUILD') and os.path.exists('.git'):
+        sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+        assert page.inner_text('#buildSite')=='Local build'
+        assert page.inner_text('#buildRevision') in (sha[:7],sha[:7]+'+')
+        assert page.get_attribute('#buildRevision','title') in (sha,sha+'+')
     tap('tabSail')
     page.select_option('#reef','2')
     for name in ['Sail','Weather','Display','Units']:

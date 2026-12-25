@@ -319,7 +319,10 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 /* Scroll only the active settings page so the tabs stay under the thumb. */
 #panel:has(#prefs:not([hidden])){padding:0;overflow:hidden;width:min(460px,calc(95vw/var(--text,1)))}
 #prefs{display:flex;flex-direction:column;height:min(630px,calc(91dvh/var(--text,1)));container-type:inline-size;color-scheme:dark}
-#prefs h2{margin:19px 24px 16px;font-size:29px}
+#prefs .prefsTitle{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:19px 64px 16px 24px}
+#prefs h2{margin:0;font-size:29px}
+#buildInfo{font-size:12px;color:#b3c9d7;user-select:text;-webkit-user-select:text}
+#buildRevision{font:600 12px ui-monospace,monospace;color:#99eff5;text-underline-offset:3px}
 #prefs [role=tablist]{display:flex;flex:none;padding:0 10px;border-bottom:1px solid #91e1eb42}
 #prefs [role=tab]{flex:1 0 auto;width:auto;padding:0 4px;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:#b3c9d7;font:550 13px 'Inter Variable';backdrop-filter:none;min-width:0}
 #prefs [role=tab]:hover{background:#ffffff0a}
@@ -336,8 +339,13 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
  #prefs [role=tabpanel]{padding:16px}
 }
 @media(max-height:540px){
- #prefs h2{font-size:23px;margin:12px 16px 6px}
+ #prefs .prefsTitle{margin:12px 56px 6px 16px}
+ #prefs h2{font-size:23px}
  #panel:has(#prefs:not([hidden])) #close{top:6px;right:12px}
+}
+@container (max-width:355px){
+ #prefs .prefsTitle{margin-inline:16px}
+ #prefs h2{width:100%;padding-right:44px}
 }
 /* WebKit can include the full option text in the label's scroll width. */
 #prefs label:has(select){overflow:clip;padding-inline:3px;margin-inline:-3px}

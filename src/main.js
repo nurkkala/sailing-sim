@@ -50,6 +50,17 @@ import {setCrew} from './boats/hobie.js'
 import {side as hullOffset} from './boats/hobie-plan.js'
 import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan} from 'lucide'
 const $=id=>document.getElementById(id)
+// Promotion copies the preview bytes unchanged. Only the URL tells us the destination.
+const pages=location.hostname==='nurkkala.github.io'
+const site=window.sailingAssets||location.protocol==='file:'?'Offline':
+ pages?(location.pathname.startsWith('/sailing-sim/preview/')?'Preview':'Production'):'Local'
+const revision=__BUILD_REVISION__,buildLink=$('buildRevision')
+$('buildSite').textContent=site+' build'
+buildLink.textContent=revision?revision.slice(0,7)+(revision.endsWith('+')?'+':''):'unknown'
+if(revision){
+ buildLink.title=revision
+ if(pages&&!revision.endsWith('+'))buildLink.href='https://github.com/nurkkala/sailing-sim/commit/'+revision
+}
 if(!$("scene").getContext("webgl2",{antialias:true,powerPreference:"high-performance"})){$("loading").textContent="To sail, open in a browser with WebGL 2 and hardware acceleration enabled."}
 const renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'})
 // Highlights roll off as they do on film, leaving ordinary colours as they are.

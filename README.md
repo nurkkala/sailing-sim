@@ -6,6 +6,8 @@
 
 [Changelog](CHANGELOG.md) · [Try the preview](https://nurkkala.github.io/sailing-sim/preview/) · [Roadmap](https://github.com/nurkkala/sailing-sim/issues/51)
 
+Open **Settings** to see which build is running. Every tab shows the site and the first seven characters of the Git commit. On preview and production, tap the commit to open it on GitHub. The ID stays with the loaded copy, including a downloaded lake. On local and standalone builds, `+` marks uncommitted changes at build time and `unknown` means Git information was unavailable.
+
 Choose any boat on any of four sailing areas. Tap the lake name or choose **Settings → Boat**, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
 
 | Quick start | Rig and controls |
