@@ -373,9 +373,30 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 #walkPad #quickRun{color:#ffe2a6;border-color:#c9a45c;background:#103647ed;padding:0 3px;white-space:nowrap}
 #walkPad #quickRun.fast{background:#ffe2a6;color:#103647}
 .ashore #walkPad{display:flex}
+.returning #walkPad{display:none}
 .ashore #boatCoords{white-space:pre-line;line-height:1.45}
 .ashore #position{padding-right:38px}
 .ashore #atlas #center{border-color:#83cfff;background:#103f66}
+.ashore:not(.visualFix) #atlas :is(#courseMode,#raceTools,#circuit,#routeTools,#routeStatus,#leg,#moveBoat,#restartTools,#berth,p:has(#underway)){display:none}
+#shorePlace{flex:1;min-width:0;height:40px;color-scheme:dark}
+#goHere{width:auto;height:40px;padding:0 13px;font:600 14px 'Inter Variable';border-radius:11px;background:#ffdc8b;color:#102d42}
+#shoreHint{color:#d7edf9;font-size:13px;line-height:1.3}
+#bayfieldCredit{display:block;margin:5px auto 3px;color:#b9dced;text-align:center;font-size:11px}
+.ashore:not(.visualFix) #atlas p:has(#guideDepth){display:none}
+@media(min-width:860px){
+ .ashore #panel:has(#shoreTravel:not([hidden])){width:min(1120px,96vw)}
+ .ashore #atlas:has(#shoreTravel:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,30%);grid-template-rows:auto auto auto auto 1fr;column-gap:24px;align-items:start}
+ .ashore #atlas #chartFrame{grid-area:1/1/6/2;width:min(100%,94dvh)}
+ .ashore #chart{max-height:79dvh}
+ .ashore #bayfieldCredit{grid-area:6/1}
+ .ashore #atlas :is(#position,h2,#shoreTravel,.line:has(#center),.chart-tools){grid-column:2}
+ .ashore #position{margin-top:8px}
+ .ashore #shoreTravel .line{display:grid;grid-template-columns:100%;gap:10px}
+ .ashore #shorePlace,.ashore #goHere{width:100%}
+ .ashore #shoreHint{min-height:4em}
+ .ashore #atlas .line:has(#center){margin:16px 0 12px;border-top:var(--line);padding-top:16px}
+ .ashore #atlas #boatCoords{font-size:11px}
+}
 .ashore footer,.ashore #dial,.ashore #quickSecure{display:none}
 .ashore #quickAshore{bottom:88px}
 .clean #walkPad{display:none}

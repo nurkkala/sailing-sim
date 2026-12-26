@@ -284,10 +284,16 @@
  <p id="circuitProgress" role="status"></p>
  <ol id="gateList"></ol>
 </details>
+<div id="shoreTravel" hidden>
+ <div class="line"><select id="shorePlace" aria-label="Visit a Bayfield landmark"><option value="">Pick a spot or landmark</option><option value="dock">City Dock</option></select>
+ <button id="goHere" disabled>Go here</button></div>
+ <p id="shoreHint" role="status"></p>
+</div>
 <div id="chartFrame">
  <canvas id="chart" width="1200" height="1000" aria-label="Tap open water to add waypoints"></canvas>
  <span id="aim" hidden aria-hidden="true"></span>
 </div>
+<a id="bayfieldCredit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Bayfield · © OpenStreetMap contributors</a>
 <div class="line" id="routeStatus"><strong id="routeCount" role="status"></strong><button id="sailRoute" hidden>Back to helm</button></div>
 <div id="leg" aria-live="polite"></div>
 <div class="line plot-tools"><button id="center">Locate</button><button id="centerBoat" hidden>Locate boat</button><button id="moveBoat">Move boat</button><button id="shoreView" hidden>Shore view</button><button id="skylineView" hidden>Skyline</button></div>

@@ -46,7 +46,7 @@ with sync_playwright() as p:
  assert page.is_visible('#walkPad')
  tap('#map')
  wait('#position','Ashore · City Dock')
- wait('#boatCoords','Facing 304°')
+ wait('#boatCoords','Facing 270°')
  tap('#centerBoat')
  tap('#center')
  tap('#close')

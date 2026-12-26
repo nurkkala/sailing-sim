@@ -38,7 +38,7 @@ Open **Settings → Boat → Adventures** and choose a short trip aboard *Joy*. 
 
 While walking, tap the round chart or press `M`. The **You** marker shows where you stand and its blue pointer shows which way you face. **Locate me** and **Locate boat** switch the chart between you and the boat without moving either.
 
-To save a shortcut, bookmark the trip after launching it. To play offline, download **Apostle Islands** first. Walking uses an approximate town layout. On a regular Apostle Islands sail, add `&ashore=1` to an existing query to enable it at City Dock.
+To save a shortcut, bookmark the trip after launching it. To play offline, download **Apostle Islands** first. [Walking in Bayfield](CHARTS.md#walk-or-jump-to-a-landmark) uses local [OpenStreetMap](https://www.openstreetmap.org/copyright) streets and building outlines. Cycle **↻ 1×** through Run 3× and Sprint 9×, or hold Shift. Open the chart with **M**, pick a spot or **Old Rittenhouse Inn**, then tap **Go here**. **Back aboard** flies back to Joy. **Skip** returns immediately. On a regular Apostle Islands sail, add `&ashore=1` to an existing query to enable it at City Dock.
 
 ## Sailing physics
 

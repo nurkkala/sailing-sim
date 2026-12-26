@@ -1,6 +1,10 @@
 // Bayfield as scenery: the town, the City Dock, the marina and the ferry, built from the plan in bayfield.js.
 import * as T from 'three'
 import {land} from './geography.js'
+import {bayfieldMap} from './voyage.js'
+import {pave,signposts,short} from './streets.js'
+import {streetscape} from './buildings.js'
+import {rittenhouse} from './rittenhouse.js'
 import * as plan from './bayfield.js'
 import {footing,deckHeight,floatHeight} from './ashore.js'
 const {sin,cos,atan2,hypot,floor,PI}=Math,rad=PI/180
@@ -15,7 +19,7 @@ const cyl=(p,color,x,y,z,r,h)=>solid(p,new T.CylinderGeometry(r,r,h,12),color,x,
 const mainland=land.find(area=>!area.name&&!area.surround),edges=[]
 if(mainland)mainland.edge.forEach(([x,z],i)=>{
  const [X,Z]=mainland.edge[(i+1)%mainland.edge.length]
- if(Math.max(z,Z)>=28800&&Math.min(z,Z)<=30600)edges.push([x,z,X,Z])
+ if(Math.max(z,Z)>=28800&&Math.min(z,Z)<=30700)edges.push([x,z,X,Z])
 })
 function ashore(x,z){
  let inside=false
@@ -23,14 +27,14 @@ function ashore(x,z){
  return inside
 }
 const height=mainland?plan.heightOn(mainland):()=>2
-export const town=mainland?plan.town(ashore,height):{buildings:[],trees:[]}
+export const town=mainland&&bayfieldMap?plan.town(ashore,height,bayfieldMap):{buildings:[],trees:[],roads:[],landmarks:[]}
 // Where a person can walk once ashore.
 export const walkable=footing(plan,town.buildings,ashore,height)
-let lit=null
+const lit=[]
 
 export function addHarbor(scene,woods){
  // Repeated parts are instanced: boxes, roof slopes, gable ends and boat hulls.
- const boxes=[],slopes=[],ends=[],glass=[],glow=[],hulls=[]
+ const boxes=[],slopes=[],ends=[],glass=[],glow=[],hulls=[],windows=[],lights=[]
  const part=(list,color,x,y,z,w,h,d,yaw=0,pitch=0)=>list.push([color,x,y,z,w,h,d,yaw,pitch])
  let seed=1883
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
@@ -52,79 +56,51 @@ export function addHarbor(scene,woods){
   if(rows){put(boxes,0x3a2a22,0,1.05,b.d/2+.09,1.05,2.1,.12);put(boxes,0x9a958a,0,.1,b.d/2+.6,1.7,.24,1)}
   return put
  }
- const paint=[0xf4f0e6,0xf4f0e6,0xece3cc,0xd3dcd9,0xdccca6,0xbcc8b4,0xa3b1bb,0xcfa98e]
- const shingle=[0x4a4846,0x5d4a42,0x39424a,0x6d2f27]
- const brick=[0x8c4a3a,0x7a3f33,0x9b5b45,0x74503f,0xcbb89a,0xd8d2c4,0x58646e,0x8a6a4a]
- const brownstone=0x7d4c3b
- for(const b of town.buildings){
-  if(b.kind==='house'){
-   const wall=3+(b.floors-1)*2.6
-   gabled(b,wall,Math.min(4.4,b.d*.34),paint[b.tone],shingle[b.tone%4],b.floors)
-  }else if(b.kind==='store'){
-   // A flat-roofed block with a cornice, shop glass at the street and windows above.
-   const put=frame(b),wall=b.floors*3.4+.7
-   put(boxes,0x6b6459,0,-1.4,0,b.w+.2,3,b.d+.2)
-   put(boxes,brick[b.tone],0,wall/2,0,b.w,wall,b.d)
-   put(boxes,0x3f3a36,0,wall+.2,0,b.w+.5,.4,b.d+.5)
-   const n=Math.max(2,floor(b.w/3.2))
-   for(const side of [-1,1]){
-    put(pane(),0x2b424c,0,1.6,side*(b.d/2+.04),b.w*.78,2.1,.1)
-    put(boxes,0x3a2a22,0,1.1,side*(b.d/2+.1),1.2,2.2,.12)
-    for(let row=1;row<b.floors;row++)for(let i=0;i<n;i++)
-     put(pane(),0x2b424c,b.w*((i+.5)/n-.5),1.9+row*3.4,side*(b.d/2+.04),1.1,1.7,.1)
-   }
-  }else if(b.kind==='steeple'){
-   // The nave runs back from a tower at the lake end. Its ridge follows the nave, so the plan is turned a quarter.
-   const nave={...b,w:b.d,d:b.w,yaw:b.yaw+PI/2}
-   const put=gabled(nave,9,7.5,brownstone,0x3d4244)
-   put(boxes,brownstone,-b.d/2-2.4,11,0,6.2,22,6.2)
-   put(boxes,0xd9d2c0,-b.d/2-2.4,20.4,0,6.6,.5,6.6)
-   const spire=new T.Mesh(new T.ConeGeometry(4.5,16,4),new T.MeshLambertMaterial({color:0x3c4a44})),u=-b.d/2-2.4
-   spire.position.set(b.x+cos(nave.yaw)*u,b.y+30,b.z-sin(nave.yaw)*u)
-   spire.rotation.y=b.yaw+PI/4;scene.add(spire)
-  }else if(b.kind==='chapel'){
-   const nave={...b,w:b.d,d:b.w,yaw:b.yaw+PI/2}
-   const put=gabled(nave,4.4,5.2,0x7b6a58,0x44403c)
-   put(boxes,0x7b6a58,-b.d/2+1.5,11,0,2.1,3,2.1)
-   put(boxes,0x44403c,-b.d/2+1.5,13,0,2.6,1,2.6)
-  }else if(b.kind==='courthouse'){
-   // Brownstone, two tall floors, a pediment on columns facing the lake and a cupola.
-   const put=gabled(b,10.5,4.2,0x8a5a44,0x4a4f52,2)
-   for(let i=0;i<4;i++)put(boxes,0xe9e2d0,(i-1.5)*3.4,5,b.d/2+2.4,.75,10,.75)
-   put(boxes,0xe9e2d0,0,10.3,b.d/2+1.5,13,.8,3.4)
-   put(boxes,0xe9e2d0,0,16.4,0,4.6,4.4,4.6)
-   put(boxes,0x4a4f52,0,19,0,5.2,.8,5.2)
-  }else if(b.kind==='mansion'){
-   // Old Rittenhouse Inn: red with white trim on a brownstone base, a gabled pavilion to the front and dormers above the porch.
-   const red=0x8f2f2a,white=0xf4f0e6,roof=0x3f4447
-   const put=gabled(b,8.8,5.2,red,roof,3)
-   put(boxes,brownstone,0,.5,0,b.w+.5,1.2,b.d+.5)
-   // The front pavilion's own gable faces the lake.
-   gabled({...b,x:b.x+cos(b.yaw)*-3.5+sin(b.yaw)*(b.d/2+1.2),z:b.z-sin(b.yaw)*-3.5+cos(b.yaw)*(b.d/2+1.2),w:5.2,d:6.4,yaw:b.yaw+PI/2},9.6,3.4,red,roof,3)
-   for(const u of [3,7])gabled({...b,x:b.x+cos(b.yaw)*u+sin(b.yaw)*(b.d/2-2.2),z:b.z-sin(b.yaw)*u+cos(b.yaw)*(b.d/2-2.2),w:2.2,d:2.6,yaw:b.yaw+PI/2},10.2,1.5,red,roof,0)
-   // The porch wraps the front and the downhill side: a deck, a roof and a row of white posts.
-   put(boxes,0xb9a888,0,1.1,b.d/2+1.6,b.w+3.4,.25,3.2);put(boxes,roof,0,4.3,b.d/2+1.6,b.w+3.8,.25,3.6)
-   put(boxes,0xb9a888,b.w/2+1.6,1.1,0,3.2,.25,b.d);put(boxes,roof,b.w/2+1.6,4.3,0,3.6,.25,b.d+.4)
-   for(let i=0;i<9;i++)put(boxes,white,(i-4)*(b.w+3)/8,2.7,b.d/2+3.05,.2,3,.2)
-   for(let i=0;i<5;i++)put(boxes,white,b.w/2+3.05,2.7,(i-2)*b.d/4.4,.2,3,.2)
-   put(boxes,white,0,8.75,b.d/2+.05,b.w+.1,.3,.12)
-   put(boxes,brownstone,-b.w/2+2.5,14.3,-2,1.1,3.4,1.1)
-  }else if(b.kind==='inn'){
-   const put=gabled(b,9.4,3.6,0xe9dfc5,0x6d2f27,3)
-   put(boxes,0xb9a888,0,3,b.d/2+1.5,b.w,.25,3)
-   for(let i=0;i<7;i++)put(boxes,0xf4f0e6,(i-3)*b.w/6.2,1.5,b.d/2+2.8,.22,3,.22)
-  }else if(b.kind==='shed'){
-   // The marina's boat shed: metal, tall doors to the water.
-   const put=gabled({...b,w:b.d,d:b.w,yaw:b.yaw+PI/2},9,2.6,0x6f8794,0x8d979c,0)
-   put(boxes,0x39444b,b.d/2+.05,3.6,0,.12,7,9)
-  }else if(b.kind==='station'){
-   // Coast Guard station: white under a red roof, with a lookout.
-   const put=gabled(b,6.2,2.8,0xf4f1ea,0x9e2b22,2)
-   put(boxes,0xf4f1ea,b.w/2-2.5,9.5,0,3.4,4.6,3.4)
-   put(boxes,0x9e2b22,b.w/2-2.5,12,0,4.1,.5,4.1)
-   put(boxes,0xdddddd,-b.w/2+2,11,b.d/2+3,.16,17,.16)
-  }else{
-   gabled(b,2.9,1.2,0xf4f0e6,0x39424a)
+ const brownstone=0x975942,cream=0xf4e9d2
+ streetscape(scene,town,height,{
+  box:(...args)=>part(boxes,...args),
+  pane:(...args)=>part(random()<.45?lights:windows,0xffffff,...args)
+ })
+ for(const b of town.landmarks){
+  const {kind}=b
+  if(kind==='mansion'){
+   rittenhouse(b,{frame,boxes,ends,slopes,pane,random,height})
+   continue
+  }
+  // Turn the wall dimensions into the local frame of the entrance.
+  const face=Math.abs(cos(b.yaw))>.5?b:{...b,w:b.d,d:b.w}
+  const put=frame(face)
+  if(kind==='steeple'||kind==='chapel'){
+   const tall=kind==='steeple',tint=tall?brownstone:0x795b47,w=tall?6:3
+   const nave={...b,w:b.w-2.2,d:b.d*.83,yaw:0}
+   gabled(nave,tall?8.9:4.1,tall?6.4:4.9,tint,0x403d38)
+   const h=tall?20:10,z=face.d/2-w/2
+   put(boxes,tint,0,h/2,z,w,h,w)
+   put(boxes,cream,0,h-.45,z,w+.38,.38,w+.38)
+   put(boxes,0x54341d,0,1.48,face.d/2+.08,2.05,2.96,.2)
+   for(const side of [-1,1])put(glass,0x263747,side*w*.15,h*.81,face.d/2+.05,w*.16,h*.18,.12)
+   const rose=cyl(scene,0x354351,b.x+sin(b.yaw)*(face.d/2+.09),b.y+h*.43,b.z,tall?1.3:.74,.17)
+   rose.rotation.z=PI/2
+   const spire=solid(scene,new T.ConeGeometry(w*.84,tall?10:4,4),0x3c4543,b.x+sin(b.yaw)*z,b.y+h+(tall?5:2),b.z)
+   spire.rotation.y=PI/4
+  }else if(kind==='courthouse'||kind==='library'){
+   const library=kind==='library',h=library?7:11,w=library?7:10
+   const hall={...face,d:face.d-2.6,z:b.z-cos(b.yaw)*1.25}
+   gabled(hall,h,3.2,library?0x8f4634:brownstone,0x45454a,library?1:2)
+   const front=face.d/2
+   put(ends,library?cream:brownstone,0,h,front-1.9,4.6,2.65,w,PI/2)
+   put(slopes,0x45454a,0,h,front-1.9,5.1,2.9,w+.65,PI/2)
+   put(boxes,cream,0,h-.18,front-.86,w+.34,.44,2.4)
+   for(let i=0;i<4;i++)put(boxes,library?cream:brownstone,(i-1.5)*(w-.85)/3,h/2,front-.44,.62,h,.6)
+   for(let j=0;j<7;j++)put(boxes,0xa48a72,0,.82-j*.19,front-.34+j*.32,w,.24,.42)
+   put(boxes,0x513226,0,2.45,front-2.44,2,3.4,.26)
+  }else if(kind==='station'){
+   gabled(face,6.2,2.8,0xf4f1ea,0x9e2b22,2)
+   put(boxes,0xf4f1ea,face.w/2-4,9,0,3.4,4.6,3.4)
+   put(boxes,0x9e2b22,face.w/2-4,11.35,0,4.1,.5,4.1)
+   put(boxes,0xdddddd,-face.w/2+2,9,face.d/2+.5,.16,17,.16)
+  }else if(kind==='shed'||kind==='booth'){
+   gabled(face,3.3,1.44,kind==='booth'?cream:0x87a8af,0x39424a)
   }
  }
 
@@ -133,6 +109,10 @@ export function addHarbor(scene,woods){
  for(const {from,to,width} of plan.piers){
   const dx=to[0]-from[0],dz=to[1]-from[1],length=hypot(dx,dz),yaw=atan2(dx,dz),ux=dx/length,uz=dz/length
   part(boxes,0xb9b3a3,(from[0]+to[0])/2,1.62,(from[1]+to[1])/2,width,.5,length,yaw)
+  // Expansion joints and an oak rubbing strip along each face.
+  for(let t=3;t<length-1;t+=5)part(boxes,0x90897d,from[0]+ux*t,deckHeight,from[1]+uz*t,width-.18,.009,.032,yaw)
+  for(const side of [-1,1])
+   part(boxes,0x654733,(from[0]+to[0])/2+uz*side*width/2,1.45,(from[1]+to[1])/2-ux*side*width/2,.085,.35,length,yaw)
   part(boxes,0x8d8778,(from[0]+to[0])/2,1.2,(from[1]+to[1])/2,width-.5,.5,length-.4,yaw)
   for(let t=3;t<length;t+=7)for(const side of [-1,1])
    part(boxes,0x4d4439,from[0]+ux*t+uz*side*(width/2-.25),-.3,from[1]+uz*t-ux*side*(width/2-.25),.42,3.6,.42,yaw)
@@ -176,62 +156,15 @@ export function addHarbor(scene,woods){
   part(boxes,0x8d8778,(from[0]+to[0])/2,(top+floatHeight)/2,(from[1]+to[1])/2,1.5,.14,length,atan2(to[0]-from[0],to[1]-from[1]),Math.asin((top-floatHeight)/length))
  }
 
- // Streets: asphalt with a sidewalk each side, laid on the hill in short lengths so they follow it.
- const road=[],shade=[],faces=[]
- function ribbon(start,end,across,half,lift,tone){
-  // start and end are [s,v] ends of a centreline; across is the unit [s,v] sideways.
-  const length=hypot(end[0]-start[0],end[1]-start[1]),n=Math.ceil(length/6)
-  let before=null
-  for(let i=0;i<=n;i++){
-   const s=start[0]+(end[0]-start[0])*i/n,v=start[1]+(end[1]-start[1])*i/n
-   const row=[-1,1].map(side=>plan.at(s+across[0]*half*side,v+across[1]*half*side))
-   // Nothing is paved over the water.
-   const dry=row.every(([x,z])=>ashore(x,z))
-   if(dry){
-    const first=road.length/3
-    for(const [x,z] of row){road.push(x,height(x,z)+lift,z);shade.push(...tone)}
-    if(before!==null)faces.push(before,before+1,first,before+1,first+1,first)
-    before=first
-   }else before=null
-  }
- }
- const asphalt=[.2,.21,.22],walk=[.6,.59,.55]
- for(const v of plan.avenues){
-  ribbon([-826,v],[-30,v],[0,1],3.6,.13,asphalt)
-  for(const side of [-1,1])ribbon([-826,v+side*4.7],[-36,v+side*4.7],[0,1],.9,.07,walk)
- }
- for(const s of plan.streets){
-  ribbon([s,-452],[s,564],[1,0],3.6,.13,asphalt)
-  for(const side of [-1,1])ribbon([s+side*4.7,-452],[s+side*4.7,564],[1,0],.9,.07,walk)
- }
- const paving=new T.BufferGeometry()
- paving.setAttribute('position',new T.Float32BufferAttribute(road,3));paving.setAttribute('color',new T.Float32BufferAttribute(shade,3))
- paving.setIndex(faces);paving.computeVertexNormals()
- // Drawn just ahead of the ground it lies on, so the hill does not show through at its creases.
- scene.add(new T.Mesh(paving,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})))
+ pave(scene,town.roads,ashore,height)
+ signposts(scene,town,height,(...args)=>part(boxes,...args))
 
- // Signboards: the named avenues at the waterfront, and a board in front of each landmark.
- function board(text,x,y,z,post=true){
-  const c=document.createElement('canvas'),g=c.getContext('2d')
-  g.font='600 44px Georgia,serif';c.width=Math.ceil(g.measureText(text).width)+56;c.height=76
-  g.fillStyle='#1d4a3a';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#f1e7c9';g.lineWidth=4;g.strokeRect(5,5,c.width-10,c.height-10)
-  g.font='600 44px Georgia,serif';g.fillStyle='#f6efd8';g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,c.height/2+2)
-  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace
-  const sprite=new T.Sprite(new T.SpriteMaterial({map:texture}))
-  sprite.scale.set(c.width/76*.62,.62,1);sprite.position.set(x,y,z);scene.add(sprite)
-  if(post)part(boxes,0x3a3f3c,x,y-1.5,z,.1,2.5,.1)
+ // The low stone breakwater and caisson at the south entrance.
+ for(let i=1;i<plan.breakwater.length;i++){
+  const [x,z]=plan.breakwater[i-1],[u,v]=plan.breakwater[i]
+  part(boxes,0x716e69,(x+u)/2,.22,(z+v)/2,6,1.7,hypot(u-x,v-z)+1,atan2(u-x,v-z))
  }
- for(const [v,name] of [[0,'Rittenhouse Ave'],[-112,'Manypenny Ave'],[112,'Washington Ave']])for(const s of [-43,-259]){
-  const [x,z]=plan.at(s,v+5.6)
-  if(ashore(x,z))board(name,x,height(x,z)+3,z)
- }
- for(const b of town.buildings)if(b.name){
-  // The board stands on the lake side, clear of the porch.
-  const reach=(['steeple','chapel','shed'].includes(b.kind)?b.d:b.d)/2+(b.kind==='steeple'?9:6)
-  const x=b.x+sin(plan.facing)*reach,z=b.z+cos(plan.facing)*reach
-  board(b.name,x,(ashore(x,z)?height(x,z):b.y)+2.2,z)
- }
- board('City Dock',...(([x,z])=>[x,deckHeight+2.6,z])(plan.at(14,3.2)))
+ cyl(scene,0x756c62,plan.beacons[1].at[0],.35,plan.beacons[1].at[1],4.4,2.1)
 
  const lambert=new T.MeshLambertMaterial({side:T.DoubleSide})
  const unit=new T.BoxGeometry()
@@ -255,7 +188,23 @@ export function addHarbor(scene,woods){
  }
  instanced(unit,boxes);instanced(slope,slopes);instanced(gable,ends);instanced(hull,hulls);instanced(unit,glass)
  // About half the windows are lit after dark.
- lit=instanced(unit,glow,new T.MeshLambertMaterial({emissive:0})).material
+ lit.push(instanced(unit,glow,new T.MeshLambertMaterial()).material)
+ // A single pane per window keeps thousands of shop and house windows cheap.
+ const c=document.createElement('canvas'),g=c.getContext('2d')
+ c.width=128;c.height=128
+ const tint=g.createLinearGradient(0,0,0,128)
+ tint.addColorStop(0,'#527685');tint.addColorStop(.55,'#29404a');tint.addColorStop(1,'#152935')
+ g.fillStyle=tint;g.fillRect(0,0,128,128)
+ g.fillStyle='#c9dfff20'
+ for(const x of [48,70,80]){
+  g.beginPath();g.moveTo(x,0);g.lineTo(x+8,0);g.lineTo(x-60,128);g.lineTo(x-68,128);g.fill()
+ }
+ g.strokeStyle='#312b25';g.lineWidth=6;g.strokeRect(0,0,128,128)
+ g.fillStyle='#ead4ae';g.fillRect(62,0,4,62)
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ const sheet=new T.PlaneGeometry()
+ instanced(sheet,windows,new T.MeshLambertMaterial({side:T.DoubleSide,map}))
+ lit.push(instanced(sheet,lights,new T.MeshLambertMaterial({side:T.DoubleSide,map})).material)
 
  // The Madeline Island ferry, bow to the landing: black hull, white house on a bridge over the car deck.
  const boat=new T.Group();scene.add(boat)
@@ -275,7 +224,7 @@ export function addHarbor(scene,woods){
   box(boat,color,x,2.05,z,1.8,.9,4.3);box(boat,0x1e2d35,x,2.7,z-.2,1.6,.5,2.2)
  })
  // A ramp and apron ashore for the ferry's bow.
- const [rx,rz]=plan.at(-3,110)
+ const [rx,rz]=plan.at(55,110)
  const apron=box(scene,0x8a8a84,rx,2.02,rz,11,.3,16);apron.rotation.y=plan.facing
 
  // Entrance lights: a post and a lantern each.
@@ -303,14 +252,14 @@ export function addHarbor(scene,woods){
    index.push(first,first+1,first+2,first+1,first+3,first+2);angle+=PI/2
   }
  }
- const g=new T.BufferGeometry()
- for(const [name,values,size] of [['position',vertices,3],['color',colors,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(values,size))
- g.setIndex(index);scene.add(new T.Mesh(g,woods))
+ const trees=new T.BufferGeometry()
+ for(const [name,values,size] of [['position',vertices,3],['color',colors,3],['uv',uv,2]])trees.setAttribute(name,new T.Float32BufferAttribute(values,size))
+ trees.setIndex(index);scene.add(new T.Mesh(trees,woods))
 }
 
 // Windows and lamps come on after dark.
 export function harborNight(on){
- if(lit)lit.emissive.setHex(on?0xffb35c:0)
+ for(const glass of lit)glass.emissive.setHex(on?0xffb35c:0)
 }
 
 // The dredged basins, drawn over the chart's shoal tint and under the land.
@@ -319,30 +268,49 @@ export function plotBasin(g){
  for(const p of plan.dredgedArea)g.lineTo(...p)
  g.closePath();g.fillStyle='#164662';g.fill()
 }
+// Cache the projected paths. The little plotter redraws while walking.
+const paths=new Map(),outlines=new Path2D(),landmarks=new Path2D()
+for(const {points,width} of town.roads){
+ if(!paths.has(width))paths.set(width,new Path2D())
+ const path=paths.get(width)
+ path.moveTo(...points[0])
+ for(let i=1;i<points.length;i++)path.lineTo(...points[i])
+}
+for(const b of town.buildings){
+ const path=b.name?landmarks:outlines
+ path.moveTo(...b.ring[0])
+ for(let i=1;i<b.ring.length;i++)path.lineTo(...b.ring[i])
+ path.closePath()
+}
+function plotTown(g,scale){
+ g.lineCap='round'
+ for(const [width,path] of paths){
+  if(width<4&&scale<1)continue
+  g.strokeStyle=width<4?'#cddeac':'#fff0cb'
+  g.lineWidth=Math.max(width,1.4/scale);g.stroke(path)
+ }
+ if(scale>.3){
+  g.fillStyle='#865d49';g.fill(outlines)
+  g.fillStyle='#a14430';g.fill(landmarks)
+  g.strokeStyle='#fff3c8';g.lineWidth=1.8/scale;g.stroke(landmarks)
+ }
+}
+
 // The harbor on the chart and the small plotter: streets, piers, floats, the ferry and the lights.
 export function plotHarbor(g,scale,big,phone,walker){
  const line=(from,to)=>{g.moveTo(...from);g.lineTo(...to)}
  g.save();g.lineCap='butt';g.lineJoin='round'
  if(scale>.07){
-  g.beginPath()
-  for(const v of plan.avenues)line(plan.at(-40,v),plan.at(-820,v))
-  for(const s of plan.streets)line(plan.at(s,-450),plan.at(s,562))
   g.save()
-  // Streets stop at the water's edge.
   if(mainland?.outline)g.clip(mainland.outline)
-  g.strokeStyle='#f4e4ba';g.lineWidth=Math.max(5,1.2/scale);g.stroke()
-  if(scale>.3){
-   g.fillStyle='#694837'
-   for(const {x,z,w,d,yaw} of town.buildings){
-    g.save();g.translate(x,z);g.rotate(-yaw);g.fillRect(-w/2,-d/2,w,d);g.restore()
-   }
-  }
+  plotTown(g,scale)
   g.restore()
   for(const {from,to,width} of plan.piers){
    g.beginPath();line(from,to);g.strokeStyle='#e9dcc0';g.lineWidth=Math.max(width,2.2/scale);g.stroke()
   }
   g.beginPath()
   for(const {from,to} of plan.floats)line(from,to)
+  for(let i=1;i<plan.breakwater.length;i++)line(plan.breakwater[i-1],plan.breakwater[i])
   g.strokeStyle='#dec295';g.lineWidth=Math.max(2.4,1.4/scale);g.stroke()
   if(scale>.3){
    g.beginPath()
@@ -369,21 +337,49 @@ export function plotHarbor(g,scale,big,phone,walker){
   g.beginPath();g.rect(x-5/scale,z-5/scale,10/scale,10/scale);g.fill();g.stroke()
  }
  g.textAlign='center';g.lineWidth=5/scale;g.strokeStyle='#0b2533';g.fillStyle='#fff'
- const label=(text,[x,z],size)=>{
+ const used=[],places=[],m=g.getTransform()
+ const label=(text,[x,z],size,b=null,angle=0,street=false)=>{
+  const u=m.a*x+m.e,v=m.d*z+m.f
+  if(u<0||v<0||u>g.canvas.width||v>g.canvas.height)return
   g.font='600 '+size/scale+'px Inter Variable'
-  // Leave room for the blue marker and its caption on the walking chart.
+  const width=g.measureText(text).width*scale/2+7,height=size*.65
+  const w=Math.abs(cos(angle))*width+Math.abs(sin(angle))*height,h=Math.abs(cos(angle))*height+Math.abs(sin(angle))*width
+  if(street&&(u<w||v<h||u+w>g.canvas.width||v+h>g.canvas.height))return
+  if(used.some(r=>Math.abs(u-r.u)<w+r.w&&Math.abs(v-r.v)<h+r.h))return
   if(walker){
    const dx=Math.abs(x-walker.x)*scale,dz=(z-walker.z)*scale,k=phone?1.3:1
-   if(!big||dz>-50*k&&dz<115*k&&dx<55*k+g.measureText(text).width*scale/2)return
+   if(!big||dz>-42*k-h&&dz<97*k+h&&dx<53*k+w)return
   }
-  g.strokeText(text,x,z);g.fillText(text,x,z)
+  used.push({u,v,w,h})
+  if(b)places.push({building:b,x,z,w:w/scale,h:h/scale})
+  g.save();g.translate(x,z);g.rotate(angle)
+  g.textBaseline='middle'
+  if(street){g.fillStyle='#173e35';g.strokeStyle='#f6ebc9';g.lineWidth=6/scale}
+  if(b)g.fillStyle='#ffe3a0'
+  g.strokeText(text,0,0);g.fillText(text,0,0);g.restore()
  }
- if(big||scale>.07)label('Bayfield',scale>.07?plan.at(-330,60):plan.at(-900,300),big?(phone?30:21):24)
+ if((big||scale>.07)&&scale<=.55)label('Bayfield',scale>.07?plan.at(-330,60):plan.at(-900,300),big?(phone?30:21):24)
  if(big&&scale>.55){
-  const small=phone?25:19
-  label('City Dock',plan.at(95,34),small)
-  label('Marina',[-6510,30092],small)
-  label('Ferry',plan.at(52,134),small)
+  const size=phone?31:24
+  label('City Dock',plan.at(95,22),size)
+  label('Marina',[-6510,30092],size)
+  label('Ferry',plan.at(74,131),size)
+  for(const b of town.landmarks){
+   if(scale<1&&!['mansion','inn','steeple','courthouse'].includes(b.kind))continue
+   label(b.name,[b.x,b.z],size,b)
+  }
+  if(scale>1){
+   const drawn=[]
+   for(const {blades} of town.signs)for(const {name,x,z,dx,dz} of blades){
+    const p=[x+dx*47,z+dz*47]
+    if(drawn.some(r=>r.name===name&&hypot(r.x-p[0],r.z-p[1])*scale<440))continue
+    const angle=atan2(dz,dx)
+    const before=used.length
+    label(short(name),p,phone?28:21,null,Math.abs(angle)>PI/2?angle-PI:angle,true)
+    if(used.length>before)drawn.push({name,x:p[0],z:p[1]})
+   }
+  }
  }
  g.restore()
+ return places
 }

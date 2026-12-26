@@ -13,6 +13,13 @@ with sync_playwright() as p:
  source="const inland=null,lake={},superior="+Path('data/depth.json').read_text()+",coast="+Path('data/coast.json').read_text()+";"+source
  page.add_script_tag(content=source)
  print(page.evaluate('starts.map(([name,x,z])=>[name,gap(x,z),sound(x,z)])'))
+ # Check the entire straight approach, including the start and the edge of the dredged channel.
+ least=page.evaluate("""()=>{
+  const [,x,z,a]=starts.find(([name])=>name.includes('off the City Dock'))
+  const [,v]=place(x,z)
+  return Math.min(...Array.from({length:Math.floor(v-40)+1},(_,i)=>sound(x-i*Math.tan(a*Math.PI/180),z+i)))
+ }""")
+ assert least>3.048,least
  print(page.evaluate('''()=>{
  const errors=[]
  let n=0,missing=0

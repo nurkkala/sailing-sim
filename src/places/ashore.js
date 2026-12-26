@@ -26,18 +26,7 @@ export function footing(plan,buildings,onLand,height){
   for(const {from,to} of plan.fingers)if(off(from,to,x,z)[0]<=.5)return floatHeight-.04
   return onLand(x,z)&&plan.inTown(x,z)?height(x,z):null
  }
- // Buildings are solid. Each is a rectangle turned to its own yaw.
- function blocked(x,z){
-  for(const b of buildings){
-   const dx=x-b.x,dz=z-b.z
-   if(abs(dx)>40||abs(dz)>40)continue
-   // Churches and the shed are built a quarter turn round, long side down the hill.
-   const turned=['steeple','chapel','shed'].includes(b.kind),w=turned?b.d:b.w,d=turned?b.w:b.d,yaw=b.yaw+(turned?PI/2:0)
-   const u=dx*cos(yaw)-dz*sin(yaw),l=dx*sin(yaw)+dz*cos(yaw)
-   if(abs(u)<w/2+.45&&abs(l)<d/2+.45)return true
-  }
-  return false
- }
+ const blocked=(x,z)=>buildings.some(b=>plan.nearBuilding(b,x,z,.45))
  return {ground,blocked,ramps}
 }
 // Where a crew steps off: the nearest spot on a pier's deck to the boat, facing the way to town:
@@ -74,27 +63,64 @@ function step(p,controls,dt,{ground,blocked}){
  let x=p.x,z=p.z,y=p.y,moved=false
  for(const [u,v] of [[dx,dz],[dx,0],[0,dz]]){
   const next=open(p.x+u,p.z+v)
-  if(next!==null){x=p.x+u;z=p.z+v;y=next;moved=true;break}
+  if(next!==null){x=p.x+u;z=p.z+v;y=next;moved=hypot(u,v)>1e-7;break}
  }
  const stopped=!!step&&!moved
  return {...p,x,z,a,y:p.y+(y-p.y)*min(1,dt*12),stopped}
 }
-// What she is standing by: a named building within a few steps, or one of the avenues known by name.
-const named={0:'Rittenhouse Avenue',[-112]:'Manypenny Avenue',112:'Washington Avenue'}
-export function whereabouts(plan,buildings,p){
+// What she is standing by, using the same street paths and walls as the map.
+export function whereabouts(plan,town,p){
+ const pier=ground(plan,p)
+ if(pier)return pier
  let best=null
- for(const b of buildings)if(b.name){
-  const d=hypot(b.x-p.x,b.z-p.z)-max(b.w,b.d)/2
-  if(d<16&&(!best||d<best.d))best={d,name:b.name}
+ for(const b of town.landmarks)if(plan.nearBuilding(b,p.x,p.z,16)){
+  const d=hypot(b.x-p.x,b.z-p.z)
+  if(!best||d<best.d)best={d,name:b.name}
  }
- if(best)return best.name
- if(ground(plan,p))return ground(plan,p)
- const [s,v]=plan.place(p.x,p.z)
- if(s<0)for(const avenue of plan.avenues)if(named[avenue]&&abs(v-avenue)<7)return named[avenue]
- return null
+ return best?.name||plan.streetAt(town.roads,p.x,p.z)
 }
 function ground(plan,p){
  for(const {name,from,to,width} of plan.piers)if(off(from,to,p.x,p.z)[0]<=width/2)return 'City Dock'
  for(const {from,to} of plan.floats)if(off(from,to,p.x,p.z)[0]<=2)return 'Marina'
  return null
+}
+
+// A tap on a landmark takes the visitor to a clear spot facing it. No teleport
+// through the boundary, into a building or out onto the water.
+export function visit(plan,town,feet,x,z,a,building){
+ const stand=(u,v)=>{
+  const y=feet.ground(u,v)
+  if(y===null||feet.blocked(u,v))return null
+  return {x:u,z:v,y,a,pitch:0}
+ }
+ const b=building||town.landmarks.find(b=>plan.nearBuilding(b,x,z,1))
+ if(!b)return stand(x,z)
+ // The veranda and east gable are both visible from the corner of the inn.
+ if(b.kind==='mansion'){
+  const p=stand(b.x+15,b.z+24)
+  if(p)return {...p,a:328,pitch:-.22}
+ }
+ const front=b.yaw
+ for(const turn of [0,PI/2,-PI/2,PI])for(const gap of [14,10,6]){
+  const dx=sin(front+turn),dz=cos(front+turn)
+  const p=stand(b.x+dx*(b.w/2+gap),b.z+dz*(b.d/2+gap))
+  if(!p||!plan.nearBuilding(b,p.x,p.z,16))continue
+  if([.25,.5,.75].some(t=>feet.blocked(p.x-dx*gap*t,p.z-dz*gap*t)))continue
+  return {...p,a:(Math.atan2(-dx,dz)/rad+360)%360,pitch:-.22}
+ }
+ return null
+}
+
+// A short flyover back to the boat. Climb before crossing the town, then
+// descend over the water. Duration is in real time, independent of warp.
+export function flyback(p,x,z,seconds){
+ const d=hypot(x-p.x,z-p.z)
+ const t=min(1,seconds/min(1.85,1.05+d/950))
+ const ease=(a,b)=>{
+  const u=max(0,min(1,(t-a)/(b-a)))
+  return u*u*(3-2*u)
+ }
+ const u=ease(.17,.96),lift=ease(0,.27),settle=ease(.76,1)
+ const y=(p.y+eye)*(1-u)+min(240,max(38,d*.26))*lift*(1-ease(.56,1))
+ return {x:p.x+(x-p.x)*u,z:p.z+(z-p.z)*u,y,a:Math.atan2(x-p.x,p.z-z)/rad,lift,settle}
 }

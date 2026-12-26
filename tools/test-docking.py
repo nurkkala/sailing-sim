@@ -9,7 +9,7 @@ with sync_playwright() as p:
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('sailing-sim:v1:sail:apostles:cutter','{}')}")
- for side,heading,wind in [('upwind',304,124),('downwind',244,304)]:
+ for side,heading,wind in [('upwind',270,90),('downwind',210,270)]:
   page.goto(url+'?lake=apostles&boat=cutter&weather=clear&warp=10&dock='+side)
   page.wait_for_function("document.querySelector('#dockText').textContent.includes('City Dock')")
   assert abs(int(page.inner_text('#course')[:-1])-heading)<=3
@@ -30,6 +30,6 @@ with sync_playwright() as p:
  page.tap('#dockSchool summary')
  with page.expect_navigation():page.tap('[data-approach=downwind]')
  page.wait_for_function("document.querySelector('#dockText').textContent.includes('City Dock')")
- assert int(page.input_value('#direction'))==304
+ assert int(page.input_value('#direction'))==270
  assert not errors,errors
  b.close()

@@ -1,3 +1,11 @@
+Bayfield streets, paths, buildings and harbor features
+© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+The local extract, projected onto the simulator grid and simplified for play,
+is available under the Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+https://github.com/nurkkala/sailing-sim/blob/main/data/bayfield.json
+
 Lake Harriet scenery
 Street centerlines and pedestrian and bike trails from City of Minneapolis Open Data, CC0.
 https://www.arcgis.com/home/item.html?id=ec28f7083c9346bf8a9fe44f8546c055

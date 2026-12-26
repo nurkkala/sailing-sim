@@ -55,7 +55,7 @@ export const lake=waters[lakeId]
 // chosen lake. The offline build packs all of it into the single page.
 const fetched=(...files)=>Promise.all(files).then(all=>all.map(file=>file.default))
 const greatLake=lakeId==='apostles'
-export const [coast,superior]=greatLake?await fetched(import('../../data/coast.json'),import('../../data/depth.json')):[]
+export const [coast,superior,bayfieldMap]=greatLake?await fetched(import('../../data/coast.json'),import('../../data/depth.json'),import('../../data/bayfield.json')):[]
 const portage=lakeId==='portage'
 const [lakes,scenery]=greatLake||portage?[]:await fetched(import('../../data/lakes.json'),lakeId==='harriet'?import('../../data/harriet.json'):import('../../data/dowling.json'))
 // Vite serves JSON as JavaScript modules. Only direct Node tests need a JSON import attribute.

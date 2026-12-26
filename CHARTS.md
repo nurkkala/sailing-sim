@@ -94,14 +94,37 @@ All new sounds are original Web Audio synthesis for Sailing Sim. Filtered noise 
 
 ## Bayfield
 
-**Walking ashore.** The round chart follows the blue dot as you walk. Open the plotter with **M** to center the **You** marker on a street map. Its pointer and the coordinates below the chart follow you. The orange boat and its dashed heading line stay at the dock. Use **Locate boat** to find the berth and **Locate me** to return to your position. **Back aboard** restores your previous chart view.
+### Walk or jump to a landmark
 
-The shore at Bayfield, the point where the ferry lands and the point south of the marina come from the NOAA charts above. Nothing else there is surveyed. `bayfield.js` lays out the rest from published descriptions:
+On **Dock at Bayfield and go ashore**, tap **Go ashore** or press `O`. The round chart follows you. Use the arrow keys, `W A S D` or the walking pad. Drag to look around. The speed button cycles through Walk 1×, Run 3× and Sprint 9×. Hold Shift for a temporary boost. Turning speed stays constant.
 
-- Harbor: Great Lakes Sailing's Bayfield harbor guide (two basins parted by the T-shaped City Dock, transient berths on its north side, the ferry in the north basin, red and green entrance lights) and the Waterway Guide and Marinas.com listings for the City Dock and Apostle Islands Marina.
-- Town: the National Register and Wisconsin Historical Society records for the Bayfield Historic District, Christ Episcopal Church (125 North 3rd Street), the old county courthouse (Washington Avenue) and the General Allen C. Fuller House, now Old Rittenhouse Inn (301 Rittenhouse Avenue, Queen Anne, 1890).
+Press `M` to open the plotter. The blue **You** marker shows your position and heading. The orange boat stays at the dock. Tap open ground or pick a landmark, check the orange cross, then choose **Go here**. You arrive outside a landmark facing it. Closing the chart cancels the move. The picker rejects water, ordinary buildings and places outside the walking area. The boat's route stays intact.
 
-The street grid, pier lengths, slips, moored boats and ordinary buildings are plausible, not measured. The chart's general depth area shows 0 to 6 ft across the harbor; the simulator treats both basins and their approach as dredged to about 12 ft, in line with the 10 ft dockside depth the guides list.
+**Locate boat** and **Locate me** recenter the chart without moving you. **Back aboard** restores the helm's chart view. From more than 25 metres away it also shows a short flight back to the boat. Use **Skip** for an immediate return. Reduced motion skips the flight automatically.
+
+### Map sources and limits
+
+Bayfield streets, paths, crossings, building outlines and selected harbor features are derived from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). [The local dataset](data/bayfield.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The game loads this extract with the Apostle Islands package and can use it offline. Walking, the chart and the town share the same projected coordinates. Signs follow the mapped direction of each street.
+
+The NOAA shoreline and USGS terrain remain the base. Eight of the 709 extracted footprints extend across the simulated shore and are omitted. Building uses and floor counts come from mapped tags where available. Road widths, trees, facades, missing heights and the slope under each building are estimates. The landmark models simplify the outlines. The camera and collision tests use the ground plan.
+
+City Dock is a simplified T at the foot of Rittenhouse Avenue. The layout also draws on the Great Lakes Sailing harbor guide and the Waterway Guide and Marinas.com listings. The north side and the outside face of the head accept visiting boats. After a slow, parallel approach the boat settles alongside with 26 cm for fenders. Bow and stern lines follow the boat to fixed dock cleats. Floats, slips, the breakwater, ferry, lights and depths are simplified for play. General chart depths of 0 to 6 ft would ground the cutter, so the simulation gives both basins and their approaches about 12 ft. Never use this model for navigation.
+
+### Maintain the town
+
+For a refresh, take a current local OSM XML export covering the [Bayfield area](https://www.openstreetmap.org/#map=15/46.8115/-90.8160). The original export bounds were `-90.8300,46.8018,-90.8020,46.8215` in west, south, east, north order. Keep the raw export outside the repository. It contains unrelated tags and contributor information.
+
+```sh
+# Use an environment with pyproj and Shapely 2 installed.
+python3 tools/bayfield.py /path/to/bayfield.osm > /tmp/bayfield.json
+# After the generator succeeds, review the extract and copy it into data/.
+cp /tmp/bayfield.json data/bayfield.json
+npm test -- bayfield berth ashore adventures docking depths.py offline.py
+```
+
+The generator projects onto the same grid as `tools/geography.py`. Bounds use metres. Road and outline vertices use integer decimetres. Only public road names, feature classes, floor counts and geometry survive extraction. Review changed ways and coastal conflicts before committing. Update the mapped way IDs in `tools/bayfield.py`, names and entrances in `src/places/bayfield.js` and the matching scenery together. Verify each destination and its street sign from the ground and on the plotter. Check the standalone build and use `ENGINE=webkit npm test -- ashore.py` with Playwright WebKit installed to test real mouse presses across frames.
+
+The [mapped inn](https://www.openstreetmap.org/way/504917781) stands on the north side of Rittenhouse just west of North 3rd. The [inn's exterior](https://www.rittenhouseinn.com/wp-content/uploads/2013/12/inn-exterior.jpg) and [spring gardens](https://www.lakesuperior.com/locations/old-rittenhouse-inn/) informed its corner bays, dormers, veranda, chimney and planting. Other references include [Rittenhouse Avenue](https://www.miles2gobeforeisleep.com/blog/2021/10/3/snapshots-bayfield-gateway-to-the-apostles), [Bayfield Inn](https://www.bayfield.org/listing/the-bayfield-inn/29/), [St. James Social](https://www.duluthnewstribune.com/business/bayfield-couple-revives-historic-hotel-into-st-james-social), [Holy Family Church](https://www.wisconsinhistory.org/Records/Property/HI1146) and the [Old Courthouse](https://sah-archipedia.org/buildings/WI-01-BA4). The simulator uses original geometry and materials. Reference photos are not distributed.
 
 ## Portage Lake
 

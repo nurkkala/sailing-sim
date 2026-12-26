@@ -9,7 +9,7 @@ export function packageIndex(){
   name:'lake-packages',
   apply:'build',
   writeBundle({dir}){
-   const groups={apostles:['coast','depth'],harriet:['lakes','harriet'],dowling:['lakes','dowling'],portage:['portage']}
+   const groups={apostles:['coast','depth','bayfield'],harriet:['lakes','harriet'],dowling:['lakes','dowling'],portage:['portage']}
    const shared=['index.html','manifest.webmanifest','THIRD_PARTY_NOTICES.txt']
    const chunks={}
    for(const file of readdirSync(dir))if(/\.(webp|jpg)$/.test(file))shared.push(file)

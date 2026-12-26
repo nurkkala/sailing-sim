@@ -27,6 +27,8 @@ import {showWaypoint} from './sim/waypoint.js'
 import {shore} from './world/shoreline.js'
 import {harborNight,walkable,town} from './places/harbor.js'
 import * as bayfield from './places/bayfield.js'
+import {alongside,oldBerth} from './places/berth.js'
+import {rigLines} from './world/dock-lines.js'
 import {downtown} from './world/skyline.js'
 import {params,waters,fleet,lakeId,lake,inland,vesselId,vessel,small,feetWarning} from './places/voyage.js'
 import {bindChartInput} from './ui/chart-input.js'
@@ -40,7 +42,7 @@ import {sound} from './places/sounder.js'
 import {obstructed} from './sim/obstacles.js'
 import {steer,sail,apparentWind} from './sim/sailing.js'
 import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeLimit,routeBook,routeName,keepRoute,renameRoute,dropRoute} from './sim/route.js'
-import {landing,stride,whereabouts,eye as eyeHeight} from './places/ashore.js'
+import {landing,stride,visit,flyback,whereabouts,eye as eyeHeight} from './places/ashore.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
 import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,shadowSize,sceneDetail,reflectSky,PI,rad,sin,cos,abs} from './world/world.js'
@@ -132,7 +134,8 @@ const tutor=lesson()
 // Bayfield's harbor is the Apostles' port. piers: where a boat can lie alongside, on whichever water this is.
 const port=inland?null:bayfield,piers=shore?.docks||port?.docks||null
 // Someone walking ashore: where they stand and face, or null while everyone is aboard. feet: the walking keys held.
-let walker=null
+const lines=port?rigLines(scene,boat,vesselId):null
+let tied=null,walker=null,destination=null,returning=null
 const feet={a:0,d:0,w:0,s:0,fast:false}
 const lift=lakeId==='portage'?liftBridge(!small):null
 const moveSpan=lift?buildPortage(scene,inland):null
@@ -175,6 +178,7 @@ $('lakeTitle').textContent=lake.name
 $('vesselTitle').textContent=vessel.name
 $('pauseName').textContent=lake.name+' · '+vessel.name
 $('boatName').textContent=boatLabel(vessel)
+$('bayfieldCredit').hidden=!port
 if(inland){
  $('chartNote').textContent=lake.note
  $('sounder').title=lake.note
@@ -489,6 +493,14 @@ function logSail(){
  voyageLog.reset()
  return true
 }
+function tieUp(){
+ mooring={dock:true}
+ if(!port)return
+ tied=alongside(vesselId,x,z,a)
+ ;({x,z,a}=tied)
+ depth=sound(x,z)
+ heel=0
+}
 function restart(){
  feel=feedback()
  setPilot('off')
@@ -504,7 +516,7 @@ function restart(){
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
  mooring=null;hardContact=0;resetWake=resetSea=true
- if(walker){walker=helmPlot=null;document.body.classList.remove('ashore')}
+ if(walker){walker=returning=helmPlot=null;document.body.classList.remove('returning');document.body.classList.remove('ashore')}
  windEdited=false
  mixer.reset()
  shoal.reset()
@@ -514,6 +526,7 @@ function restart(){
   const preset=adventure||approach(practice)
   ;[x,z]=preset.start||[preset.x,preset.z]
   a=preset.heading
+  if(adventure?.mode==='moored')tieUp()
   $('direction').value=preset.direction
   $('strength').value=preset.wind??9
   $('scenario').value='clear'
@@ -539,8 +552,7 @@ function restart(){
   if(adventure.mode!=='sail'){
    raised.fill(false);hoist.fill(0);angles.fill(0)
    speed=heel=0
-   if(adventure.mode==='moored')mooring={dock:true}
-   else{setMotor(true,neutral+1);speed=vessel.motor*orders[order][0]}
+   if(adventure.mode==='motor'){setMotor(true,neutral+1);speed=vessel.motor*orders[order][0]}
   }
  }
  reef=heelTime=0;jibArea=1;plan.restore()
@@ -722,7 +734,13 @@ function resume(log){
  plan.restore(log);reef=plan.level;jibArea=plan.jib
  if(log.mooring){
   const m=log.mooring
-  if(m.dock?dockNear(piers,x,z,a,small)?.alongside:inBounds(m.x,m.z)&&!onLand(m.x,m.z)&&Math.hypot(m.x-x,m.z-z)<=m.radius+.01)mooring=m
+  if(m.dock){
+   if(dockNear(piers,x,z,a,small)?.alongside)tieUp()
+   else if(port){
+    const prior=oldBerth(x,z,a)
+    if(prior){[x,z,a]=prior;tieUp()}
+   }
+  }else if(inBounds(m.x,m.z)&&!onLand(m.x,m.z)&&Math.hypot(m.x-x,m.z-z)<=m.radius+.01)mooring=m
  }
  // The saved throttle is matched to the nearest order.
  setMotor(log.motor,orders.reduce((best,[value],i)=>abs(value-log.throttle)<abs(orders[best][0]-log.throttle)?i:best,neutral))
@@ -806,7 +824,15 @@ function berth(){
  return {title:'Drop anchor',ok,hint:!slow?'Slow to '+slowest()+' to anchor':!ok?'Find deeper water clear of docks':dropAnchor(x,z,depth,small).rode+' m of rode'}
 }
 // Step onto the dock she is tied to, or come back aboard from wherever the walk has led.
-function setAshore(on){
+function setAshore(on,instant=false){
+ if(!on&&!instant&&!returning&&walker&&mooring?.dock&&!drill&&!calm.matches&&Math.hypot(walker.x-x,walker.z-z)>25){
+  if(sight)binoculars(false)
+  document.body.classList.add('returning')
+  returning={start:performance.now(),from:{...walker},marker:walker}
+  return
+ }
+ returning=null
+ document.body.classList.remove('returning')
  if(on){
   if(!ashoreOn)return
   const spot=port&&mooring?.dock&&landing(port,x,z)
@@ -835,7 +861,8 @@ function secure(){
  if(mooring)mooring=null
  else{
   setPilot('off')
-  mooring=b.dock?{dock:true}:dropAnchor(x,z,depth,small)
+  if(b.dock)tieUp()
+  else mooring=dropAnchor(x,z,depth,small)
   setMotor(false);speed=turn=rudder=0;helm=null
  }
  notice='';hail='';saveLog(true)
@@ -907,7 +934,7 @@ $('pilotHeading').onchange=()=>{
 }
 function simulate(dt,settings){
  // Walk in bounded steps even on slow displays. Passage speed only affects the boat.
- if(walker)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a,speed:walkPace()[1]},dt,walkable)
+ if(walker&&!returning)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a,speed:walkPace()[1]},dt,walkable)
  t+=dt
  if(capsized){
   heel+=(85*capsized-heel)*dt*3
@@ -960,7 +987,7 @@ function simulate(dt,settings){
  }
  if(buoy&&!buoy.done)recover(buoy,{x,z,speed,wind,direction:env.direction},dt*s.rate,openWater)
  racingUI.step(x,z,simTime,dt*s.rate,wx)
- reef=s.reef;jibArea=s.jibArea;heel=s.heel;relative=s.relative
+ reef=s.reef;jibArea=s.jibArea;heel=port&&mooring?.dock?0:s.heel;relative=s.relative
  signal(s.power[0],settings.haptics)
  overloadTime=overload(overloadTime,heel,dt,settings.capsize&&!mooring&&!motor&&!tutor.active&&speed>0)
  if(tipped(overloadTime)){
@@ -973,7 +1000,13 @@ function simulate(dt,settings){
  // Save code and the HUD hold these arrays, so they are filled in place.
  for(let i=0;i<3;i++){trims[i]=s.trims[i];angles[i]=s.angles[i];loose[i]=s.loose[i];power[i]=s.power[i];ideal[i]=s.ideal[i];hoist[i]=s.hoist[i]}
 }
+const aerial=new T.PerspectiveCamera()
 function draw(){
+ if(returning){
+  const p=flyback(returning.from,x,z,(performance.now()-returning.start)/1000)
+  if(p.settle>=1||calm.matches)setAshore(false,true)
+  else returning.marker=p
+ }
  if(buoy){
   float.visible=!buoy.done
   float.position.set(buoy.x,.16+.12*sin(t*2.4),buoy.z)
@@ -1008,15 +1041,16 @@ function draw(){
   // Ashore she walks at her own pace whatever the passage rate, and the view is from her own eyes.
   if(!mooring?.dock)setAshore(false)
   else{
-   notice=whereabouts(port,town.buildings,walker)||'Ashore in Bayfield'
+   notice=returning?'Returning to '+vessel.name:whereabouts(port,town,walker)||'Ashore in Bayfield'
   }
  }
  boat.visible=!below&&!sight
+ lines?.(boat.visible&&mooring?.dock?tied:null)
  if(cabin)cabin.room.visible=below
  if(below){
   cabin.view(boat,cam,yaw,elev)
   cabin.paint(performance.now(),drill?null:$('mini'),[['HEADING',bearing(a)],['SPEED',unit.speed(abs(speed))+' '+unit.speedUnit],['DEPTH',depth===null?'—':unit.depth(depth)+' '+unit.depthUnit]])
- }else if(walker){
+ }else if(walker&&!returning){
   cam.position.set(walker.x,walker.y+eyeHeight,walker.z)
   cam.rotation.set(sight?sightAlt*rad:-walker.pitch,-(sight?sightYaw:walker.a)*rad,0,'YXZ')
  }else if(sight){
@@ -1028,8 +1062,18 @@ function draw(){
  }else{
  cam.position.set(x-sin(b)*zoom*cos(elev),zoom*sin(elev)+.13*vessel.size*sin(t*.8)*sway,z+cos(b)*zoom*cos(elev))
  let offset=view>=2||vesselId==='sunfish'?0:1.35*vessel.size
- cam.lookAt(x-offset*cos(b),view>=2?vessel.size:vessel.focus,z-offset*sin(b))
+ cam.lookAt(x-offset*cos(b),view>=2?vessel.size:port&&mooring?.dock?3.45*vessel.size:vessel.focus,z-offset*sin(b))
  if(view===3)cam.rotateX(Math.min(.138,elev*.55))
+ }
+ if(returning){
+  const {from,marker:p}=returning
+  aerial.position.set(p.x,p.y,p.z)
+  aerial.lookAt(x,vessel.focus,z)
+  const look=aerial.quaternion.clone()
+  aerial.rotation.set(-from.pitch,-from.a*rad,0,'YXZ')
+  aerial.quaternion.slerp(look,p.lift)
+  cam.position.lerp(aerial.position,1-p.settle)
+  cam.quaternion.slerp(aerial.quaternion,1-p.settle)
  }
  // Her own lights for the state she is in, and the cabin ports lit from inside after dark.
  boat.userData.lit=showLamps(boat,night,mooring?.dock?'alongside':mooring?'anchor':motor&&orders[order][0]?'power':'sail',a,cam.position)
@@ -1136,6 +1180,34 @@ $('centerBoat').onclick=()=>{
  centerMap(x,z,level)
 }
 const plotter=$('chart')
+const places=$('shorePlace')
+for(const b of [...town.landmarks].sort((a,b)=>a.name.localeCompare(b.name))){
+ const option=new Option(b.name,b.kind)
+ if(b.kind==='mansion')places.add(option,1)
+ else places.add(option)
+}
+function pickSpot(point,b){
+ destination=point&&visit(port,town,walkable,...point,walker.a,b)
+ $('goHere').disabled=!destination
+ const label=destination&&(b?.name||whereabouts(port,town,destination)||'Bayfield')
+ $('shoreHint').textContent=destination?'Go to '+label+' · '+unit.distance(Math.hypot(destination.x-walker.x,destination.z-walker.z))+' away':
+  point?'Choose open ground in Bayfield or a spot on the dock.':'Tap the map or choose a place. Your boat stays tied up.'
+}
+places.onchange=()=>{
+ if(!walker||drill)return
+ const b=town.landmarks.find(b=>b.kind===places.value)
+ pickSpot(b?[b.x,b.z]:places.value==='dock'?port.at(145,0):null,b)
+ if(destination){
+  if(!b)destination.a=270
+  centerMap(destination.x,destination.z,Math.max(6,zoomLevel))
+ }else chart(true)
+}
+$('goHere').onclick=()=>{
+ if(!walker||!destination||drill)return
+ walker={...destination,pace:walker.pace}
+ destination=null
+ panel.close()
+}
 function centerMap(u,v,level){
  zoomLevel=level
  const wide=!inland&&level===1
@@ -1373,6 +1445,14 @@ const resetPlotInput=bindChartInput(plotter,{
    chart(true)
    return
   }
+  if(walker){
+   const hit=chartTransform.places.find(p=>Math.abs(p.x-u)<=p.w&&Math.abs(p.z-v)<=p.h)
+   const b=hit?.building||town.landmarks.find(b=>port.nearBuilding(b,u,v,1))
+   places.value=b?.kind||''
+   pickSpot(point,b)
+   chart(true)
+   return
+  }
   if(racingUI.course){racingUI.tap(u,v);return}
   if(moving){
    $('moveTarget').value='tap'
@@ -1449,6 +1529,8 @@ function chart(big=false){
   const walking=walker&&!drill
   buttonText('center',walking?'Locate me':'Locate')
   $('centerBoat').hidden=!walking
+  $('shoreTravel').hidden=!walking
+  if(!drill)$('chart').setAttribute('aria-label',walking?'Tap a place to visit in Bayfield':'Tap open water to add waypoints')
   $('courseMode').disabled=temporary||!!buoy||!!drill||!!circuit
   $('circuitToggle').disabled=!!drill||!!racingUI.course
   racingUI.report()
@@ -1458,7 +1540,7 @@ function chart(big=false){
   $('circuitProgress').textContent=circuit?circuitText():''
   if($('circuit').open)for(const [i,el] of [...$('gateList').children].entries())el.classList.toggle('passed',!!circuit&&i<circuit.next)
  }
- const transform=drawChart(big,{drill,buoy,circuit,course:racingUI.course,x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
+ const transform=drawChart(big,{drill,buoy,circuit,course:racingUI.course,x,z,a,walker:returning?.marker||walker,returning,destination,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
  if(big)chartTransform=transform
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
@@ -1501,7 +1583,7 @@ function updateUI(){
  const b=berth()
  $('quickSecure').hidden=!!capsized||!b.ok||!!walker
  $('quickAshore').hidden=!(ashoreOn&&(walker||port&&mooring?.dock&&landing(port,x,z)))
- buttonText('quickAshore',walker?'Back aboard':'Go ashore')
+ buttonText('quickAshore',returning?'Skip':walker?'Back aboard':'Go ashore')
  if(walker){
   const [name,multiplier]=walkPace()
   $('quickRun').classList.toggle('fast',multiplier>1)
@@ -1526,7 +1608,7 @@ function updateUI(){
  }
  $('heel').textContent=Math.round(abs(heel))+'°'
  navigation();updateWatch()
- compass({a,relative,wind,angles,small,rudder,walker});updateSteering();chart();instruments();teach();showTarget();drawLens()
+ compass({a,relative,wind,angles,small,rudder,walker:returning?.marker||walker});updateSteering();chart();instruments();teach();showTarget();drawLens()
 }
 function chartRunning(){return panel.open&&!$('atlas').hidden&&underway}
 function updateWatch(){
@@ -1590,6 +1672,7 @@ $('sound').onclick=()=>{
  $('sound').title=mixer.enabled?'Mute sound':'Enable sound'
 }
 function show(id){
+ if(returning)setAshore(false,true)
  if(panel.open){panel.close();return}
  resetInput();toggleRadar(false)
  for(let k of ['break','prefs','atlas','guide','journal','polarView','sailPlan'])$(k).hidden=k!==id
@@ -1606,12 +1689,12 @@ function show(id){
   setAim(false);plotWarningUntil=0
   setMove(false)
   underway=false;$('chartAlert').hidden=true;$('underway').textContent='Sail with chart open';$('underway').setAttribute('aria-pressed','false')
-  if(walker&&!drill)locate()
+  if(walker&&!drill){places.value='';pickSpot(null);locate()}
   else chart(true)
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
-panel.onclose=()=>{pick(-1);if(offered)offerRoute(null);resetPlotInput();volumeUpdate();document.activeElement.blur()}
+panel.onclose=()=>{destination=null;pick(-1);if(offered)offerRoute(null);resetPlotInput();volumeUpdate();document.activeElement.blur()}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 const settingsTabs=[...$('prefs').querySelectorAll('[role=tab]')]

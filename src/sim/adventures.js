@@ -4,7 +4,7 @@ import {raspberry} from '../places/raspberry.js'
 // IDs are bookmarks. Positions and marks are chart metres, independent of the
 // plotter's numbered restart locations and the player's saved routes.
 const joy={lake:'apostles',boat:'cutter'}
-const bayfield={...joy,area:'Bayfield',heading:214,direction:300,wind:8,ashore:true}
+const bayfield={...joy,area:'Bayfield',heading:180,direction:266,wind:8,ashore:true}
 export const adventures=[
  {...bayfield,id:'bayfield-dock',title:'Dock at Bayfield',icon:'anchor',
   brief:'Motor along City Dock. Shift to neutral alongside, then tie up.',

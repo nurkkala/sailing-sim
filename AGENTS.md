@@ -83,9 +83,8 @@ Recheck the recorded state against Git and Actions on resumption. Do not close t
 
 ## Bayfield
 
-- `bayfield.js`: the plan. Street grid, City Dock, marina floats, slips, ferry, lights, dredged depths, landmarks. Pure.
-- `harbor.js`: the scenery and the chart overlay built from the plan.
-- `ashore.js`: walking. What is underfoot, what blocks, the stride. Pure.
-- Only the shoreline is charted. Everything else is laid out from published descriptions; sources are in `CHARTS.md`. The harbor is treated as dredged to about 12 ft because the chart's general depth area would ground the cutter.
-- Next step: replace the approximate grid with OpenStreetMap's real street centrelines, names and building footprints. The cloud session could not reach `overpass-api.de`.
+- `tools/bayfield.py` converts a local OpenStreetMap XML export to `data/bayfield.json`. Keep attribution, license and the public-data filter intact. See [map maintenance](CHARTS.md#maintain-the-town) for projection, sources, rebuilding and tests.
+- `bayfield.js` combines the map with the simulated City Dock, marina, ferry, lights and dredged basins. The NOAA shoreline takes precedence where the sources disagree. Dredged depths of about 12 ft keep the cutter afloat.
+- `harbor.js` builds the chart and scenery. `streets.js` aligns the signs, `buildings.js` models mapped footprints and `rittenhouse.js` builds the inn. Check both street and chart views after changes.
+- `ashore.js` owns ground, collision, stride, visits and the return flight. `berth.js` sets the secured pose and cleat positions. `world/dock-lines.js` follows the hull. Keep approach clearance separate from secured clearance.
 - Google Street View imagery must not be copied or traced into scenery. Linking out or an official embed is fine.

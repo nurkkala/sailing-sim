@@ -1,15 +1,14 @@
 """Going ashore at Bayfield, switched on with ?ashore=1: tie up, step onto the City Dock, walk into town, come back aboard."""
-import json,math,os,sys
+import json,os,sys
 from playwright.sync_api import sync_playwright
 from browser import chromium
 url=sys.argv[1] if len(sys.argv)>1 else os.environ.get('DEV_URL','http://localhost:5173/')
-bearing=math.radians(56);foot=(-6532,29957)
-at=lambda s,v:(foot[0]+math.sin(bearing)*s+math.cos(bearing)*v,foot[1]+math.cos(bearing)*s-math.sin(bearing)*v)
+at=lambda s,v:(-6486+s,29845-v)
 with sync_playwright() as p:
  b=p.webkit.launch() if os.getenv('ENGINE')=='webkit' else chromium(p)
  context=b.new_context(viewport={'width':1000,'height':720},device_scale_factor=.5)
  x,z=at(160.5,6)
- record={'x':x,'z':z,'a':214,'speed':0,'simTime':30,'epoch':1784386800000,'locationId':7,'trims':[38,27,22],'waypoints':[],
+ record={'x':x,'z':z,'a':180,'speed':0,'simTime':30,'epoch':1784386800000,'locationId':7,'trims':[38,27,22],'waypoints':[],
   'track':[round(x*10),round(z*10)],'fix':None,'raised':[False,False,False],'motor':False,'throttle':0}
  context.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('sailing-sim:v1:settings',JSON.stringify({lesson:true,graphics:'low'}));localStorage.setItem('sailing-sim:v1:sail:apostles:cutter',%s)}"%json.dumps(json.dumps(record)))
  page=context.new_page();page.set_default_timeout(90000)
@@ -17,7 +16,7 @@ with sync_playwright() as p:
  # Observe dock coordinates in development so the turn is independent of renderer speed.
  def observe(route):
   source=route.fetch()
-  route.fulfill(response=source,body=source.text()+"\nwindow.dockPosition=()=>port.place(walker.x,walker.z)")
+  route.fulfill(response=source,body=source.text()+"\nwindow.dockPosition=()=>port.place(walker.x,walker.z);window.visitState=()=>({x,z,a,returning:!!returning,p:walker,destination,waypoints,chartTransform})")
  page.route('**/main.js*',observe)
  page.goto(url+'?lake=apostles&boat=cutter&weather=clear&ashore=1&warp=4');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
  status=lambda:page.locator('#status').text_content()
@@ -62,7 +61,7 @@ with sync_playwright() as p:
  page.keyboard.press('m')
  assert blue_center('chart') and blue_center('mini')
  assert page.text_content('#position')=='Ashore · City Dock'
- assert 'Facing 214°' in page.text_content('#boatCoords')
+ assert 'Facing 180°' in page.text_content('#boatCoords')
  assert page.is_disabled('#secure') and shown('centerBoat')
  page.click('#centerBoat')
  assert not blue_center('chart') and blue_center('mini')
@@ -88,13 +87,13 @@ with sync_playwright() as p:
  except Exception:
   page.screenshot(path='/tmp/ashore-fail.png');raise AssertionError('did not reach the avenue: '+status()+' at '+str(page.evaluate('dockPosition()')))
  page.wait_for_function('dockPosition()[0] < -20');page.keyboard.up('w')
- assert status() in ('Rittenhouse Avenue','Waterfront inn'),status()
+ assert status() in ('Rittenhouse Avenue','Bayfield Inn'),status()
  page.wait_for_timeout(400);page.screenshot(path='/tmp/ashore-street.png')
  # Opening again follows the walk. Locating the boat leaves the walker in place.
  page.keyboard.press('m')
  assert blue_center('chart') and blue_center('mini')
  here=page.text_content('#boatCoords')
- assert 'Facing 304°' in here,here
+ assert 'Facing 270°' in here,here
  page.click('#centerBoat')
  assert not blue_center('chart') and page.text_content('#boatCoords')==here
  page.click('#plus')
@@ -103,7 +102,7 @@ with sync_playwright() as p:
  page.keyboard.press('m')
  # A visual fix must still hide the current position, including the shore readout.
  for id in ('settings','tabSail','fixPractice','map'):page.click('#'+id)
- assert not shown('centerBoat') and not shown('boatCoords')
+ assert not shown('centerBoat') and not shown('boatCoords') and not shown('shoreTravel')
  assert 'Ashore' not in page.text_content('#position')
  page.click('#exitFix')
  assert blue_center('chart')
@@ -118,8 +117,39 @@ with sync_playwright() as p:
  box=page.locator('[data-walk="w"]').bounding_box()
  page.mouse.move(box['x']+20,box['y']+20);page.mouse.down();page.wait_for_timeout(700)
  assert 'down' in page.locator('[data-walk="w"]').get_attribute('class');page.mouse.up()
+ # A street, the water, and a landmark. A chart tap only previews a move.
+ page.keyboard.press('m')
+ assert shown('shoreTravel') and not shown('moveBoat') and not shown('routeTools')
+ assert shown('bayfieldCredit') and page.is_disabled('#goHere')
+ def tap_chart(x,z):
+  m=page.evaluate('visitState().chartTransform')
+  r=page.locator('#chart').bounding_box()
+  k=min(r['width']/1200,r['height']/1000)*m['sc']
+  page.mouse.click(r['x']+r['width']/2+(x-m['cx'])*k,r['y']+r['height']/2+(z-m['cz'])*k)
+ before=page.evaluate('visitState()')
+ tap_chart(*at(240,0))
+ assert page.is_disabled('#goHere') and 'open ground' in page.text_content('#shoreHint')
+ tap_chart(-6770,29843)
+ assert page.is_enabled('#goHere') and page.evaluate('visitState().p')==before['p']
+ page.click('#goHere')
+ page.wait_for_function("Math.abs(visitState().p.x+6770)<4")
+ page.keyboard.press('m')
+ page.select_option('#shorePlace','mansion')
+ assert 'Old Rittenhouse Inn' in page.text_content('#shoreHint')
+ page.keyboard.press('Escape')
+ assert abs(page.evaluate('visitState().p.x')+6770)<4
+ page.keyboard.press('m')
+ assert page.is_disabled('#goHere')
+ tap_chart(-6930,29809)
+ assert page.input_value('#shorePlace')=='mansion'
+ page.click('#goHere')
+ page.wait_for_function("document.getElementById('status').textContent==='Old Rittenhouse Inn'")
+ after=page.evaluate('visitState()')
+ for key in ('x','z','a','waypoints'):assert after[key]==before[key]
+ assert after['p']['a']==328
  # Back aboard from anywhere: the boat's controls return and she can cast off.
- page.keyboard.press('o')
+ press_button('quickAshore')
+ assert page.evaluate('visitState().returning')
  page.wait_for_function("document.querySelector('#status').textContent==='Secured alongside'")
  assert not shown('walkPad') and page.locator('.keys').is_visible() and shown('dial')
  assert page.locator('#quickAshore').inner_text()=='Go ashore'

@@ -183,7 +183,7 @@ export function drawChart(big,state){
  for(const {outline} of landAreas){g.stroke(outline);g.fill(outline)}
  if(shore)plotShore(g,sc,big,phone)
  if(lift)chartBridge(g,inland,sc)
- if(port)plotHarbor(g,sc,big,phone,walker)
+ const places=port?plotHarbor(g,sc,big,phone,walker):[]
  g.restore()
  if(big&&zoomLevel>=2){
   let used=[]
@@ -223,11 +223,12 @@ export function drawChart(big,state){
   g.fillStyle='#ffcf76';g.fill();g.lineWidth=2;g.strokeStyle='#513527';g.stroke()
  }
  if(!state.drill)plotOverlays(g,X,Z,sc,cx,cz,big,state)
- const pin=state.drill?state.drill.pin:moving&&movePoint
+ const dest=walker&&state.destination
+ const pin=state.drill?state.drill.pin:dest?[dest.x,dest.z]:moving&&movePoint
  if(big&&pin){
   const [u,v]=pin
   g.save();g.translate(X(u),Z(v));g.strokeStyle='#fff';g.lineWidth=5
-  g.fillStyle='#05b7ad';g.beginPath();g.arc(0,0,29,0,2*PI);g.fill();g.stroke()
+  g.fillStyle=dest?'#e78b1d':'#05b7ad';g.beginPath();g.arc(0,0,29,0,2*PI);g.fill();g.stroke()
   path(g,[[-15,0],[15,0]],'#fff',5);path(g,[[0,-15],[0,15]],'#fff',5);g.restore()
  }
  if(!state.drill){
@@ -242,11 +243,16 @@ export function drawChart(big,state){
   g.fillStyle='#092332d9';g.fillRect(-585,421,dx+46,65)
   path(g,[[-562,461],[-562,470],[-562+dx,470],[-562+dx,461]],'white',3)
   g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+(inland?' m':' NM'),-562+dx/2,445)
-  $('position').textContent=walker?'Ashore · '+(whereabouts(port,town.buildings,walker)||'Bayfield'):
+  $('position').textContent=walker?'Ashore · '+(whereabouts(port,town,walker)||'Bayfield'):
    (inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in '+(unit.depthUnit==='ft'?'feet':'metres'):'North up')
   $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=maxZoom
  }
  // Above the overlays and the boat, even when just a step apart on City Dock.
+ if(state.returning){
+  g.save();g.setLineDash([8,6])
+  path(g,[[X(walker.x),Z(walker.z)],[X(x),Z(z)]],'#ffda7c',3)
+  g.restore()
+ }
  if(walker)plotWalker(g,X(walker.x),Z(walker.z),walker.a,big,phone)
- return {sc,cx,cz}
+ return {sc,cx,cz,places}
 }

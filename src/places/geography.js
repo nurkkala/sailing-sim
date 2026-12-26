@@ -10,7 +10,7 @@ export const starts=lake.starts||[
  ['Bayfield • East Channel',-5840,29960,42,138],
  ['Outer Island Light',23780,-70,260,356],
  // On a line that passes close along the outer face of the City Dock's head, pointed down it.
- ['Bayfield • off the City Dock',-6253,29831,214,300]
+ ['Bayfield • off the City Dock',-6251,29600,200,286]
 ]
 export const bounds=lake.bounds||[-28300,-1620,30500,42900]
 const buckets=new Map()

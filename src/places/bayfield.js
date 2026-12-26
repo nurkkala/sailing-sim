@@ -1,18 +1,15 @@
 // Bayfield, Wisconsin: the town on its hillside and the harbor at the foot of Rittenhouse Avenue.
 // Chart metres, east and south of Devils Island Light, like the rest of the Apostles.
-// The shore, the ferry point and the south breakwall point are the charted ones. Streets, piers,
-// slips and buildings are laid out from published descriptions (see CHARTS.md), not surveyed.
+// NOAA shore, OpenStreetMap town and a simplified, navigable harbor (see CHARTS.md).
 const {sin,cos,atan2,hypot,floor,PI}=Math
-// Rittenhouse Avenue runs down the hill to the City Dock. `out` points down it and out along the dock
-// (S 56° E); `along` follows the waterfront to the north-east.
-const bearing=56*PI/180
-export const foot=[-6532,29957],out=[sin(bearing),cos(bearing)],along=[cos(bearing),-sin(bearing)]
-// A place by its distance down the avenue past the water's edge (s) and along the waterfront (v).
+// City Dock runs east from Rittenhouse Avenue. The T approximates OSM way 963456514.
+export const foot=[-6486,29845],out=[1,0],along=[0,-1]
+// A place by its distance out along City Dock (s) and north of its centreline (v).
 export const at=(s,v)=>[foot[0]+out[0]*s+along[0]*v,foot[1]+out[1]*s+along[1]*v]
 export const place=(x,z)=>[(x-foot[0])*out[0]+(z-foot[1])*out[1],(x-foot[0])*along[0]+(z-foot[1])*along[1]]
 // Yaw of a building that faces the lake, in the sense three.js and the inland lakes use.
 export const facing=atan2(out[0],out[1])
-export const inTown=(x,z)=>{const [s,v]=place(x,z);return s>-880&&s<190&&v>-470&&v<570}
+export const inTown=(x,z)=>x>=-7660&&x<=-6210&&z>=29000&&z<=30650
 
 // City Dock: a pier out from the foot of Rittenhouse with a head across its end. It parts the
 // north basin, where the ferry lands, from the south basin and its marina.
@@ -26,12 +23,13 @@ export const floats=[
  {from:[-6567,30068],to:[-6456,30068],sides:[1,-1]},
  {from:[-6556,30106],to:[-6462,30106],sides:[1]}
 ]
-// Harbor entrance lights on the south basin: green on the dock head, red on the breakwall point.
+// South basin entrance, with a low breakwater out from the point.
+export const breakwater=[[-6443,30136],[-6398,30015],[-6377,30002]]
 export const beacons=[
- {at:at(150,-42),color:'green',height:5.2},
- {at:[-6447,30137],color:'red',height:7.2}
+ {at:breakwater[2],color:'green',height:5.2},
+ {at:[-6341,29959],color:'red',height:8.5}
 ]
-export const ferry={at:at(19,110),heading:(atan2(-out[0],out[1])*180/PI+360)%360,length:27,beam:9}
+export const ferry={at:at(76,110),heading:270,length:27,beam:9}
 
 function seeded(seed){return()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)}
 // Finger piers and the boats lying in their slips.
@@ -60,14 +58,15 @@ export const fingers=[],boats=[]
 }
 
 // Where the player can lie alongside: the north face of the City Dock, as the harbor guide says, and the
-// outer face of its head. Each line runs just inside the face, so a hull stops a metre or two off the timber.
+// outer face of its head. The inset lines leave room to slow down before taking up the slack.
 export const docks=[
- [...at(30,3),...at(141,3)],
+ [...at(42,3),...at(141,3)],
  [...at(152.5,-40),...at(152.5,40)]
 ]
 // Everything else solid that is not on the chart: the other faces of the dock, the floats with
 // the boats in their slips, and the ferry. Boats are kept off these the way they are off a dock.
 export const hazards=[...docks,
+ [...breakwater[0],...breakwater[1]],[...breakwater[1],...breakwater[2]],[-6343,29959,-6339,29959],
  [...at(6,-3),...at(143,-3)],
  [...at(147.5,-40),...at(147.5,-7)],[...at(147.5,7),...at(147.5,40)]
 ]
@@ -83,7 +82,7 @@ for(const {from,to,sides} of floats){
 }
 
 // Both basins and their approach are dredged. The chart's general depth area shows 0 to 6 ft here.
-const basin=[[-6418,29794],[-6290,29758],[-6232,29790],[-6228,30100],[-6290,30118],[-6432,30128],[-6567,30128],[-6567,29990],[-6521,29940],[-6500,29880],[-6462,29842]]
+const basin=[[-6470,29784],[-6421,29726],[-6290,29726],[-6232,29790],[-6228,30100],[-6290,30118],[-6432,30128],[-6567,30128],[-6567,29990],[-6521,29940],[-6500,29880],[-6462,29842]]
 function within(ring,x,z){
  let inside=false
  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
@@ -93,7 +92,7 @@ function within(ring,x,z){
  return inside
 }
 // Dredged depth in metres at a spot, or 0 outside the harbor.
-export const dredged=(x,z)=>x>-6570&&x<-6225&&z>29755&&z<30130&&within(basin,x,z)?3.6:0
+export const dredged=(x,z)=>x>-6570&&x<-6225&&z>29725&&z<30130&&within(basin,x,z)?3.6:0
 export const dredgedArea=basin
 
 // How many of the shore's own trees to keep at a spot: none on the waterfront, the charted points and piers, a few in town.
@@ -101,8 +100,8 @@ export function wooded(x,z){
  // South-west of the marina the chart shows a yacht club's piers and breakwall as slivers of land. No trees grow on those.
  if(x>-7110&&x<-6790&&z>30188&&z<30395)return 0
  if(!inTown(x,z))return 1
- const [s,v]=place(x,z)
- return s>-70&&v>-330&&v<330?0:.14
+ // The town plants its own trees clear of mapped roads, paths and houses.
+ return 0
 }
 
 // Ground height from a charted land area's own mesh, for the ground under the town.
@@ -123,59 +122,94 @@ export function heightOn({verts,faces}){
  }
 }
 
-// Avenues run up the hill every block; streets cross them along it. Front Street is the first above the water.
-export const avenues=[-448,-336,-224,-112,0,112,224,336,448,560],streets=[-48,-156,-264,-372,-480,-588,-696,-804]
-// The buildings a sailor picks out from the water, placed by street and avenue.
-export const landmarks=[
- // Holy Family Catholic Church: brownstone, the tallest steeple in town.
- {name:'Holy Family Church',kind:'steeple',at:at(-212,262),w:15,d:31},
- // Christ Episcopal Church, 1870: a small board and batten chapel on North 3rd Street.
- {name:'Christ Episcopal Church',kind:'chapel',at:at(-453,60),w:8,d:17},
- // The old county courthouse of 1883, brownstone, now the national lakeshore's headquarters.
- {name:'Old Courthouse',kind:'courthouse',at:at(-534,166),w:26,d:20},
- // Old Rittenhouse Inn, 301 Rittenhouse Avenue: the Queen Anne house built in 1890 for Allen C. Fuller,
- // three floors under a steep gabled roof, a gabled front pavilion and a porch wrapped round it.
- {name:'Old Rittenhouse Inn',kind:'mansion',at:at(-452,-28),w:19,d:15},
- {name:'Waterfront inn',kind:'inn',at:at(-30,44),w:30,d:13},
- {name:'Ferry landing',kind:'booth',at:at(-27,113),w:7,d:6},
- {name:'Marina shed',kind:'shed',at:at(-30,-104),w:18,d:22},
- {name:'Coast Guard station',kind:'station',at:at(-34,-176),w:22,d:11}
-]
-// The town: landmarks, storefronts near the dock, houses up the hill, and trees between them.
-// onLand(x,z) and height(x,z) come from the chart, so nothing is built in the water.
-export function town(onLand,height){
- const rand=seeded(1856),buildings=[],trees=[]
- const dry=(x,z,margin)=>onLand(x,z)&&[0,1,2,3,4,5,6,7].every(i=>onLand(x+margin*cos(i*PI/4),z+margin*sin(i*PI/4)))
- for(const mark of landmarks){
-  const [x,z]=mark.at
-  buildings.push({...mark,x,z,y:height(x,z),yaw:facing,tone:0})
+// Roads and outlines are local OSM data, stored in decimetres. The same rings
+// drive the chart, scenery, tree clearance, walking and destination picker.
+const names={steeple:'Holy Family Church',chapel:'Christ Episcopal Church',courthouse:'Old Courthouse',
+ social:'St. James Social',books:'Apostle Islands Booksellers',library:'Bayfield Carnegie Library',
+ mansion:'Old Rittenhouse Inn',inn:'Bayfield Inn',booth:'Ferry landing',shed:'Marina office',station:'Coast Guard station'}
+// Direction of each main facade. Three.js yaw starts facing south.
+const front={mansion:0,courthouse:0,inn:PI,library:PI,social:PI,books:PI,steeple:-PI/2}
+const metres=points=>points.map(([x,z])=>[x/10,z/10])
+
+function lineDistance(points,x,z,closed=false){
+ let best=Infinity
+ for(let i=closed?0:1,j=closed?points.length-1:0;i<points.length;j=i++){
+  const [a,b]=points[j],[c,d]=points[i],u=c-a,v=d-b
+  const t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)))
+  best=Math.min(best,(a+t*u-x)**2+(b+t*v-z)**2)
  }
- const clear=(x,z,r)=>buildings.every(b=>hypot(b.x-x,b.z-z)>r+Math.max(b.w,b.d)*.6)
- for(let i=0;i<streets.length-1;i++)for(let j=0;j<avenues.length-1;j++){
-  const s0=streets[i]-9,s1=streets[i+1]+9,v0=avenues[j]+9,v1=avenues[j+1]-9
-  const core=i<2&&avenues[j]>=-224&&avenues[j+1]<=224
-  // The town thins toward its edges and up the hill.
-  const mid=(avenues[j]+avenues[j+1])/2,edge=Math.max(0,(Math.abs(mid-56)-240)/330)+i*.055
-  const rows=core?3:3,columns=core?5:4
-  for(let r=0;r<rows;r++)for(let c=0;c<columns;c++){
-   if(rand()<(core?.1:.24+edge*.75))continue
-   const s=s0+(s1-s0)*(r+.5+(rand()-.5)*.3)/rows,v=v0+(v1-v0)*(c+.5+(rand()-.5)*.3)/columns
-   const [x,z]=at(s,v)
-   if(!dry(x,z,16))continue
-   const store=core&&rand()<.8
-   const w=store?9+rand()*7:7.5+rand()*3.5,d=store?15+rand()*8:8.5+rand()*4
-   if(!clear(x,z,Math.max(w,d)*.62))continue
-   buildings.push({kind:store?'store':'house',x,z,y:height(x,z),w,d,
-    yaw:facing+(store||rand()<.6?0:PI/2)+(rand()-.5)*.05,tone:floor(rand()*8),floors:store?2+(rand()<.3):1+(rand()<.62)})
+ return Math.sqrt(best)
+}
+export function nearBuilding(b,x,z,r){
+ if(Math.abs(x-b.x)>b.w/2+r||Math.abs(z-b.z)>b.d/2+r)return false
+ return within(b.ring,x,z)||lineDistance(b.ring,x,z,true)<=r
+}
+export function streetAt(roads,x,z){
+ let best=Infinity,name=null
+ for(const road of roads){
+  if(!road.name)continue
+  const dist=lineDistance(road.points,x,z)
+  if(dist<=road.width/2+4&&dist<best){best=dist;name=road.name}
+ }
+ return name
+}
+
+// A blade runs along the same centreline as its street. Where North becomes
+// South at Rittenhouse, put the two names on their own sides of the avenue.
+export function crossings(roads){
+ const nodes=new Map(),posts=[]
+ for(const {name,points,width} of roads)if(name)points.forEach(([x,z],i)=>{
+  const key=x+','+z
+  if(!nodes.has(key))nodes.set(key,new Map())
+  const [u,v]=points[i+1]||points[i-1]
+  const length=hypot(u-x,v-z)
+  if(length)nodes.get(key).set(name,{name,x,z,width,dx:(u-x)/length,dz:(v-z)/length})
+ })
+ for(const node of nodes.values()){
+  const streets=[...node.values()],avenue=streets.find(s=>Math.abs(s.dx)>.8)
+  if(!avenue)continue
+  for(const cross of streets){
+   if(Math.abs(cross.dz)<.8)continue
+   const x=avenue.x-Math.sign(cross.dz)*(cross.width/2+1.3)
+   const z=avenue.z+Math.sign(cross.dz)*(avenue.width/2+1.3)
+   posts.push({x,z,blades:[avenue,cross]})
   }
  }
- for(let n=0;n<4200&&trees.length<760;n++){
-  const s=-860+rand()*800,v=-450+rand()*1000,[x,z]=at(s,v)
-  if(!dry(x,z,10))continue
-  // Streets stay open, so the grid reads from the water.
-  if(streets.some(t=>Math.abs(t-s)<6.5)||avenues.some(t=>Math.abs(t-v)<6.5))continue
-  if(buildings.some(b=>hypot(b.x-x,b.z-z)<Math.max(b.w,b.d)*.75+2.5))continue
-  trees.push({x,z,y:height(x,z),h:8+rand()*9,pine:rand()<.3})
+ return posts
+}
+
+export function town(onLand,height,map){
+ const rand=seeded(1856),buildings=[],trees=[]
+ const roads=map.roads.map(([name,width,path])=>({name,width,points:metres(path)}))
+ for(const [kind,levels,points] of map.buildings){
+  const ring=metres(points),xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1])
+  const w=Math.max(...xs)-Math.min(...xs),d=Math.max(...zs)-Math.min(...zs)
+  const x=Math.min(...xs)+w/2,z=Math.min(...zs)+d/2
+  // The NOAA bank takes precedence where the two sources disagree.
+  if(!onLand(x,z)||ring.some(p=>!onLand(...p)))continue
+  buildings.push({kind,name:names[kind],ring,x,z,w,d,y:height(x,z),yaw:front[kind]??facing,
+   tone:floor(rand()*8),floors:levels||(kind==='garage'?1:['house','store'].includes(kind)?1+(rand()<.62):2)})
  }
- return {buildings,trees}
+ // Index street segments by nearby cells once, before planting the town.
+ const paths=new Map()
+ const cell=(x,z)=>floor(x/32)+floor(z/32)*1000
+ for(const {points,width} of roads)for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],r=width/2+2
+  for(let u=floor((Math.min(a[0],b[0])-r)/32);u<=floor((Math.max(a[0],b[0])+r)/32);u++)
+   for(let v=floor((Math.min(a[1],b[1])-r)/32);v<=floor((Math.max(a[1],b[1])+r)/32);v++){
+    const key=u+v*1000
+    if(!paths.has(key))paths.set(key,[])
+    paths.get(key).push({line:[a,b],r})
+   }
+ }
+ const [west,north,east,south]=map.bounds
+ for(let n=0;n<6500&&trees.length<1800;n++){
+  const x=west+rand()*(east-west),z=north+rand()*(south-north)
+  if(!onLand(x,z)||!onLand(x+12,z)||z>29700&&z<30190&&x>-6560)continue
+  if(paths.get(cell(x,z))?.some(p=>lineDistance(p.line,x,z)<p.r))continue
+  if(buildings.some(b=>nearBuilding(b,x,z,b.name?9:3.5)))continue
+  trees.push({x,z,y:height(x,z),h:7+rand()*9,pine:rand()<.3})
+ }
+ const signs=crossings(roads).filter(p=>onLand(p.x,p.z)&&!buildings.some(b=>nearBuilding(b,p.x,p.z,.8)))
+ return {buildings,trees,roads,signs,landmarks:buildings.filter(b=>b.name)}
 }

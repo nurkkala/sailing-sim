@@ -34,29 +34,36 @@ assert.ok(Math.abs(Math.hypot(...B.out)-1)<.002&&Math.abs(B.out[0]*B.along[0]+B.
 assert.ok(onLand(...B.at(-60,0))&&!onLand(...B.at(40,0)),'Rittenhouse meets the water at the dock')
 
 // The town.
-const height=B.heightOn(mainland),{buildings,trees}=B.town(onLand,height)
-assert.ok(buildings.length>200&&buildings.length<420,'buildings '+buildings.length)
+const map=JSON.parse(readFileSync(new URL('../data/bayfield.json',import.meta.url)))
+const height=B.heightOn(mainland),{buildings,trees,roads,signs}=B.town(onLand,height,map)
+assert.match(map.attribution,/OpenStreetMap/)
+assert.ok(buildings.length>650&&buildings.length<=map.buildings.length,'buildings '+buildings.length)
 assert.ok(trees.length>500)
 for(const b of buildings){
- assert.ok(onLand(b.x,b.z)&&shore(b.x,b.z)>9,(b.name||b.kind)+' is in or at the water')
+ assert.ok(onLand(b.x,b.z)&&b.ring.every(p=>onLand(...p)),(b.name||b.kind)+' is in the water')
  assert.ok(b.y>=1.9&&b.y<130&&B.inTown(b.x,b.z))
+ assert.ok(b.w>0&&b.d>0&&b.ring.length>=3)
 }
-// No two stand on the same ground.
-buildings.forEach((a,i)=>buildings.slice(i+1).forEach(b=>assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>Math.min(a.w,a.d,b.w,b.d)*.9,(a.name||a.kind)+' on '+(b.name||b.kind))))
-for(const t of trees)assert.ok(onLand(t.x,t.z)&&buildings.every(b=>Math.hypot(b.x-t.x,b.z-t.z)>2))
-// It climbs the hill: houses at the top stand well above the waterfront.
+assert.equal(new Set(buildings.map(b=>JSON.stringify(b.ring))).size,buildings.length)
+for(const t of trees)assert.ok(onLand(t.x,t.z)&&buildings.every(b=>!B.nearBuilding(b,t.x,t.z,3)))
 const top=Math.max(...buildings.map(b=>b.y)),low=Math.min(...buildings.map(b=>b.y))
 assert.ok(low<4&&top>45,[low,top].join())
-// Storefronts cluster by the dock; the landmarks are all there.
-const stores=buildings.filter(b=>b.kind==='store')
-assert.ok(stores.length>15&&stores.every(b=>B.place(b.x,b.z)[0]>-290))
-for(const name of ['Old Rittenhouse Inn','Holy Family Church','Christ Episcopal Church','Old Courthouse','Coast Guard station','Marina shed'])assert.ok(buildings.some(b=>b.name===name),name)
+assert.ok(buildings.filter(b=>b.kind==='store'&&Math.abs(b.z-29843)<30).length>=10)
+assert.ok(new Set(roads.map(r=>r.name).filter(Boolean)).size>=38)
+assert.ok(roads.some(r=>r.name==='Front Street'&&r.points.length>5))
+for(const name of ['Old Rittenhouse Inn','Holy Family Church','Christ Episcopal Church','Old Courthouse','Coast Guard station','Marina office','Bayfield Carnegie Library','St. James Social','Apostle Islands Booksellers'])assert.ok(buildings.some(b=>b.name===name),name)
+for(const way of ['North','South']){
+ const post=signs.find(p=>p.blades[0].name==='Rittenhouse Avenue'&&p.blades[1].name===way+' 3rd Street')
+ assert.ok(post&&post.blades[0].x < -6900)
+ assert.ok(Math.abs(post.blades[0].dx)>.99&&Math.abs(post.blades[1].dz)>.99)
+ assert.equal(post.z<post.blades[0].z,way==='North')
+}
 // Christ Episcopal Church stands within a block of its National Register position, and the dock near its published one.
 const church=buildings.find(b=>b.name==='Christ Episcopal Church'),listed=metres(46.8130,-90.8188)
 assert.ok(Math.hypot(church.x-listed[0],church.z-listed[1])<110,'church '+Math.hypot(church.x-listed[0],church.z-listed[1]))
-// Old Rittenhouse Inn is at 301 Rittenhouse Avenue: on the avenue, three to five blocks up from the dock, clear of its neighbours.
+// The inn is on the north side of Rittenhouse, just west of North 3rd.
 const inn=buildings.find(b=>b.name==='Old Rittenhouse Inn'),[up,off]=B.place(inn.x,inn.z)
-assert.ok(up<-330&&up>-560&&Math.abs(off)<45&&Math.abs(off)>12,'inn '+[up,off])
+assert.ok(Math.abs(up+443.7)<2&&Math.abs(off-36.2)<2,'inn '+[up,off])
 assert.ok(buildings.every(b=>b===inn||Math.hypot(b.x-inn.x,b.z-inn.z)>18))
 const guide=metres(46.81083,-90.8115),head=B.at(150,0)
 assert.ok(Math.hypot(head[0]-guide[0],head[1]-guide[1])<200,'dock '+Math.hypot(head[0]-guide[0],head[1]-guide[1]))
@@ -96,13 +103,13 @@ for(const dock of B.docks){
  }).length*length/60
  assert.ok(Math.max(reach(1),reach(-1))>55,'berth '+B.docks.indexOf(dock)+' reach '+Math.max(reach(1),reach(-1)))
 }
-// The start lies on the line along the dock head's outer face, in deep water, pointed down it.
+// A clear approach from deep water reaches the head within 30° of parallel.
 const starts=readFileSync(new URL('../src/places/geography.js',import.meta.url),'utf8').match(/\['Bayfield • off the City Dock',(-?\d+),(-?\d+),(\d+),(\d+)\]/).slice(1).map(Number)
 const [sx,sz,sh]=starts,[ss,sv]=B.place(sx,sz)
-assert.ok(Math.abs(ss-161)<1.5&&sv>200&&!onLand(sx,sz),'start '+[ss,sv])
-assert.ok(Math.abs(Math.sin(sh*Math.PI/180)+B.along[0])<.02&&Math.abs(-Math.cos(sh*Math.PI/180)+B.along[1])<.02)
+assert.ok(sv>200&&!onLand(sx,sz),'start '+[ss,sv])
+assert.ok(Math.abs(sh-180)<=30&&Math.abs(ss-(sv-40)*Math.tan(sh*Math.PI/180)-160.5)<.5)
 // The shore's trees: untouched away from town, gone from the waterfront, thinned among the houses.
-assert.equal(B.wooded(0,0),1);assert.equal(B.wooded(-6950,30290),0);assert.equal(B.wooded(-7300,30300),1);assert.equal(B.wooded(...B.at(-20,0)),0);assert.ok(B.wooded(...B.at(-400,0))<.3)
+assert.equal(B.wooded(0,0),1);assert.equal(B.wooded(-6950,30290),0);assert.equal(B.wooded(-7780,30300),1);assert.equal(B.wooded(...B.at(-20,0)),0);assert.ok(B.wooded(...B.at(-400,0))<.3)
 
 // A single accelerated step can traverse a whole berth. Test the actual Hobie
 // approach at 60×, plus a pier end, reverse, and sailing out of the margin.
