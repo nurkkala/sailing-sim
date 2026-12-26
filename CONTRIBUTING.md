@@ -101,6 +101,7 @@ Stop the development server before running browser tests. The test runner builds
 | `JOBS=1 gmake test` | Run serially to investigate a timing failure. Use a larger number to set a worker limit. |
 | `GPU=0 make test` | Force SwiftShader to match GitHub’s browser jobs. |
 | `make build` | Local Pages build in the ignored `docs/` directory. Run before committing app changes. |
+| `make offline` | Refresh the local review file `dist/Sailing-Adventures.html`. Reload the same tab after each build. |
 
 On a local Mac, `gmake test` and `npm test` use up to eight workers with GPU rendering. [The runner](tools/workers.mjs) runs the navigation lights test alone first when selected for a parallel run. Its camera drags can miss the side lights when other browsers compete for the GPU. The remaining tests share one build and run in parallel. A failure in either phase fails the run.
 

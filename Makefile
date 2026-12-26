@@ -35,12 +35,15 @@ check: unit | require-status ## Run fast checks without a browser or network
 unit: ## Run logic tests
 	KIND=unit npm test
 
-.PHONY: dev build
+.PHONY: dev build offline
 dev: ## Start Vite with live reload
 	npm run dev
 
 build: ## Build the local Pages site in docs/
 	npm run pages
+
+offline: ## Refresh dist/Sailing-Adventures.html for the same browser tab
+	npm run offline -- dist/Sailing-Adventures.html
 
 # --- Setup and browser testing
 .PHONY: setup test

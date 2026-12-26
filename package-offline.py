@@ -1,5 +1,5 @@
 """Turn the Vite build into one local, self-contained HTML file."""
-import base64,json,mimetypes,re
+import base64,json,mimetypes,re,sys
 from pathlib import Path
 
 def data(path):
@@ -7,7 +7,7 @@ def data(path):
     kind='image/webp' if path.suffix=='.webp' else mimetypes.guess_type(path)[0]
     return 'data:'+kind+';base64,'+encoded
 
-build=Path('dist')
+build=Path(sys.argv[1] if len(sys.argv)>1 else 'dist')
 assets=build/'assets'
 html=(build/'index.html').read_text()
 css=next(assets.glob('*.css')).read_text()
@@ -23,4 +23,9 @@ html=re.sub('<link rel="(?:manifest|apple-touch-icon|icon)" href="(?!data:).*?>\
 inline='<script>window.sailingAssets='+json.dumps(images)+'</script><script type="module">'+js.replace('</script','<\\/script')+'</script>'
 html=re.sub('<script type="module".*?</script>',lambda _:inline,html)
 html+='\n<!--'+notices.replace('--','—')+'-->'
-Path('Apostle-Islands.html').write_text(html)
+# A reload during packaging should see the complete previous or next build.
+target=Path(sys.argv[2] if len(sys.argv)>2 else 'Apostle-Islands.html')
+staged=build/'standalone.html.tmp'
+staged.write_text(html)
+staged.replace(target)
+print('Ready to reload',target)

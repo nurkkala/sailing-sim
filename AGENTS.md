@@ -33,7 +33,10 @@ make setup-status  # just the local report dependencies for status and check
 make setup         # also install npm dependencies, Playwright and Chromium
 make dev           # Vite dev server
 make build         # rebuild docs/ before every commit that changes the app
+make offline       # refresh dist/Sailing-Adventures.html for local review
 ```
+
+For local review, refresh the same file after committing. Keep the existing tab and URL, including adventure parameters. The owner can reload it in Safari with **⌘R** and check the build ID in Settings. Avoid creating a new HTML file or opening another tab for each build.
 
 ## Tests
 
