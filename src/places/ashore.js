@@ -56,9 +56,15 @@ export function landing(plan,x,z){
 }
 // One step. controls.ahead and controls.turn run -1 to 1; a is the heading in degrees, 0 north.
 // A blocked step slides along whatever is in the way instead of stopping dead.
-export function stride(p,controls,dt,{ground,blocked}){
+export function stride(p,controls,dt,feet){
+ // Short steps keep a sprint from skipping over a wall or a strip of water.
+ const n=max(1,Math.ceil(abs(controls.ahead||0)*pace*(controls.speed||1)*dt/.4))
+ for(let i=0;i<n;i++)p=step(p,controls,dt/n,feet)
+ return p
+}
+function step(p,controls,dt,{ground,blocked}){
  const a=(p.a+(controls.turn||0)*95*dt+360)%360,h=a*rad
- const step=(controls.ahead||0)*pace*(controls.fast?3:1)*(controls.ahead<0?.6:1)*dt
+ const step=(controls.ahead||0)*pace*(controls.speed||1)*(controls.ahead<0?.6:1)*dt
  const dx=sin(h)*step,dz=-cos(h)*step
  const open=(x,z)=>{
   const y=ground(x,z)

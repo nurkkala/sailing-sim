@@ -42,9 +42,14 @@ assert.ok(Math.abs(p.a-214)<1,'facing '+p.a)
 p=walk(p,{ahead:1},6/pace,dry)
 assert.ok(Math.abs(B.place(p.x,p.z)[1])<1.5)
 // Running triples translation without making turns faster.
-const run=walk({...p,a:304},{ahead:1,fast:true},2,dry)
+const run=walk({...p,a:304},{ahead:1,speed:3},2,dry)
 assert.ok(Math.abs(Math.hypot(run.x-p.x,run.z-p.z)-pace*6)<.01)
-assert.equal(walk(p,{turn:1,fast:true},1).a,walk(p,{turn:1},1).a)
+assert.equal(walk(p,{turn:1,speed:3},1).a,walk(p,{turn:1},1).a)
+const sprint=walk({...p,a:304},{ahead:1,speed:9},2,dry)
+assert.ok(Math.abs(Math.hypot(sprint.x-p.x,sprint.z-p.z)-pace*18)<.01)
+const wall={ground:()=>0,blocked:(x,z)=>x>=4&&x<5}
+const stopped=stride({a:90,x:0,z:0,y:0},{ahead:1,speed:9},.2,wall)
+assert.ok(stopped.x<4&&stopped.x>=3.6)
 // From a berth on the stem she faces straight up it.
 assert.ok(Math.abs(landing(B,...B.at(80,10)).a-304)<1)
 p={...p,a:(Math.atan2(-B.out[0],B.out[1])*180/Math.PI+360)%360}

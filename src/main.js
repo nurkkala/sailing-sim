@@ -843,7 +843,11 @@ function secure(){
 }
 $('secure').onclick=$('quickSecure').onclick=secure
 $('quickAshore').onclick=()=>setAshore(!walker)
-$('quickRun').onclick=()=>{if(walker)walker.fast=!walker.fast}
+const paces=[['Walk',1],['Run',3],['Sprint',9]]
+function walkPace(){
+ return paces[Math.min((walker.pace||0)+Number(feet.fast),paces.length-1)]
+}
+$('quickRun').onclick=()=>{if(walker)walker.pace=((walker.pace||0)+1)%paces.length}
 function applyMooring(dt){
  speed=turn=rudder=0
  if(mooring.dock){notice='Secured alongside';return}
@@ -903,7 +907,7 @@ $('pilotHeading').onchange=()=>{
 }
 function simulate(dt,settings){
  // Walk in bounded steps even on slow displays. Passage speed only affects the boat.
- if(walker)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a,fast:walker.fast||feet.fast},dt,walkable)
+ if(walker)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a,speed:walkPace()[1]},dt,walkable)
  t+=dt
  if(capsized){
   heel+=(85*capsized-heel)*dt*3
@@ -1499,9 +1503,10 @@ function updateUI(){
  $('quickAshore').hidden=!(ashoreOn&&(walker||port&&mooring?.dock&&landing(port,x,z)))
  buttonText('quickAshore',walker?'Back aboard':'Go ashore')
  if(walker){
-  const running=!!(walker.fast||feet.fast)
-  $('quickRun').setAttribute('aria-pressed',running)
-  buttonText('forward',running?'Run':'Walk')
+  const [name,multiplier]=walkPace()
+  $('quickRun').classList.toggle('fast',multiplier>1)
+  buttonText('quickRun','↻ '+multiplier+'×')
+  buttonText('forward',name)
  }
  buttonText('quickSecure',b.title)
  $('motor').disabled=!!mooring||!!capsized||!!practice

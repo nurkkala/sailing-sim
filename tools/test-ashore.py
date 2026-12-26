@@ -82,7 +82,7 @@ with sync_playwright() as p:
  print('Turn at',page.evaluate('dockPosition()'))
  page.mouse.move(700,300);page.mouse.down();page.mouse.move(700-562,300,steps=8);page.mouse.up()
  press_button('quickRun')
- page.wait_for_function("document.querySelector('#quickRun').getAttribute('aria-pressed')==='true'")
+ page.wait_for_function("document.querySelector('#quickRun').textContent.includes('3×')")
  page.keyboard.down('w')
  try:page.wait_for_function("document.querySelector('#status').textContent==='Rittenhouse Avenue'",timeout=165000)
  except Exception:
@@ -109,7 +109,11 @@ with sync_playwright() as p:
  assert blue_center('chart')
  page.keyboard.press('m')
  press_button('quickRun')
+ page.wait_for_function("document.querySelector('#forward').textContent==='Sprint'")
+ assert '9×' in page.text_content('#quickRun')
+ press_button('quickRun')
  page.wait_for_function("document.querySelector('#forward').textContent==='Walk'")
+ assert '1×' in page.text_content('#quickRun')
  # The touch pad walks too.
  box=page.locator('[data-walk="w"]').bounding_box()
  page.mouse.move(box['x']+20,box['y']+20);page.mouse.down();page.wait_for_timeout(700)
