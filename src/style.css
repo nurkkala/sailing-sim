@@ -371,6 +371,9 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 #walkPad button{flex:1;height:56px;border:var(--line);border-radius:14px;background:var(--glass);font:600 14px 'Inter Variable';touch-action:none;user-select:none;-webkit-user-select:none}
 #walkPad button.down,#walkPad button:active{background:#2a6f8ccc}
 .ashore #walkPad{display:flex}
+.ashore #boatCoords{white-space:pre-line;line-height:1.45}
+.ashore #position{padding-right:38px}
+.ashore #atlas #center{border-color:#83cfff;background:#103f66}
 .ashore footer,.ashore #dial,.ashore #quickSecure{display:none}
 .ashore #quickAshore{bottom:88px}
 .clean #walkPad{display:none}

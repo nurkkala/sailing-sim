@@ -36,6 +36,8 @@ Open **Settings → Boat → Adventures** and choose a short trip aboard *Joy*. 
 | **Dock at Bayfield and go ashore** | Start tied up. Tap **Go ashore** or press `O`. Walk straight up the pier toward Rittenhouse Avenue with the walking pad or `W A S D`. Drag to look around. **Back aboard** returns you from anywhere in town. |
 | **Visit Raspberry Island Light** | Sail to **WP 1** off the south shore. Look to port. Open the binoculars and tap **Raspberry Island Light** to aim at the tower. The visit finishes offshore. |
 
+While walking, tap the round chart or press `M`. The **You** marker shows where you stand and its blue pointer shows which way you face. **Locate me** and **Locate boat** switch the chart between you and the boat without moving either.
+
 To save a shortcut, bookmark the trip after launching it. To play offline, download **Apostle Islands** first. Walking uses an approximate town layout. On a regular Apostle Islands sail, add `&ashore=1` to an existing query to enable it at City Dock.
 
 ## Sailing physics

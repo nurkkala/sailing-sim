@@ -22,6 +22,11 @@ with sync_playwright() as p:
  page.goto(url+'?lake=apostles&boat=cutter&weather=clear&ashore=1&warp=4');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
  status=lambda:page.locator('#status').text_content()
  shown=lambda id:page.locator('#'+id).is_visible()
+ def blue_center(id):
+  return page.eval_on_selector('#'+id,"""c=>{
+   const [r,g,b]=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data
+   return r<50&&g>80&&b>200
+  }""")
  # Under way there is no going ashore. Tied up, there is.
  page.wait_for_function("!document.querySelector('#quickSecure').hidden")
  assert not shown('quickAshore') and not shown('walkPad')
@@ -37,6 +42,22 @@ with sync_playwright() as p:
  assert page.locator('#quickAshore').inner_text()=='Back aboard' and shown('map')
  page.keyboard.press('k');page.wait_for_timeout(200);assert status()=='City Dock'
  page.screenshot(path='/tmp/ashore-dock.png')
+ # At the dock the boat and walker almost coincide. The walker stays on top.
+ page.keyboard.press('m')
+ assert blue_center('chart') and blue_center('mini')
+ assert page.text_content('#position')=='Ashore · City Dock'
+ assert 'Facing 214°' in page.text_content('#boatCoords')
+ assert page.is_disabled('#secure') and shown('centerBoat')
+ page.click('#centerBoat')
+ assert not blue_center('chart') and blue_center('mini')
+ page.click('#center')
+ assert blue_center('chart')
+ # Even from the regional overview, Locate me comes back to the town.
+ page.eval_on_selector('#minus',"button=>{for(let i=0;i<8;i++)button.click()}")
+ assert page.is_disabled('#minus') and not blue_center('chart')
+ page.click('#center')
+ assert blue_center('chart')
+ page.keyboard.press('m')
  # Turn up the dock and walk: along the head, up the stem and onto Rittenhouse Avenue.
  # She steps off facing along the dock's head. A few steps to its stem, then a drag turns her a quarter right, up the dock.
  page.keyboard.down('w')
@@ -51,6 +72,24 @@ with sync_playwright() as p:
  page.wait_for_function('dockPosition()[0] < -20');page.keyboard.up('w')
  assert status() in ('Rittenhouse Avenue','Waterfront inn'),status()
  page.wait_for_timeout(400);page.screenshot(path='/tmp/ashore-street.png')
+ # Opening again follows the walk. Locating the boat leaves the walker in place.
+ page.keyboard.press('m')
+ assert blue_center('chart') and blue_center('mini')
+ here=page.text_content('#boatCoords')
+ assert 'Facing 304°' in here,here
+ page.click('#centerBoat')
+ assert not blue_center('chart') and page.text_content('#boatCoords')==here
+ page.click('#plus')
+ page.click('#center')
+ assert blue_center('chart') and page.text_content('#center')=='Locate me'
+ page.keyboard.press('m')
+ # A visual fix must still hide the current position, including the shore readout.
+ for id in ('settings','tabSail','fixPractice','map'):page.click('#'+id)
+ assert not shown('centerBoat') and not shown('boatCoords')
+ assert 'Ashore' not in page.text_content('#position')
+ page.click('#exitFix')
+ assert blue_center('chart')
+ page.keyboard.press('m')
  # The touch pad walks too.
  box=page.locator('[data-walk="w"]').bounding_box()
  page.mouse.move(box['x']+20,box['y']+20);page.mouse.down();page.wait_for_timeout(700)
@@ -60,6 +99,11 @@ with sync_playwright() as p:
  page.wait_for_function("document.querySelector('#status').textContent==='Secured alongside'")
  assert not shown('walkPad') and page.locator('.keys').is_visible() and shown('dial')
  assert page.locator('#quickAshore').inner_text()=='Go ashore'
+ page.keyboard.press('m')
+ assert not shown('centerBoat') and page.text_content('#center')=='Locate'
+ assert 'HDG' in page.text_content('#boatCoords') and page.is_disabled('#minus')
+ assert not blue_center('mini') and not blue_center('chart')
+ page.keyboard.press('m')
  page.locator('#quickSecure').click()
  page.wait_for_function("document.querySelector('#quickAshore').hidden")
  # No going ashore on a lake with no port, or at anchor.

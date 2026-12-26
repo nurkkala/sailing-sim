@@ -94,6 +94,8 @@ All new sounds are original Web Audio synthesis for Sailing Sim. Filtered noise 
 
 ## Bayfield
 
+**Walking ashore.** The round chart follows the blue dot as you walk. Open the plotter with **M** to center the **You** marker on a street map. Its pointer and the coordinates below the chart follow you. The orange boat and its dashed heading line stay at the dock. Use **Locate boat** to find the berth and **Locate me** to return to your position. **Back aboard** restores your previous chart view.
+
 The shore at Bayfield, the point where the ferry lands and the point south of the marina come from the NOAA charts above. Nothing else there is surveyed. `bayfield.js` lays out the rest from published descriptions:
 
 - Harbor: Great Lakes Sailing's Bayfield harbor guide (two basins parted by the T-shaped City Dock, transient berths on its north side, the ferry in the north basin, red and green entrance lights) and the Waterway Guide and Marinas.com listings for the City Dock and Apostle Islands Marina.

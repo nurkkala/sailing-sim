@@ -320,7 +320,7 @@ export function plotBasin(g){
  g.closePath();g.fillStyle='#164662';g.fill()
 }
 // The harbor on the chart and the small plotter: streets, piers, floats, the ferry and the lights.
-export function plotHarbor(g,scale,big,phone){
+export function plotHarbor(g,scale,big,phone,walker){
  const line=(from,to)=>{g.moveTo(...from);g.lineTo(...to)}
  g.save();g.lineCap='butt';g.lineJoin='round'
  if(scale>.07){
@@ -369,7 +369,15 @@ export function plotHarbor(g,scale,big,phone){
   g.beginPath();g.rect(x-5/scale,z-5/scale,10/scale,10/scale);g.fill();g.stroke()
  }
  g.textAlign='center';g.lineWidth=5/scale;g.strokeStyle='#0b2533';g.fillStyle='#fff'
- const label=(text,[x,z],size)=>{g.font='600 '+size/scale+'px Inter Variable';g.strokeText(text,x,z);g.fillText(text,x,z)}
+ const label=(text,[x,z],size)=>{
+  g.font='600 '+size/scale+'px Inter Variable'
+  // Leave room for the blue marker and its caption on the walking chart.
+  if(walker){
+   const dx=Math.abs(x-walker.x)*scale,dz=(z-walker.z)*scale,k=phone?1.3:1
+   if(!big||dz>-50*k&&dz<115*k&&dx<55*k+g.measureText(text).width*scale/2)return
+  }
+  g.strokeText(text,x,z);g.fillText(text,x,z)
+ }
  if(big||scale>.07)label('Bayfield',scale>.07?plan.at(-330,60):plan.at(-900,300),big?(phone?30:21):24)
  if(big&&scale>.55){
   const small=phone?25:19

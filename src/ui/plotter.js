@@ -7,10 +7,35 @@ import {lake,inland} from '../places/voyage.js'
 import {land,landAreas,lakeWater,shoals,lights} from '../places/geography.js'
 import {points} from '../places/sounder.js'
 import {shore,plotShore} from '../world/shoreline.js'
-import {plotBasin,plotHarbor} from '../places/harbor.js'
+import {plotBasin,plotHarbor,town} from '../places/harbor.js'
+import {whereabouts} from '../places/ashore.js'
 const $=id=>document.getElementById(id)
 const {abs,sin,cos,PI}=Math,rad=PI/180
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
+// Keep the dot on the exact position. Only the pointer turns with the walker.
+function plotWalker(g,x,z,a,big,phone){
+ const w=g.canvas.width/2,h=g.canvas.height/2
+ if(abs(x)>w||abs(z)>h)return
+ const k=big?(phone?1.3:1):.9,blue='#0876e6',ink='#082842'
+ g.save();g.translate(x,z);g.scale(k,k)
+ g.beginPath();g.arc(0,0,36,0,2*PI);g.fillStyle='#2bdcff66';g.fill()
+ g.save();g.rotate(a*rad);g.lineJoin='round'
+ path(g,[[-15,-19],[0,-44],[15,-19]],ink,8,blue)
+ g.strokeStyle='white';g.lineWidth=4;g.stroke()
+ g.restore()
+ g.beginPath();g.arc(0,0,17,0,2*PI);g.fillStyle=blue;g.fill()
+ g.lineWidth=10;g.strokeStyle=ink;g.stroke()
+ g.lineWidth=6;g.strokeStyle='white';g.stroke()
+ if(big){
+  // Keep the label upright and inside the frame, even after a pan.
+  const u=clamp(x,-w+54*k,w-54*k)-x,v=z+108*k>h?-77:77
+  g.translate(u/k,v)
+  g.beginPath();g.roundRect(-50,-26,100,52,26)
+  g.fillStyle=ink;g.fill();g.strokeStyle='white';g.lineWidth=3;g.stroke()
+  g.font='bold 34px Inter Variable';g.fillStyle='white';g.fillText('You',0,2)
+ }
+ g.restore()
+}
 function plotOverlays(g,X,Z,sc,cx,cz,big,state){
  const {waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked,x,z,a,moving}=state
  const screen=([u,v])=>[X(u),Z(v)]
@@ -23,14 +48,17 @@ function plotOverlays(g,X,Z,sc,cx,cz,big,state){
    const info=count?legSummary():''
    if($('leg').textContent!==info)$('leg').textContent=info
   }
-  const [lat,lon]=ll(x,z)
-  $('boatCoords').textContent=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W · '+unit.speed(abs(speed))+' '+unit.speedUnit+(speed<-.05?' astern':'')+' · HDG '+bearing(a+sky.gridAngle)+' T'
+  const {walker}=state
+  const [lat,lon]=walker?ll(walker.x,walker.z):ll(x,z)
+  const coords=lat.toFixed(5)+'° N · '+(-lon).toFixed(5)+'° W'
+  $('boatCoords').textContent=walker?'You · Facing '+bearing(walker.a+sky.gridAngle)+' T\n'+coords:
+   coords+' · '+unit.speed(abs(speed))+' '+unit.speedUnit+(speed<-.05?' astern':'')+' · HDG '+bearing(a+sky.gridAngle)+' T'
   $('trafficLabel').textContent=traffic.mode==='sim'?'Simulated vessels':traffic.message==='AIS'?traffic.items.length+' AIS reports':traffic.message
   for(const id of ['undo','skip','resetRoute','saveRoute'])$(id).disabled=!waypoints.length
   $('clearFix').disabled=!fix
   const b=berth()
   $('berth').hidden=moving
-  $('secure').disabled=!b.ok;$('secure').textContent=b.title
+  $('secure').disabled=!b.ok||!!walker;$('secure').textContent=b.title
   $('rode').textContent=b.hint
  }
  if(mooring&&!mooring.dock){
@@ -121,11 +149,13 @@ const plotted=shoals.map(rings=>{
  return p
 })
 export function drawChart(big,state){
- const {x,z,a,walker,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port}=state
- const g=ctx(big?'chart':'mini'),sc=big?lake.scale*2**zoomLevel:lake.mini
+ const {x,z,a,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port}=state
+ const walker=state.drill?null:state.walker
+ const g=ctx(big?'chart':'mini'),sc=big?lake.scale*2**zoomLevel:walker?lake.mini*3:lake.mini
  let w=g.canvas.width,h=g.canvas.height
  const phone=big&&innerWidth<700
  let cx=x,cz=z
+ if(!big&&walker){cx=walker.x;cz=walker.z}
  if(big&&zoomLevel===0){cx=inland?0:850;cz=inland?0:20550}
  if(big&&!inland&&zoomLevel===1){cx=clamp(x,-15000,17000);cz=clamp(z,8900,31800)}
  if(state.drill){cx=inland?0:850;cz=inland?0:20550}
@@ -153,11 +183,7 @@ export function drawChart(big,state){
  for(const {outline} of landAreas){g.stroke(outline);g.fill(outline)}
  if(shore)plotShore(g,sc,big,phone)
  if(lift)chartBridge(g,inland,sc)
- if(port)plotHarbor(g,sc,big,phone)
- if(walker&&!state.drill){
-  // Where she has walked to.
-  g.beginPath();g.arc(walker.x,walker.z,5/sc,0,2*PI);g.fillStyle='#ffd166';g.fill();g.lineWidth=2/sc;g.strokeStyle='#10202b';g.stroke()
- }
+ if(port)plotHarbor(g,sc,big,phone,walker)
  g.restore()
  if(big&&zoomLevel>=2){
   let used=[]
@@ -216,8 +242,11 @@ export function drawChart(big,state){
   g.fillStyle='#092332d9';g.fillRect(-585,421,dx+46,65)
   path(g,[[-562,461],[-562,470],[-562+dx,470],[-562+dx,461]],'white',3)
   g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+(inland?' m':' NM'),-562+dx/2,445)
-  $('position').textContent=(inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in '+(unit.depthUnit==='ft'?'feet':'metres'):'North up')
+  $('position').textContent=walker?'Ashore · '+(whereabouts(port,town.buildings,walker)||'Bayfield'):
+   (inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in '+(unit.depthUnit==='ft'?'feet':'metres'):'North up')
   $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=maxZoom
  }
+ // Above the overlays and the boat, even when just a step apart on City Dock.
+ if(walker)plotWalker(g,X(walker.x),Z(walker.z),walker.a,big,phone)
  return {sc,cx,cz}
 }

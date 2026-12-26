@@ -328,7 +328,8 @@ function pickupReport(){
  return result+' · '+time+' · Closest '+buoy.closest.toFixed(1)+' m'
 }
 let sight=false,magnification=7,sightYaw=0,sightAlt=0,fix=null
-let zoomLevel=0,panX=0,panZ=0
+let zoomLevel=0,panX=0,panZ=0,helmPlot=null
+const chartView=()=>({zoomLevel,panX,panZ})
 const maxZoom=lift?6:inland?4:8
 let moving=false,movePoint=null,moveIndex=-1
 // The waypoint selected on the chart, whether it is being moved, and where to: [u,v,allowed].
@@ -503,7 +504,7 @@ function restart(){
  rain.clear()
  if(tutor.active||tutor.finished)endLesson()
  mooring=null;hardContact=0;resetWake=resetSea=true
- if(walker){walker=null;document.body.classList.remove('ashore')}
+ if(walker){walker=helmPlot=null;document.body.classList.remove('ashore')}
  windEdited=false
  mixer.reset()
  shoal.reset()
@@ -811,7 +812,15 @@ function setAshore(on){
   const spot=port&&mooring?.dock&&landing(port,x,z)
   if(!spot)return
   walker=spot
- }else walker=null
+ }else{
+  walker=null
+  // Walking can take the plotter several blocks away from the helm's last view.
+  if(helmPlot&&mooring?.dock){
+   if(drill)Object.assign(drill,helmPlot)
+   else ({zoomLevel,panX,panZ}=helmPlot)
+  }
+  helmPlot=null
+ }
  for(const k of 'adws')feet[k]=0
  document.body.classList.toggle('ashore',!!walker)
  if(sight)binoculars(false)
@@ -1103,7 +1112,23 @@ $('skip').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints.shift();legFrom=nul
 $('clearTrack').onclick=()=>{track=[[x,z]];chart(true)}
 $('clearFix').onclick=()=>{fix=null;$('marked').textContent='';chart(true)}
 $('resetRoute').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints=[];navigation();chart(true)}
-$('center').onclick=()=>{zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)}
+function locate(){
+ if(walker&&!drill){
+  helmPlot??=chartView()
+  centerMap(walker.x,walker.z,Math.max(5,zoomLevel))
+ }else{
+  zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)
+ }
+}
+$('center').onclick=locate
+$('centerBoat').onclick=()=>{
+ if(!walker||drill)return
+ // At the dock only a few metres separate the two symbols.
+ const gap=Math.hypot(walker.x-x,walker.z-z)*lake.scale
+ let level=Math.max(5,zoomLevel)
+ while(level<maxZoom&&gap*2**level<64)level++
+ centerMap(x,z,level)
+}
 const plotter=$('chart')
 function centerMap(u,v,level){
  zoomLevel=level
@@ -1369,7 +1394,7 @@ const resetPlotInput=bindChartInput(plotter,{
 function fixDrill(on){
  if(on){
   setPilot('off')
-  drill={zoomLevel,panX,panZ,pin:null}
+  drill={...chartView(),pin:null}
   zoomLevel=panX=panZ=0
   toggleRadar(false)
   $('submitFix').disabled=true
@@ -1415,6 +1440,9 @@ function chart(big=false){
  if(drill&&!big)return
  if(big&&buoy)$('buoyReport').textContent=pickupReport()+' · Orange track'
  if(big){
+  const walking=walker&&!drill
+  $('center').textContent=walking?'Locate me':'Locate'
+  $('centerBoat').hidden=!walking
   $('courseMode').disabled=temporary||!!buoy||!!drill||!!circuit
   $('circuitToggle').disabled=!!drill||!!racingUI.course
   racingUI.report()
@@ -1566,7 +1594,8 @@ function show(id){
   setAim(false);plotWarningUntil=0
   setMove(false)
   underway=false;$('chartAlert').hidden=true;$('underway').textContent='Sail with chart open';$('underway').setAttribute('aria-pressed','false')
-  chart(true)
+  if(walker&&!drill)locate()
+  else chart(true)
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
