@@ -6,7 +6,7 @@ url=sys.argv[1] if len(sys.argv)>1 else os.environ.get('DEV_URL','http://localho
 bearing=math.radians(56);foot=(-6532,29957)
 at=lambda s,v:(foot[0]+math.sin(bearing)*s+math.cos(bearing)*v,foot[1]+math.cos(bearing)*s-math.sin(bearing)*v)
 with sync_playwright() as p:
- b=chromium(p)
+ b=p.webkit.launch() if os.getenv('ENGINE')=='webkit' else chromium(p)
  context=b.new_context(viewport={'width':1000,'height':720},device_scale_factor=.5)
  x,z=at(160.5,6)
  record={'x':x,'z':z,'a':214,'speed':0,'simTime':30,'epoch':1784386800000,'locationId':7,'trims':[38,27,22],'waypoints':[],
@@ -22,6 +22,17 @@ with sync_playwright() as p:
  page.goto(url+'?lake=apostles&boat=cutter&weather=clear&ashore=1&warp=4');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
  status=lambda:page.locator('#status').text_content()
  shown=lambda id:page.locator('#'+id).is_visible()
+ def press_button(id):
+  # A real press spans multiple frames. WebKit drops the click if the text node changes.
+  button=page.locator('#'+id)
+  button.hover()
+  page.mouse.down()
+  stable=button.evaluate("""el=>new Promise(done=>{
+   const label=el.firstChild
+   requestAnimationFrame(()=>requestAnimationFrame(()=>done(label===el.firstChild)))
+  })""")
+  page.mouse.up()
+  assert stable,id+' replaced its label while pressed'
  def blue_center(id):
   return page.eval_on_selector('#'+id,"""c=>{
    const [r,g,b]=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data
@@ -30,10 +41,10 @@ with sync_playwright() as p:
  # Under way there is no going ashore. Tied up, there is.
  page.wait_for_function("!document.querySelector('#quickSecure').hidden")
  assert not shown('quickAshore') and not shown('walkPad')
- page.locator('#quickSecure').click()
+ press_button('quickSecure')
  page.wait_for_function("!document.querySelector('#quickAshore').hidden")
  assert page.locator('#quickAshore').inner_text()=='Go ashore'
- page.locator('#quickAshore').click()
+ press_button('quickAshore')
  try:page.wait_for_function("document.querySelector('#status').textContent==='City Dock'",timeout=15000)
  except Exception:
   page.screenshot(path='/tmp/ashore-fail.png');raise AssertionError('not on the dock: '+status()+' / '+page.locator('#quickAshore').inner_text()+' / '+str(errors))

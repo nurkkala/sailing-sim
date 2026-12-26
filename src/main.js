@@ -12,7 +12,7 @@ import {passage,gates,sailLeg} from './sim/circuit.js'
 import {kite} from './sim/spinnaker.js'
 import {spinnaker} from './boats/spinnaker.js'
 import {saloon} from './boats/saloon.js'
-import {compass,path} from './ui/instruments.js'
+import {compass,path,buttonText} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
 import {bindHelm} from './ui/helm-input.js'
@@ -1441,7 +1441,7 @@ function chart(big=false){
  if(big&&buoy)$('buoyReport').textContent=pickupReport()+' · Orange track'
  if(big){
   const walking=walker&&!drill
-  $('center').textContent=walking?'Locate me':'Locate'
+  buttonText('center',walking?'Locate me':'Locate')
   $('centerBoat').hidden=!walking
   $('courseMode').disabled=temporary||!!buoy||!!drill||!!circuit
   $('circuitToggle').disabled=!!drill||!!racingUI.course
@@ -1495,8 +1495,8 @@ function updateUI(){
  const b=berth()
  $('quickSecure').hidden=!!capsized||!b.ok||!!walker
  $('quickAshore').hidden=!(ashoreOn&&(walker||port&&mooring?.dock&&landing(port,x,z)))
- $('quickAshore').textContent=walker?'Back aboard':'Go ashore'
- $('quickSecure').textContent=b.title
+ buttonText('quickAshore',walker?'Back aboard':'Go ashore')
+ buttonText('quickSecure',b.title)
  $('motor').disabled=!!mooring||!!capsized||!!practice
  if(practice)$('dockText').textContent=dockResult||'City Dock · '+Math.round(docking(x,z,a,speed).distance)+' m · '+dockReport()
  $('speed').textContent=unit.speed(abs(speed))

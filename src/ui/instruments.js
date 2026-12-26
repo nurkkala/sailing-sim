@@ -1,4 +1,9 @@
 const $=id=>document.getElementById(id)
+// Replacing the text under a held pointer can cancel the click in WebKit.
+export function buttonText(id,text){
+ const button=$(id)
+ if(button.textContent!==text)button.textContent=text
+}
 const {abs,PI}=Math,rad=PI/180
 const wrap=a=>((a%360)+360)%360
 const dirs=['N','NE','E','SE','S','SW','W','NW']

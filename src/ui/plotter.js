@@ -1,6 +1,6 @@
 import {gates} from '../sim/circuit.js'
 import {chartBridge} from '../places/portage.js'
-import {ctx,path} from './instruments.js'
+import {ctx,path,buttonText} from './instruments.js'
 import {display as unit} from '../sim/units.js'
 import {bearing,ll} from '../world/sky.js'
 import {lake,inland} from '../places/voyage.js'
@@ -58,7 +58,7 @@ function plotOverlays(g,X,Z,sc,cx,cz,big,state){
   $('clearFix').disabled=!fix
   const b=berth()
   $('berth').hidden=moving
-  $('secure').disabled=!b.ok||!!walker;$('secure').textContent=b.title
+  $('secure').disabled=!b.ok||!!walker;buttonText('secure',b.title)
   $('rode').textContent=b.hint
  }
  if(mooring&&!mooring.dock){
