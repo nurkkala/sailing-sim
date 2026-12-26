@@ -22,6 +22,7 @@ window.onkeydown=e=>{
  const k=code(e)
  if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
  if(panel.open&&!(k==='m'&&!$('atlas').hidden||k===' '&&!$('break').hidden||k==='?'&&!$('guide').hidden))return
+ if(state.walker)feet.fast=e.shiftKey
  if(k===' ')e.preventDefault()
  if(e.repeat)return
  if(k===' ')show('break')
@@ -42,8 +43,8 @@ window.onkeydown=e=>{
  if(k==='?'){if(state.sight)binoculars(false);show('guide')}
  press(k,true)
 }
-window.onkeyup=e=>press(code(e),false)
-function resetInput(){drag=null;state.helm=null;for(let k of 'adwsrftg')press(k,false);for(const k of 'adws')feet[k]=0}
+window.onkeyup=e=>{feet.fast=e.shiftKey;press(code(e),false)}
+function resetInput(){drag=null;feet.fast=false;state.helm=null;for(let k of 'adwsrftg')press(k,false);for(const k of 'adws')feet[k]=0}
 window.onblur=resetInput
 for(let el of document.querySelectorAll('[data-key]')){
  let k=el.dataset.key

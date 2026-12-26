@@ -52,6 +52,11 @@ with sync_playwright() as p:
  assert shown('walkPad') and not shown('quickSecure') and not page.locator('.keys').is_visible() and not shown('dial')
  assert page.locator('#quickAshore').inner_text()=='Back aboard' and shown('map')
  page.keyboard.press('k');page.wait_for_timeout(200);assert status()=='City Dock'
+ assert shown('quickRun') and page.text_content('#forward')=='Walk'
+ page.keyboard.down('Shift')
+ page.wait_for_function("document.querySelector('#forward').textContent==='Run'")
+ page.keyboard.up('Shift')
+ page.wait_for_function("document.querySelector('#forward').textContent==='Walk'")
  page.screenshot(path='/tmp/ashore-dock.png')
  # At the dock the boat and walker almost coincide. The walker stays on top.
  page.keyboard.press('m')
@@ -76,6 +81,8 @@ with sync_playwright() as p:
  page.keyboard.up('w')
  print('Turn at',page.evaluate('dockPosition()'))
  page.mouse.move(700,300);page.mouse.down();page.mouse.move(700-562,300,steps=8);page.mouse.up()
+ press_button('quickRun')
+ page.wait_for_function("document.querySelector('#quickRun').getAttribute('aria-pressed')==='true'")
  page.keyboard.down('w')
  try:page.wait_for_function("document.querySelector('#status').textContent==='Rittenhouse Avenue'",timeout=165000)
  except Exception:
@@ -101,6 +108,8 @@ with sync_playwright() as p:
  page.click('#exitFix')
  assert blue_center('chart')
  page.keyboard.press('m')
+ press_button('quickRun')
+ page.wait_for_function("document.querySelector('#forward').textContent==='Walk'")
  # The touch pad walks too.
  box=page.locator('[data-walk="w"]').bounding_box()
  page.mouse.move(box['x']+20,box['y']+20);page.mouse.down();page.wait_for_timeout(700)

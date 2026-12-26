@@ -133,7 +133,7 @@ const tutor=lesson()
 const port=inland?null:bayfield,piers=shore?.docks||port?.docks||null
 // Someone walking ashore: where they stand and face, or null while everyone is aboard. feet: the walking keys held.
 let walker=null
-const feet={a:0,d:0,w:0,s:0}
+const feet={a:0,d:0,w:0,s:0,fast:false}
 const lift=lakeId==='portage'?liftBridge(!small):null
 const moveSpan=lift?buildPortage(scene,inland):null
 const hazards=lift?lift.banks:port?.hazards||piers,clearance=small?5:12
@@ -821,6 +821,7 @@ function setAshore(on){
   }
   helmPlot=null
  }
+ feet.fast=false
  for(const k of 'adws')feet[k]=0
  document.body.classList.toggle('ashore',!!walker)
  if(sight)binoculars(false)
@@ -842,6 +843,7 @@ function secure(){
 }
 $('secure').onclick=$('quickSecure').onclick=secure
 $('quickAshore').onclick=()=>setAshore(!walker)
+$('quickRun').onclick=()=>{if(walker)walker.fast=!walker.fast}
 function applyMooring(dt){
  speed=turn=rudder=0
  if(mooring.dock){notice='Secured alongside';return}
@@ -901,7 +903,7 @@ $('pilotHeading').onchange=()=>{
 }
 function simulate(dt,settings){
  // Walk in bounded steps even on slow displays. Passage speed only affects the boat.
- if(walker)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a},dt,walkable)
+ if(walker)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a,fast:walker.fast||feet.fast},dt,walkable)
  t+=dt
  if(capsized){
   heel+=(85*capsized-heel)*dt*3
@@ -1496,6 +1498,11 @@ function updateUI(){
  $('quickSecure').hidden=!!capsized||!b.ok||!!walker
  $('quickAshore').hidden=!(ashoreOn&&(walker||port&&mooring?.dock&&landing(port,x,z)))
  buttonText('quickAshore',walker?'Back aboard':'Go ashore')
+ if(walker){
+  const running=!!(walker.fast||feet.fast)
+  $('quickRun').setAttribute('aria-pressed',running)
+  buttonText('forward',running?'Run':'Walk')
+ }
  buttonText('quickSecure',b.title)
  $('motor').disabled=!!mooring||!!capsized||!!practice
  if(practice)$('dockText').textContent=dockResult||'City Dock · '+Math.round(docking(x,z,a,speed).distance)+' m · '+dockReport()

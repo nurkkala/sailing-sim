@@ -58,7 +58,7 @@ export function landing(plan,x,z){
 // A blocked step slides along whatever is in the way instead of stopping dead.
 export function stride(p,controls,dt,{ground,blocked}){
  const a=(p.a+(controls.turn||0)*95*dt+360)%360,h=a*rad
- const step=(controls.ahead||0)*pace*(controls.ahead<0?.6:1)*dt
+ const step=(controls.ahead||0)*pace*(controls.fast?3:1)*(controls.ahead<0?.6:1)*dt
  const dx=sin(h)*step,dz=-cos(h)*step
  const open=(x,z)=>{
   const y=ground(x,z)

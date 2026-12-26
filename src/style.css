@@ -370,6 +370,8 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 #walkPad{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:2;gap:6px;width:min(96vw,430px)}
 #walkPad button{flex:1;height:56px;border:var(--line);border-radius:14px;background:var(--glass);font:600 14px 'Inter Variable';touch-action:none;user-select:none;-webkit-user-select:none}
 #walkPad button.down,#walkPad button:active{background:#2a6f8ccc}
+#walkPad #quickRun{color:#ffe2a6;border-color:#c9a45c;background:#103647ed;padding:0 3px;white-space:nowrap}
+#walkPad #quickRun[aria-pressed=true]{background:#ffe2a6;color:#103647}
 .ashore #walkPad{display:flex}
 .ashore #boatCoords{white-space:pre-line;line-height:1.45}
 .ashore #position{padding-right:38px}
