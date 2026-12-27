@@ -13,6 +13,14 @@ export function legProgress(from,to,at,velocity){
  const vmg=range<1e-6?0:(velocity[0]*tx+velocity[1]*tz)/range/.51444
  return {xte,vmg,range}
 }
+// On the small chart a distant mark and the bow can cover each other.
+// Zoom inside 144 chart pixels, leaving room for the scale bar. The gap still shrinks as she closes.
+export function approachScale(base,range){
+ // A capsized boat can sit inside the smallest arrival circle (12 m).
+ if(!(range>0))return base
+ const gap=Math.max(12,range)*base
+ return gap<144?base*Math.cbrt(144/gap)**2:base
+}
 // Motion over the ground from two positions, smoothed so a single frame does not flicker.
 export function groundTrack(){
  let last=null,velocity=[0,0]

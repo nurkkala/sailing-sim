@@ -17,6 +17,7 @@ const fast={nautical:[1,'kn'],metric:[1.852,'km/h'],statute:[1.150779,'mph']}
 export function units(choice=defaults){
  const [span,far]=long[choice.distance],[rate,pace]=fast[choice.distance]
  const feet=choice.depth==='ft'
+ const [short,near]=choice.distance==='statute'?[.3048,'ft']:[1,'m']
  return {
   depthUnit:feet?'ft':'m',speedUnit:pace,distanceUnit:far,
   // Depth from metres, as a bare number for a readout that shows its unit separately.
@@ -29,8 +30,14 @@ export function units(choice=defaults){
   speed:(kn,digits=1)=>(kn*rate).toFixed(digits),
   // A distance from metres with its unit. Short ones stay in metres, or feet for statute miles.
   distance(m,digits=2){
-   const near=choice.distance==='statute'?[.3048,' ft']:[1,' m']
-   return m<185?Math.round(m/near[0])+near[1]:(m/span).toFixed(digits)+' '+far
+   return m<185?Math.round(m/short)+' '+near:(m/span).toFixed(digits)+' '+far
+  },
+  // Use round lengths so the bar changes size instead of counting down like a range.
+  scaleBar(max){
+   const [scale,suffix]=max>=span/10?[span,far]:[short,near]
+   const limit=max/scale,step=10**Math.floor(Math.log10(limit))
+   const n=limit>=5*step?5*step:limit>=2*step?2*step:step
+   return {metres:n*scale,label:n+' '+suffix}
   },
   // Always in the long unit, for ranges read off a chart.
   range:(m,digits=2)=>(m/span).toFixed(digits)+' '+far,

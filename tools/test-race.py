@@ -34,6 +34,7 @@ with sync_playwright() as p:
   assert page.inner_text('#raceStart')=='Restart race'
   tap('raceStart')
   page.wait_for_selector('#nextMark')
+  assert not page.text_content('#nextMark strong'),lake
   tap('map')
   tap('courseMode')
   assert page.is_visible('#routeTools')

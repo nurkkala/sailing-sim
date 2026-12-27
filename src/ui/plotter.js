@@ -2,6 +2,7 @@ import {gates} from '../sim/circuit.js'
 import {chartBridge} from '../places/portage.js'
 import {ctx,path,buttonText} from './instruments.js'
 import {display as unit} from '../sim/units.js'
+import {approachScale} from '../sim/route.js'
 import {bearing,ll} from '../world/sky.js'
 import {lake,inland} from '../places/voyage.js'
 import {land,landAreas,lakeWater,shoals,lights} from '../places/geography.js'
@@ -150,7 +151,9 @@ const plotted=shoals.map(rings=>{
 export function drawChart(big,state){
  const {x,z,a,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port}=state
  const walker=state.drill?null:state.walker
- const g=ctx(big?'chart':'mini'),sc=big?lake.scale*2**zoomLevel:walker?lake.mini*3:lake.mini
+ const g=ctx(big?'chart':'mini')
+ const sc=big?lake.scale*2**zoomLevel:walker?lake.mini*3:
+  state.course||state.drill?lake.mini:approachScale(lake.mini,state.legRange)
  let w=g.canvas.width,h=g.canvas.height
  const phone=big&&innerWidth<700
  let cx=x,cz=z
@@ -245,6 +248,13 @@ export function drawChart(big,state){
   $('position').textContent=walker?'Ashore · '+state.shoreName(walker):
    (inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in '+(unit.depthUnit==='ft'?'feet':'metres'):'North up')
   $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=maxZoom
+ }
+ // A scale bar distinguishes the approach zoom from the usual overview.
+ if(!big&&!walker&&sc>lake.mini){
+  const {metres,label}=unit.scaleBar(142/sc),half=metres*sc/2
+  g.fillStyle='#071f32e6';g.beginPath();g.roundRect(-84,159,168,54,14);g.fill()
+  g.font='600 36px Inter Variable';g.fillStyle='#fff';g.fillText(label,0,179)
+  path(g,[[-half,194],[-half,204],[half,204],[half,194]],'#fff',4)
  }
  // Above the overlays and the boat, even when just a step apart on City Dock.
  if(state.returning){

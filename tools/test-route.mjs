@@ -1,6 +1,6 @@
 // Cross-track error and waypoint VMG: node tools/test-route.mjs
 import assert from 'node:assert/strict'
-import {legProgress,groundTrack,keepRoute} from '../src/sim/route.js'
+import {legProgress,groundTrack,keepRoute,approachScale} from '../src/sim/route.js'
 const near=(a,b,tol=1e-6)=>assert.ok(Math.abs(a-b)<=tol,a+' is not '+b)
 const kn=.51444
 // A leg running due north for a kilometre. North is negative z.
@@ -32,6 +32,22 @@ near(p.xte,40);near(p.vmg,4*700/Math.hypot(700,40),1e-9)
 // Degenerate cases do not divide by zero.
 p=legProgress([5,5],[5,5],[5,5],[1,1]);near(p.xte,0);near(p.vmg,0);near(p.range,0)
 near(legProgress([0,0],[0,0],[30,40],[0,0]).range,50)
+
+// The mini chart keeps a readable gap to the next mark at every lake's arrival radius.
+for(const [base,arrival] of [[.092,40],[.42,12],[.47,12],[.53,12]]){
+ const threshold=144/base
+ for(const d of [0,null,undefined,threshold,threshold+1000])near(approachScale(base,d),base)
+ near(approachScale(base,threshold-.001),base,1e-5)
+ let gap=144
+ for(let d=Math.floor(threshold)-1;d>=arrival;d--){
+  const next=d*approachScale(base,d)
+  assert.ok(next<gap&&next>40) // bow 23 px, pin 11 px, plus strokes
+  gap=next
+ }
+ near(approachScale(base,.001),approachScale(base,12))
+}
+const raspberry=457*approachScale(.092,457)
+assert.ok(raspberry>90&&raspberry<110)
 
 // Ground track: steady motion settles on the true velocity, including astern and sideways.
 let track=groundTrack(),v

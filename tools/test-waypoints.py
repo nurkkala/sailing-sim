@@ -74,7 +74,7 @@ with sync_playwright() as p:
         el('moveTarget').select_option('0')
         assert el('jump').is_enabled()
         tap('jump')
-        page.wait_for_function("document.querySelector('#nextMark').textContent==='WP 2'")
+        page.wait_for_function("document.querySelector('#nextMark span').textContent==='WP 2'")
         page.evaluate("document.querySelector('#map').click()")
         tap('moveBoat')
         mark(.05,.02)

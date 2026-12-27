@@ -1157,7 +1157,7 @@ function draw(){
  renderer.render(scene,cam)
  if(below)cabin.render(renderer,cam,brightness,sunlight)
  updateUI()
- showWaypoint(drill||below?null:racingUI.course?racingUI.flag():waypoints[0],cam,!!racingUI.course)
+ showWaypoint(drill||below?null:racingUI.course?racingUI.flag():waypoints[0],cam,!!racingUI.course,progress?.range)
 }
 refinish(boat)
 const sails=new Set(),cloths=[]
@@ -1631,7 +1631,7 @@ function chart(big=false){
   $('circuitProgress').textContent=circuit?circuitText():''
   if($('circuit').open)for(const [i,el] of [...$('gateList').children].entries())el.classList.toggle('passed',!!circuit&&i<circuit.next)
  }
- const transform=drawChart(big,{shoreName,drill,buoy,circuit,course:racingUI.course,x,z,a,walker:returning?.marker||walker,returning,destination,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
+ const transform=drawChart(big,{legRange:progress?.range,shoreName,drill,buoy,circuit,course:racingUI.course,x,z,a,walker:returning?.marker||walker,returning,destination,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
  if(big)chartTransform=transform
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))

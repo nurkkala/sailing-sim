@@ -16,6 +16,15 @@ assert.equal(si.temperature(19.6),'20°C');assert.equal(si.pressure(1017.6),'101
 const mi=units({...defaults,distance:'statute'})
 assert.equal(mi.speed(10),'11.5');assert.equal(mi.speedUnit,'mph')
 assert.equal(mi.distance(1609.344),'1.00 mi');assert.equal(mi.distance(30.48),'100 ft')
+// Scale bars fit the available space and show the distance they span.
+assert.deepEqual(us.scaleBar(1500),{metres:926,label:'0.5 NM'})
+assert.deepEqual(us.scaleBar(123),{metres:100,label:'100 m'})
+assert.deepEqual(mi.scaleBar(32),{metres:30.48,label:'100 ft'})
+assert.deepEqual(si.scaleBar(620),{metres:500,label:'0.5 km'})
+for(const unit of [us,si,mi])for(let max=24;max<1550;max++){
+ const {metres}=unit.scaleBar(max)
+ assert.ok(metres<=max+1e-6&&metres>=max/3)
+}
 // Alarm depths are whole numbers in the chosen unit and come back as metres.
 assert.deepEqual(us.alarms()[0],[3*.3048,'3 ft']);assert.deepEqual(si.alarms()[1],[1.5,'1.5 m'])
 assert.ok(us.alarms().every(([m])=>m>0&&m<16)&&si.alarms().every(([m])=>m>0&&m<16))
