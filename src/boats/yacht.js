@@ -1,3 +1,4 @@
+import {hatches,portlights,portRadius} from './cabin-shell.js'
 import {sunCloth} from '../world/materials.js'
 import {reefGear} from './reef-gear.js'
 import {setMainShape} from '../sim/reef.js'
@@ -66,18 +67,17 @@ box(boat,ivory,0,1.34,-.72,2.4,.64,4.56)
 box(boat,ivory,0,1.68,-.65,2.29,.17,4.6)
 box(boat,teak,0,1.42,1.62,1.15,.74,.14)
 for(let i=0;i<9;i++)box(boat,0x6a3a1c,0,1.24+i*.057,1.698,.99,.012,.01)
-for(const z of [-2.15,-.28,.94]){
+for(const z of hatches){
  box(boat,teak,0,1.797,z,.86,.1,.81)
  box(boat,navy,0,1.855,z,.76,.03,.71)
 }
 for(const side of [-1,1]){
- for(let i=0;i<5;i++){
-  let z=i*.84-2.46
-  for(const [color,r,off] of [[0xae7945,.17,1.202],[0x113344,.126,1.226]]){
+ for(const z of portlights){
+  for(const [color,r,off] of [[0xae7945,.17,1.202],[0x113344,portRadius,1.226]]){
    let port=cyl(boat,color,off*side,1.47,z,r,.04)
    // The glass, lit from inside after dark.
    if(r<.15)(boat.userData.ports||=[]).push(port.material)
-   port.rotation.z=PI/2;port.scale.z=1.55
+   port.rotation.z=PI/2
   }
  }
  box(boat,teak,side*.89,1.86,-.8,.062,.067,3.94)

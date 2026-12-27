@@ -178,7 +178,20 @@ On the Apostle Islands chart, expand **Apostle Islands circuit** for a separate 
 
 ## Instruments and scenery
 
-Expand **Choose and arrange gauges** in **Settings → Display** to show, hide, reorder or reset Speed, Wind, Depth and Heel. Shallow alarms temporarily reveal a hidden depth reading until clear. On the cutter, **Settings → Boat → Go below** opens the saloon. Drag to look around and tap the camera to return above deck.
+Expand **Choose and arrange gauges** in **Settings → Display** to show, hide, reorder or reset Speed, Wind, Depth and Heel. Shallow alarms temporarily reveal a hidden depth reading until clear.
+
+### Go below on Joy
+
+Choose **Settings → Boat → Go below** to face forward from the companionway. Drag to look around. Use the upper-left menu or its arrows to move between viewpoints.
+
+- **Saloon → V-berth → Forward head** follows the passage to port of the mast. The double berth is to starboard.
+- **Portholes** looks out over the port side. The view moves with the hull. Try it sailing and again tied alongside.
+- **Chart table** shows the live plotter, heading, speed and depth. Shallow alarms remain active as you look around.
+- **Galley**, **Aft head** and **Aft cabin** look back around the companionway.
+
+Choose **Back on deck**, tap the camera or press **C** to return. On a keyboard, **H** hides or restores the controls.
+
+The [Island Packet 38 plan on printed page 22](https://www.kevinsworkbench.com/island_packet_38_manual/Island_Packet_38_Manual.pdf#page=25) sets the room arrangement. [Survey photographs of another IP38](https://gladdingmarinesurvey.com/wp-content/uploads/island-packet-38-1991.pdf#page=21) informed the fittings and upholstery. Dimensions and finishes are approximate. Joy has round bronze ports in this model. The [teak texture](https://polyhaven.com/a/teak_veneer) is by Jenelle van Heerden.
 
 The simulated date changes the hardwood canopy. Pines remain green. Bottom tint varies with modeled depth and an approximate optical range for each lake. Use the sounder for modeled depth. A lack of tint can also indicate missing coverage.
 
@@ -216,7 +229,7 @@ See the [development and release guide](CONTRIBUTING.md) for the branch diagram,
 
 Merging into `main` runs tests and leaves both sites unchanged. The `preview` branch tracks [the test site](https://nurkkala.github.io/sailing-sim/preview/). The `production` branch tracks [the live site](https://nurkkala.github.io/sailing-sim/). The owner promotes a reviewed preview by its exact commit and assigns a version tag.
 
-Run `npm run offline` with Python 3 available to create a standalone HTML file. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all four.
+Run `make offline` to refresh `dist/Sailing-Adventures.html` in place. Keep that tab open and reload after each build. The Settings heading shows the revision. To create a standalone `Apostle-Islands.html` in the project root, run `npm run offline` with Python 3 available. This packages the simulator, charts, textures, fonts and third-party notices together. The hosted build downloads only the chosen lake's data. The standalone file carries all four.
 
 Run [`make check`](CONTRIBUTING.md#choose-the-checks) to include the Python status report tests. `KIND=unit npm test` runs only the simulator logic tests. Pushes and pull requests run logic tests on GitHub. Run `make test` locally for browser coverage. On a local Mac, `gmake test` and `npm test` request the GPU and run navigation lights alone before using up to eight workers for the rest. Use `JOBS=1 gmake test` to run serially or `GPU=0 gmake test` for software rendering.
 

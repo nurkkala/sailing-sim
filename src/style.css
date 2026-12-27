@@ -7,6 +7,17 @@ header small{font-size:10px;letter-spacing:1.7px;margin:8px 0 0 1px}
 nav{position:absolute;right:3%;top:30px;display:flex;gap:10px;z-index:2}
 button{color:white;cursor:pointer;background:#081f3494;border:var(--line);display:grid;place-items:center;transition:background .2s;width:44px;height:44px;border-radius:50%;padding:0;backdrop-filter:blur(12px)}
 button:hover,#expand:hover{background:#376277dd}svg.lucide{width:20px;height:20px;stroke-width:1.8}
+#cabinNav{position:absolute;display:flex;top:30px;left:3%;height:44px;background:#0a243cec;border:var(--line);border-radius:15px;overflow:hidden;z-index:2}
+#cabinNav button{border:0;border-radius:0;width:40px;height:100%;font:25px/1 sans-serif;color:#a0e6ef}
+#cabinView{font-weight:600;text-align:center;background:#17384d;border:0;border-radius:0;width:135px;cursor:pointer}
+.clean:has(#cabinNav:not([hidden])) #status:not(.alert),.clean #cabinNav,body:has(#cabinNav:not([hidden]))>:is(header,#quickSecure,#quickAshore){display:none}
+@media(max-width:740px),(max-height:540px){
+ #cabinNav{top:12px;height:36px;border-radius:11px}
+ #cabinNav button{width:30px}
+ #cabinView{width:109px;padding:0 2px;font-size:12px}
+}
+@media(max-width:384px){#cabinNav button:first-child{display:none}}
+@media(max-width:360px){#cabinNav button{display:none}}
 #compass{position:absolute;left:50%;transform:translateX(-50%);text-align:center;top:24px;pointer-events:none;width:min(34%,440px);filter:drop-shadow(0 1px 3px #15334d88)}
 #tape{width:100%;height:60px;mask-image:linear-gradient(90deg,transparent,#000 13%,black 87%,transparent)}
 #course{background:#0a2139eb;position:absolute;top:0;left:50%;transform:translateX(-50%);border-radius:9px;font-size:21px;letter-spacing:1px;line-height:39px;width:82px;border:var(--line);font-weight:550}

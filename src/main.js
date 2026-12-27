@@ -11,7 +11,7 @@ import {racing} from './ui/racing.js'
 import {passage,gates,sailLeg} from './sim/circuit.js'
 import {kite} from './sim/spinnaker.js'
 import {spinnaker} from './boats/spinnaker.js'
-import {saloon} from './boats/saloon.js'
+import {saloon,stations} from './boats/saloon.js'
 import {compass,path,buttonText} from './ui/instruments.js'
 import {drawChart} from './ui/plotter.js'
 import {audioMixer} from './audio/audio-mixer.js'
@@ -45,7 +45,7 @@ import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeLimit,route
 import {landing,stride,visit,flyback,whereabouts,eye as eyeHeight} from './places/ashore.js'
 import '@fontsource-variable/inter'
 import * as T from 'three'
-import {scene,cam,water,seaMotion,environment,soar,updateLand,reflectEvery,shadowSize,sceneDetail,reflectSky,PI,rad,sin,cos,abs} from './world/world.js'
+import {scene,cam,sun as sunlight,water,seaMotion,environment,soar,updateLand,reflectEvery,shadowSize,sceneDetail,reflectSky,PI,rad,sin,cos,abs} from './world/world.js'
 import {levels,lower,frameWatch} from './sim/quality.js'
 import {refinish} from './world/materials.js'
 import {boat,rig,wheel} from './boats/yacht.js'
@@ -73,6 +73,7 @@ renderer.shadowMap.enabled=true
 let pixelCap=1.6
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=sight?60/magnification:walker?(cam.aspect<.7?78:66):view===4?(cam.aspect<.7?86:68):view===1?(cam.aspect<.7?75:68):cam.aspect<.9?61:49
+ cam.near=view===4&&!walker&&!sight?.035:.15
  cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(pixelCap,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
 }
 window.onresize=resize
@@ -88,12 +89,26 @@ const temporary=!!(practice||adventure)
 let completed=false
 let dockResult=''
 let cabin
+const cabinView=$('cabinView')
+for(const [name] of stations)cabinView.add(new Option(name))
+cabinView.add(new Option('Back on deck'))
+function visitCabin(i){
+ cabinView.selectedIndex=(i+stations.length)%stations.length
+ yaw=elev=0
+}
+cabinView.onchange=()=>{
+ if(cabinView.selectedIndex===stations.length)changeCamera()
+ else visitCabin(cabinView.selectedIndex)
+ cabinView.blur()
+}
+$('prevCabin').onclick=()=>visitCabin(cabinView.selectedIndex-1)
+$('nextCabin').onclick=()=>visitCabin(cabinView.selectedIndex+1)
 $('below').hidden=vesselId!=='cutter'
 $('below').onclick=()=>{
  panel.close()
  if(view===4){changeCamera();return}
  cabin??=saloon(scene)
- view=4;yaw=0;elev=-.18
+ view=4;visitCabin(0)
  document.body.classList.remove('cockpit')
  resize()
 }
@@ -1046,9 +1061,12 @@ function draw(){
  }
  boat.visible=!below&&!sight
  lines?.(boat.visible&&mooring?.dock?tied:null)
- if(cabin)cabin.room.visible=below
+ if(cabin){
+  cabin.room.visible=false
+  if($('cabinNav').hidden===below)$('cabinNav').hidden=!below
+ }
  if(below){
-  cabin.view(boat,cam,yaw,elev)
+  cabin.view(boat,cam,yaw,elev,cabinView.selectedIndex)
   cabin.paint(performance.now(),drill?null:$('mini'),[['HEADING',bearing(a)],['SPEED',unit.speed(abs(speed))+' '+unit.speedUnit],['DEPTH',depth===null?'—':unit.depth(depth)+' '+unit.depthUnit]])
  }else if(walker&&!returning){
   cam.position.set(walker.x,walker.y+eyeHeight,walker.z)
@@ -1082,8 +1100,9 @@ function draw(){
  // The sails change shape every frame and the light on them follows.
  for(const o of cloths)if(o.visible)o.geometry.computeVertexNormals()
  renderer.render(scene,cam)
+ if(below)cabin.render(renderer,cam,brightness,sunlight)
  updateUI()
- showWaypoint(drill?null:racingUI.course?racingUI.flag():waypoints[0],cam,!!racingUI.course)
+ showWaypoint(drill||below?null:racingUI.course?racingUI.flag():waypoints[0],cam,!!racingUI.course)
 }
 refinish(boat)
 const sails=new Set(),cloths=[]
@@ -1568,7 +1587,7 @@ $('plus').onclick=()=>zoomChart(1)
 $('minus').onclick=()=>zoomChart(-1)
 const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[data-key='+tighten+']'),ease:document.querySelector('[data-key='+ease+']'),bar:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.power'),hoist:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.hoist')}))
 function adventureHint(){
- if(!adventure||walker||adventure.goal==='visit')return ''
+ if(!adventure||walker||view===4||adventure.goal==='visit')return ''
  if(mooring?.dock)return completed?'Welcome to Bayfield':'City Dock · Go ashore to explore Bayfield'
  if(!mooring&&!completed)return dockHint(x,z,berth(),motor,order>neutral,unit,slowest())
  return ''
@@ -1681,7 +1700,7 @@ function show(id){
   $('pilot').querySelector('[value=route]').disabled=!waypoints.length
   $('fixPractice').disabled=!!racingUI.course||temporary||!!buoy||!!circuit
   $('dropBuoy').disabled=!!drill||temporary||!!racingUI.course||!!capsized
-  $('below').textContent=view===4?'Back on deck':'Go below · Chart table'
+  $('below').textContent=view===4?'Back on deck':'Go below · Saloon'
   frameNote()
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }

@@ -29,6 +29,10 @@ USDA NAIP imagery, September 9, 2024, informed dock locations, roof tones and
 tree cover. Shoreline and terrain derived from USGS NHD and 3DEP.
 https://github.com/nurkkala/sailing-sim/blob/main/CHARTS.md#dowling-lake-shore
 
+Teak Veneer by Jenelle van Heerden, Poly Haven (CC0)
+https://polyhaven.com/a/teak_veneer
+teak.jpg and teak-normal.jpg, 1K diffuse and OpenGL normal maps
+
 Sky and sandstone textures by Poly Haven (CC0)
 kloofendal_38d_partly_cloudy_puresky, rock_face, rock_face_03
 Water normals from Three.js examples

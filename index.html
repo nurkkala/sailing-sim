@@ -16,6 +16,11 @@
 <div class="shade"></div>
 <button id="nextMark" title="Look at next waypoint" hidden><b></b><i></i></button>
 <header role="button" tabindex="0" title="Choose a lake and boat" aria-label="Choose a lake and boat"><svg viewBox="0 0 54 50" width="50" fill="currentColor"><path d="M26 2Q25 20 5 36L26 33ZM29 7Q39 18 46 34L29 33ZM2 39Q17 34 30 38T52 37Q46 46 28 42T2 39M11 45Q21 42 30 45T46 44Q41 50 29 48T11 45"/></svg><div><span id="lakeTitle">Apostle Islands</span> <span class="down">⌄</span><small id="vesselTitle">Joy</small></div></header>
+<div id="cabinNav" role="group" aria-label="Below deck" hidden>
+ <button id="prevCabin" title="Previous cabin view" aria-label="Previous cabin view">‹</button>
+ <select id="cabinView" aria-label="Look around below deck"></select>
+ <button id="nextCabin" title="Next cabin view" aria-label="Next cabin view">›</button>
+</div>
 <div id="compass"><canvas id="tape" width="880" height="120" aria-hidden="true"></canvas><b id="course">000°</b></div>
 <nav>
 <button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="motor" title="Start the motor" aria-pressed="false"></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
@@ -125,7 +130,7 @@
 <button class="action" data-approach="upwind">Start upwind of dock</button>
 <button class="action" data-approach="downwind">Start downwind of dock</button>
 </details>
-<button class="action" id="below" hidden>Go below · Chart table</button>
+<button class="action" id="below" hidden>Go below · Saloon</button>
 <button id="howTo" class="action">How to sail</button>
 <button class="action reset">Restart sail</button>
 </div>

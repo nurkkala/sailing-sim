@@ -150,7 +150,7 @@ const dome=mesh(scene,new T.SphereGeometry(17300,48,32),new T.ShaderMaterial({
 dome.frustumCulled=false;dome.renderOrder=4
 scene.fog=new T.FogExp2(0xacc9e1,.000157)
 const ambient=new T.HemisphereLight(0xf2f8ff,0xa3b7cf,1.5);scene.add(ambient)
-let sun=new T.DirectionalLight(0xffeed4,2.12);sun.position.set(80,70,22);scene.add(sun,sun.target)
+export const sun=new T.DirectionalLight(0xffeed4,2.12);sun.position.set(80,70,22);scene.add(sun,sun.target)
 // The sun's shadow follows the boat, covering her and her rig and no more.
 const reach=9.6*vessel.size
 Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:1,far:90})
