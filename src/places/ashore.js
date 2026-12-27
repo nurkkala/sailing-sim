@@ -82,7 +82,7 @@ export function whereabouts(plan,town,p){
  const pier=ground(plan,p)
  if(pier)return pier
  let best=null
- for(const b of town.landmarks)if(plan.nearBuilding(b,p.x,p.z,16)){
+ for(const b of town.landmarks)if(plan.nearBuilding(b,p.x,p.z,b.kind==='steeple'?25:16)){
   const d=hypot(b.x-p.x,b.z-p.z)
   if(!best||d<best.d)best={d,name:b.name}
  }
@@ -94,6 +94,17 @@ function ground(plan,p){
  return null
 }
 
+// Step across the street to fit the towers and corner bays in the view.
+// Offsets in chart metres, then compass bearing and upward angle in radians.
+const elevation={library:.31,shed:.076,booth:.063}
+const viewpoints={
+ mansion:[15,24,328,.22],
+ inn:[29,2,282,.146],
+ station:[20.4,-5.9,273,.14],
+ chapel:[23,9,296,.41],
+ courthouse:[-7,23.7,24,.365],
+ steeple:[-37,15,58,.344]
+}
 // A tap on a landmark takes the visitor to a clear spot facing it. No teleport
 // through the boundary, into a building or out onto the water.
 export function visit(plan,town,feet,x,z,a,building){
@@ -104,10 +115,9 @@ export function visit(plan,town,feet,x,z,a,building){
  }
  const b=building||town.landmarks.find(b=>plan.nearBuilding(b,x,z,1))
  if(!b)return stand(x,z)
- // The veranda and east gable are both visible from the corner of the inn.
- if(b.kind==='mansion'){
-  const p=stand(b.x+15,b.z+24)
-  if(p)return {...p,a:328,pitch:-.22}
+ if(viewpoints[b.kind]){
+  const [dx,dz,bearing,up]=viewpoints[b.kind],p=stand(b.x+dx,b.z+dz)
+  if(p)return {...p,a:bearing,pitch:-up}
  }
  const front=b.yaw
  for(const turn of [0,PI/2,-PI/2,PI])for(const gap of [14,10,6]){
@@ -115,7 +125,7 @@ export function visit(plan,town,feet,x,z,a,building){
   const p=stand(b.x+dx*(b.w/2+gap),b.z+dz*(b.d/2+gap))
   if(!p||!plan.nearBuilding(b,p.x,p.z,16))continue
   if([.25,.5,.75].some(t=>feet.blocked(p.x-dx*gap*t,p.z-dz*gap*t)))continue
-  return {...p,a:(Math.atan2(-dx,dz)/rad+360)%360,pitch:b.kind==='library'?-.31:-.22}
+  return {...p,a:(Math.atan2(-dx,dz)/rad+360)%360,pitch:-(elevation[b.kind]??.22)}
  }
  return null
 }

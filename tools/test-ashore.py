@@ -16,9 +16,25 @@ with sync_playwright() as p:
  # Observe dock coordinates in development so the turn is independent of renderer speed.
  def observe(route):
   source=route.fetch()
-  route.fulfill(response=source,body=source.text()+"\nwindow.dockPosition=()=>port.place(walker.x,walker.z);window.visitState=()=>({x,z,a,returning:!!returning,p:walker,destination,waypoints,chartTransform})")
+  route.fulfill(response=source,body=source.text()+"""
+  window.dockPosition=()=>port.place(walker.x,walker.z)
+  window.visitState=()=>({x,z,a,returning:!!returning,p:walker,destination,waypoints,chartTransform})
+  // Aim through the centre of every arrival view, even the shortest buildings.
+  window.missedLandmarks=()=>town.landmarks.filter(b=>{
+   const p=visit(port,town,walkable,b.x,b.z,0,b)
+   const model=scene.getObjectByName(b.name)
+   if(!p||!model?.isLOD||model.levels.length!==2)return true
+   const origin=new T.Vector3(p.x,p.y+eyeHeight,p.z)
+   const dir=new T.Vector3(0,0,-1).applyEuler(new T.Euler(-p.pitch,-p.a*rad,0,'YXZ'))
+   const ray=new T.Raycaster(origin,dir,0,55)
+   model.updateWorldMatrix(true,true)
+   return !ray.intersectObject(model.levels[0].object).length
+  }).map(b=>b.name)
+  """)
  page.route('**/main.js*',observe)
  page.goto(url+'?lake=apostles&boat=cutter&weather=clear&ashore=1&warp=4');page.wait_for_function("document.querySelector('#pressure').textContent.includes('inHg')")
+ missed=page.evaluate('missedLandmarks()')
+ assert not missed,missed
  status=lambda:page.locator('#status').text_content()
  shown=lambda id:page.locator('#'+id).is_visible()
  def press_button(id):

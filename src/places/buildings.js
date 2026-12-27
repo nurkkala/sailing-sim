@@ -34,11 +34,10 @@ export function streetscape(scene,town,height,{box,pane}){
  }
  for(const b of town.buildings){
   const {kind,ring,tone,floors}=b
-  const shop=['store','social','books','inn'].includes(kind),garage=kind==='garage'
-  if(b.name&&!shop)continue
+  if(b.name)continue
+  const shop=kind==='store',garage=kind==='garage'
   const flat=shop||kind==='public'||kind==='museum'||kind==='lodging'
-  const walls=kind==='social'?0xf4eadc:kind==='books'?0xb05442:kind==='inn'?0x994e37:
-   shop?brick[tone]:kind==='museum'?0x965e47:kind==='church'?0xefe2c5:paint[tone]
+  const walls=shop?brick[tone]:kind==='museum'?0x965e47:kind==='church'?0xefe2c5:paint[tone]
   const axis=b.w<b.d?0:1,half=min(b.w,b.d)/2
   const slope=flat?0:min(kind==='church'?7:4,half*(kind==='church'?.93:.61))
   const level=garage?2.55:shop?3.55:kind==='church'?4:2.98
@@ -46,7 +45,7 @@ export function streetscape(scene,town,height,{box,pane}){
   const base=Math.max(b.y+.14,max(...ground)-.27),wall=base+level*floors
   const offset=p=>p[axis]-(axis?b.z:b.x)
   const top=p=>[p[0],wall+slope*(1-abs(offset(p))/half),p[1]]
-  const polished=kind==='social',trim=polished?0x292d30:0xe9debf
+  const trim=0xe9debf
   const faces=T.ShapeUtils.triangulateShape(ring.map(p=>new T.Vector2(...p)),[])
   for(const face of faces){
    const points=face.map(i=>ring[i])
@@ -110,13 +109,12 @@ export function streetscape(scene,town,height,{box,pane}){
       strip(0x46362d,y+2.035,h+.09-2.035,0,left,right)
       pane(...point(t,y+1.48),c-a,1.11,.04,yaw)
      }else pane(...point(t,y+h/2),right-left,h+.18,.05,yaw)
-     if(polished&&row)put(t,y+h+.21,w+.53,.12,.33,trim,.1)
      prev=right
     }
     strip(walls,foot,cap-foot,0,prev,length)
    }
    if(shop){
-    const tint=kind==='books'?0x164636:polished?0x252829:awning[tone%4]
+    const tint=awning[tone%4]
     put(length/2,wall-.1,length,.27,.42,trim,.1)
     put(length/2,base+2.91,length,.12,1,tint,.42)
     put(length/2,base+2.73,length,.29,.09,tint,.88)
@@ -125,17 +123,6 @@ export function streetscape(scene,town,height,{box,pane}){
     put(length/2,base+2.65,length,.15,1.45,0x4c4944,.64)
     for(let k=0;k<=bays;k++)put(.14+k*(length-.28)/bays,base+1.3,.12,2.6,.12,trim,1.25)
    }
-  }
-  if(kind==='inn'){
-   // The waterfront inn's rooftop deck looks over the park toward the lake.
-   for(let i=0;i<4;i++){
-    const x=b.x+8,z=b.z-18+i*8
-    box(0xe9ddbf,x,wall+1.16,z,.1,2.3,.1)
-    const shade=new T.Mesh(new T.ConeGeometry(2.42,.88,8),new T.MeshLambertMaterial({color:0x1379b4,side:T.DoubleSide}))
-    shade.position.set(x,wall+2.65,z);scene.add(shade)
-   }
-   for(let i=0;i<=16;i++)box(0xebe2d2,b.x+11,wall+.55,b.z-23+i*2.55,.065,1.1,.065)
-   box(0xebe2d2,b.x+11,wall+1.11,b.z-2.6,.09,.09,41)
   }
  }
  const mesh=new T.BufferGeometry()

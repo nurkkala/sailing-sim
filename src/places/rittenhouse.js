@@ -10,7 +10,7 @@ export function rittenhouse({box,post,bar,face,gable,ground,bush,orb,sign,random
  box(0xc39162,-.5,2.86,-2.7,21.9,3.46,17.4,0,shake)
  box(red,-.5,6.44,-2.7,21.9,3.75,17.4,0,shake)
  function roof(x,y,z,w,d,h,yaw=0){
-  gable(red,slate,x,y,z,w,h,d,yaw)
+  gable(red,slate,x,y,z,w,h,d,yaw,shake)
   box(cream,x,y-.087,z,w+.69,.247,d+.65,yaw)
   box(dark,x,y+.08,z,w+.86,.096,d+.82,yaw)
   const beams=Math.floor(w/.54)

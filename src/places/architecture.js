@@ -36,6 +36,13 @@ export function finishes(lit,random){
   })
   return {w,h,map}
  }
+ const siding=canvas(256,512,(g,w,h)=>{
+  for(let y=0;y<h;y+=32){
+   const bevel=g.createLinearGradient(0,y,0,y+32)
+   bevel.addColorStop(0,'#a09893');bevel.addColorStop(.15,'#e7e5df');bevel.addColorStop(.96,'#f9faf6');bevel.addColorStop(1,'#ababab')
+   g.fillStyle=bevel;g.fillRect(0,y,w,32)
+  }
+ })
  const glass=canvas(256,384,(g,w,h)=>{
   const tint=g.createLinearGradient(0,0,0,h)
   tint.addColorStop(0,'#b1ccdc');tint.addColorStop(.34,'#6b91a3')
@@ -51,8 +58,10 @@ export function finishes(lit,random){
   g.strokeStyle='#0d171db5';g.lineWidth=13;g.strokeRect(0,0,w,h)
  })
  const pane=new T.MeshStandardMaterial({map:glass,vertexColors:true,metalness:.26,roughness:.19,envMapIntensity:.56})
- lit.push(pane)
- return {brick:course(1.41,1.31,'brick'),stone:course(3.6,3.8,'stone'),shake:course(2.14,2.28,'shake'),pane}
+ pane.emissiveIntensity=.549
+ const distant=new T.MeshLambertMaterial({color:0x324955,emissiveIntensity:.53,polygonOffset:true,polygonOffsetUnits:-1})
+ lit.push(pane,distant)
+ return {distant,siding:{w:2,h:2.313,map:siding},brick:course(1.41,1.31,'brick'),stone:course(3.6,3.8,'stone'),shake:course(2.14,2.28,'shake'),pane}
 }
 
 export function building(scene,b,height,finish,random){
@@ -100,10 +109,10 @@ export function building(scene,b,height,finish,random){
   rod.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),c.sub(a).normalize())
  }
  // Roof and gable face point down local +Z, toward the entrance.
- function gable(m,roof,u,v,l,w,h,d,turn=0){
+ function gable(m,roof,u,v,l,w,h,d,turn=0,pattern){
   const shape=new T.Shape()
   shape.moveTo(-w/2,0);shape.lineTo(0,h);shape.lineTo(w/2,0)
-  mesh(new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}),m,u-sin(turn)*d/2,v,l-cos(turn)*d/2,turn)
+  mesh(new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}),m,u-sin(turn)*d/2,v,l-cos(turn)*d/2,turn,pattern)
   for(const s of [-1,1]){
    const a=box(roof,u+s*cos(turn)*w/4,v+h*.5,l-s*sin(turn)*w/4,Math.hypot(w/2,h)+.34,.16,d+.37,turn,finish.shake)
    a.rotateZ(-s*Math.atan2(h,w/2))
@@ -129,10 +138,29 @@ export function building(scene,b,height,finish,random){
     }
    }
   }
-  return {slab,rod,point,sash}
+  // Arched opening with a glazed upper light and a stone or timber surround.
+  function arch(u,bottom,w,h,trim,door=false){
+   const r=w/2,top=bottom+h-r,m=door?0x583125:0xe7e6da
+   slab(m,u,(top+bottom)/2,.11,w,h-r,.069,door?null:finish.pane)
+   const crown=new T.CircleGeometry(r,20,0,PI)
+   mesh(crown,0xe2dad0,...point(u,top,.145),turn,finish.pane)
+   mesh(new T.RingGeometry(r,r+.137,20,1,0,PI),trim,...point(u,top,.191),turn)
+   for(const s of [-1,1])slab(trim,u+s*(r+.066),(top+bottom)/2,.111,.136,h-r,.167)
+   slab(trim,u,top,.177,w,.076,.067)
+   slab(trim,u,bottom-.057,.133,w+.41,.117,.359)
+   if(!door){
+    slab(trim,u,top-(h-r)*.47,.15,w,.059,.064)
+    slab(trim,u,bottom+h*.5,.164,.054,h,.047)
+   }
+  }
+  return {slab,rod,point,sash,arch}
  }
  function sign(u,v,l,w,h,turn,paint){
-  const map=canvas(512,512,paint)
+  const width=w/h>3?1536:512,height=w/h>3?256:512
+  const map=canvas(width,height,g=>{
+   g.scale(width/512,height/512)
+   paint(g)
+  })
   mesh(new T.PlaneGeometry(w,h),0xffffff,u,v,l,turn,new T.MeshLambertMaterial({map,alphaTest:.4,side:T.DoubleSide}))
  }
  function bush(u,v,l,r,tint=0x48672a,flowers=false){
@@ -147,7 +175,7 @@ export function building(scene,b,height,finish,random){
  function end(){
   // Local coordinates avoid losing millimetre trim to chart-scale floats.
   // Leave fine details out at sailing distances.
-  const batches=new Map(),far=[]
+  const batches=new Map(),far=[],panes=[]
   for(const o of group.children){
    o.updateMatrix()
    const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry
@@ -155,7 +183,9 @@ export function building(scene,b,height,finish,random){
    if(!batches.has(o.material))batches.set(o.material,[])
    batches.get(o.material).push(g)
    g.computeBoundingSphere()
-   if(g.boundingSphere.radius>1.35&&o.material!==finish.pane&&!o.material.alphaTest)far.push(g)
+   if(o.material===finish.pane){
+    if(g.boundingSphere.radius>.56)panes.push(g)
+   }else if(g.boundingSphere.radius>1.35&&!o.material.alphaTest)far.push(g)
   }
   group.clear()
   for(const [m,list] of batches){
@@ -167,7 +197,10 @@ export function building(scene,b,height,finish,random){
   lod.name=b.name
   lod.position.set(x,y,z);lod.rotation.y=yaw
   lod.addLevel(group,0)
-  lod.addLevel(new T.Mesh(mergeGeometries(far),plain),135,.1)
+  // Keep the same windows lit from the water, without the close-up reflections.
+  const distant=new T.Mesh(mergeGeometries(far),plain)
+  if(panes.length)distant.add(new T.Mesh(mergeGeometries(panes),finish.distant))
+  lod.addLevel(distant,135,.1)
   scene.add(lod)
  }
  return {...finish,stairs:b.stairs,ground,mesh,box,bar,post,orb,gable,face,sign,bush,random,end}

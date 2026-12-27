@@ -384,6 +384,10 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 #walkPad #quickRun{color:#ffe2a6;border-color:#c9a45c;background:#103647ed;padding:0 3px;white-space:nowrap}
 #walkPad #quickRun.fast{background:#ffe2a6;color:#103647}
 .ashore #walkPad{display:flex}
+/* Keep place names with the weather readout, clear of roofs and steeples. */
+body.ashore:not(.lessoning):not(.offering) #status:not(.alert):not(.danger){left:3%;transform:none;top:var(--place-top,151px)}
+@media(max-width:740px){body.ashore #status{font-size:13px;--place-top:164px}}
+@media(max-height:540px){body.ashore #status{--place-top:101px}}
 .returning #walkPad{display:none}
 .ashore #boatCoords{white-space:pre-line;line-height:1.45}
 .ashore #position{padding-right:38px}

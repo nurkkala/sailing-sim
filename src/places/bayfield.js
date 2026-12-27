@@ -128,7 +128,7 @@ const names={steeple:'Holy Family Church',chapel:'Christ Episcopal Church',court
  social:'St. James Social',books:'Apostle Islands Booksellers',library:'Bayfield Carnegie Library',
  mansion:'Old Rittenhouse Inn',inn:'Bayfield Inn',booth:'Ferry landing',shed:'Marina office',station:'Coast Guard station'}
 // Direction of each main facade. Three.js yaw starts facing south.
-const front={mansion:0,courthouse:0,inn:PI,library:PI/2,social:PI,books:PI,steeple:-PI/2}
+const front={mansion:0,courthouse:0,inn:PI/2,library:PI/2,social:PI,books:PI,steeple:-PI/2}
 // Treads and walkers share the slope from the landing to the street.
 const steps={
  library:{u:0,z:9.46,top:1.859,w:3.97,n:13,run:.338},
@@ -230,7 +230,7 @@ export function town(onLand,height,map){
   courthouse:[[-14,14,14],[13.3,13,16.7]],
   chapel:[[-10,10.1,7.3],[-12,-10,12.1],[11,-10,14.1]],
   steeple:[[-14,7,10.1],[14.9,9.4,15.4]],
-  inn:[[-20.5,4,12.2],[-19.8,-16,8.6]]
+  inn:[[18.7,20.5,12.2],[-16,19.8,8.6]]
  }
  for(const b of buildings)for(const [u,l,h] of gardens[b.kind]||[]){
   const x=b.x+cos(b.yaw)*u+sin(b.yaw)*l,z=b.z-sin(b.yaw)*u+cos(b.yaw)*l

@@ -79,8 +79,9 @@ export function signposts(scene,town,height,box){
   signs.push({text,x,y:y+1.92,z,dx:cos(yaw),dz:-sin(yaw)})
  }
  for(const b of town.landmarks){
-  if(b.kind==='library'||b.kind==='mansion')continue
-  const {yaw}=b,side=Math.min(5,(Math.abs(cos(yaw))>.5?b.w:b.d)*.26)
+  if(['library','mansion','books','social','station'].includes(b.kind))continue
+  const {yaw}=b,span=Math.abs(cos(yaw))>.5?b.w:b.d
+  const side=b.kind==='booth'||b.kind==='shed'?span/2+1.24:Math.min(5,span*.26)
   const reach=(Math.abs(cos(yaw))>.5?b.d:b.w)*.5+2
   const x=b.x+sin(yaw)*reach+cos(yaw)*side,z=b.z+cos(yaw)*reach-sin(yaw)*side
   board(b.name,x,height(x,z),z,yaw)

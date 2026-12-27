@@ -5,6 +5,9 @@ import {bayfieldMap} from './voyage.js'
 import {pave,signposts,short} from './streets.js'
 import {streetscape} from './buildings.js'
 import {building,finishes} from './architecture.js'
+import {hotel,landingHouse,station} from './waterfront.js'
+import {booksellers,social} from './shops.js'
+import {chapel,courthouse,holyFamily} from './civic.js'
 import {carnegie} from './carnegie.js'
 import {rittenhouse} from './rittenhouse.js'
 import * as plan from './bayfield.js'
@@ -35,79 +38,21 @@ export const walkable=footing(plan,town.buildings,ashore,height)
 const lit=[]
 
 export function addHarbor(scene,woods,broadleaf){
- // Repeated parts are instanced: boxes, roof slopes, gable ends and boat hulls.
- const boxes=[],slopes=[],ends=[],glass=[],glow=[],hulls=[],windows=[],lights=[]
+ const boxes=[],hulls=[],windows=[],lights=[]
  const part=(list,color,x,y,z,w,h,d,yaw=0,pitch=0)=>list.push([color,x,y,z,w,h,d,yaw,pitch])
  let seed=1883
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
- const pane=()=>random()<.45?glow:glass
- // A building's own axes: u across its front, l toward the lake, v up from the ground.
- const frame=({x,y,z,yaw})=>(list,color,u,v,l,w,h,d,turn=0,pitch=0)=>
-  part(list,color,x+cos(yaw)*u+sin(yaw)*l,y+v,z-sin(yaw)*u+cos(yaw)*l,w,h,d,yaw+turn,pitch)
- // Walls under a gabled roof whose ridge runs across the front.
- function gabled(b,wall,ridge,walls,roof,rows=1){
-  const put=frame(b)
-  put(boxes,0x6b6459,0,-1.4,0,b.w+.3,3,b.d+.3)
-  put(boxes,walls,0,wall/2,0,b.w,wall,b.d)
-  put(ends,walls,0,wall,0,b.w,ridge,b.d)
-  put(slopes,roof,0,wall,0,b.w+.9,ridge*(1+.9/b.d),b.d+.9)
-  const n=Math.max(2,floor(b.w/3))
-  for(let row=0;row<rows;row++)for(let i=0;i<n;i++)for(const side of [-1,1])
-   put(pane(),0x2b424c,b.w*((i+.5)/n-.5),1.55+row*2.7,side*(b.d/2+.04),1.05,1.35,.1)
-  // A front door and its step, for anyone walking past.
-  if(rows){put(boxes,0x3a2a22,0,1.05,b.d/2+.09,1.05,2.1,.12);put(boxes,0x9a958a,0,.1,b.d/2+.6,1.7,.24,1)}
-  return put
- }
- const brownstone=0x975942,cream=0xf4e9d2
  streetscape(scene,town,height,{
   box:(...args)=>part(boxes,...args),
   pane:(...args)=>part(random()<.45?lights:windows,0xffffff,...args)
  })
  const materials=finishes(lit,random)
- const custom={library:carnegie,mansion:rittenhouse}
+ const models={library:carnegie,mansion:rittenhouse,chapel,courthouse,steeple:holyFamily,
+  books:booksellers,social,inn:hotel,station,booth:landingHouse,shed:landingHouse}
  for(const b of town.landmarks){
-  const {kind}=b
-  if(custom[kind]){
-   const parts=building(scene,b,height,materials,random)
-   custom[kind](parts)
-   parts.end()
-   continue
-  }
-  // Turn the wall dimensions into the local frame of the entrance.
-  const face=Math.abs(cos(b.yaw))>.5?b:{...b,w:b.d,d:b.w}
-  const put=frame(face)
-  if(kind==='steeple'||kind==='chapel'){
-   const tall=kind==='steeple',tint=tall?brownstone:0x795b47,w=tall?6:3
-   const nave={...b,w:b.w-2.2,d:b.d*.83,yaw:0}
-   gabled(nave,tall?8.9:4.1,tall?6.4:4.9,tint,0x403d38)
-   const h=tall?20:10,z=face.d/2-w/2
-   put(boxes,tint,0,h/2,z,w,h,w)
-   put(boxes,cream,0,h-.45,z,w+.38,.38,w+.38)
-   put(boxes,0x54341d,0,1.48,face.d/2+.08,2.05,2.96,.2)
-   for(const side of [-1,1])put(glass,0x263747,side*w*.15,h*.81,face.d/2+.05,w*.16,h*.18,.12)
-   const rose=cyl(scene,0x354351,b.x+sin(b.yaw)*(face.d/2+.09),b.y+h*.43,b.z,tall?1.3:.74,.17)
-   rose.rotation.z=PI/2
-   const spire=solid(scene,new T.ConeGeometry(w*.84,tall?10:4,4),0x3c4543,b.x+sin(b.yaw)*z,b.y+h+(tall?5:2),b.z)
-   spire.rotation.y=PI/4
-  }else if(kind==='courthouse'){
-   const h=11,w=10
-   const hall={...face,d:face.d-2.6,z:b.z-cos(b.yaw)*1.25}
-   gabled(hall,h,3.2,brownstone,0x45454a,2)
-   const front=face.d/2
-   put(ends,brownstone,0,h,front-1.9,4.6,2.65,w,PI/2)
-   put(slopes,0x45454a,0,h,front-1.9,5.1,2.9,w+.65,PI/2)
-   put(boxes,cream,0,h-.18,front-.86,w+.34,.44,2.4)
-   for(let i=0;i<4;i++)put(boxes,brownstone,(i-1.5)*(w-.85)/3,h/2,front-.44,.62,h,.6)
-   for(let j=0;j<7;j++)put(boxes,0xa48a72,0,.82-j*.19,front-.34+j*.32,w,.24,.42)
-   put(boxes,0x513226,0,2.45,front-2.44,2,3.4,.26)
-  }else if(kind==='station'){
-   gabled(face,6.2,2.8,0xf4f1ea,0x9e2b22,2)
-   put(boxes,0xf4f1ea,face.w/2-4,9,0,3.4,4.6,3.4)
-   put(boxes,0x9e2b22,face.w/2-4,11.35,0,4.1,.5,4.1)
-   put(boxes,0xdddddd,-face.w/2+2,9,face.d/2+.5,.16,17,.16)
-  }else if(kind==='shed'||kind==='booth'){
-   gabled(face,3.3,1.44,kind==='booth'?cream:0x87a8af,0x39424a)
-  }
+  const parts=building(scene,b,height,materials,random)
+  models[b.kind](parts,b)
+  parts.end()
  }
 
  // City Dock: a concrete deck on timber piles, with lamps down its length.
@@ -150,7 +95,7 @@ export function addHarbor(scene,woods,broadleaf){
    put(boxes,covers[i%covers.length],-b.length*.11,free+1.3,.22,.24,b.length*.4)
   }else{
    put(boxes,0xf2efe6,b.length*.02,free+.6,b.beam*.72,1.2,b.length*.46)
-   put(glass,0x22323a,b.length*.02,free+.85,b.beam*.74,.42,b.length*.4)
+   put(boxes,0x22323a,b.length*.02,free+.85,b.beam*.74,.42,b.length*.4)
    put(boxes,0xf2efe6,-b.length*.06,free+1.45,b.beam*.6,.5,b.length*.26)
   }
  })
@@ -174,12 +119,6 @@ export function addHarbor(scene,woods,broadleaf){
 
  const lambert=new T.MeshLambertMaterial({side:T.DoubleSide})
  const unit=new T.BoxGeometry()
- // Roof slopes and gable ends share one prism: ridge across the front, eaves fore and aft.
- const prism=[-.5,0,-.5,-.5,0,.5,-.5,1,0,.5,0,-.5,.5,0,.5,.5,1,0]
- const slope=new T.BufferGeometry(),gable=new T.BufferGeometry()
- for(const [g,index] of [[slope,[0,2,5,0,5,3,1,4,5,1,5,2]],[gable,[0,1,2,3,5,4]]]){
-  g.setAttribute('position',new T.Float32BufferAttribute(prism,3));g.setIndex(index);g.computeVertexNormals()
- }
  // A hull one unit long, wide and deep: transom aft, fullest forward of the middle, pointed bow.
  const deck=new T.Shape([[-.4,-.5],[.4,-.5],[.5,-.08],[.38,.28],[0,.5],[-.38,.28],[-.5,-.08]].map(p=>new T.Vector2(...p)))
  const hull=new T.ExtrudeGeometry(deck,{depth:1,bevelEnabled:false}).rotateX(PI/2).translate(0,1,0)
@@ -192,9 +131,8 @@ export function addHarbor(scene,woods,broadleaf){
   scene.add(m)
   return m
  }
- instanced(unit,boxes);instanced(slope,slopes);instanced(gable,ends);instanced(hull,hulls);instanced(unit,glass)
- // About half the windows are lit after dark.
- lit.push(instanced(unit,glow,new T.MeshLambertMaterial()).material)
+ instanced(unit,boxes)
+ instanced(hull,hulls)
  // A single pane per window keeps thousands of shop and house windows cheap.
  const c=document.createElement('canvas'),g=c.getContext('2d')
  c.width=128;c.height=128

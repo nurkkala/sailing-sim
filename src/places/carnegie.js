@@ -86,7 +86,7 @@ export function carnegie({stairs,box,mesh,bar,orb,post,face,sign,gable,ground,bu
  box(roof,0,7.957,8.083,9.015,.243,3.139)
  box(0x251e20,0,8.16,7.998,9.39,.182,3.53)
  for(let k=-22;k<=22;k++)box(0x805444,k*.193,8.05,9.696,.09,.139,.137)
- gable(buff,roof,0,8.238,6.67,9.17,2.143,5.92)
+ gable(buff,roof,0,8.238,6.67,9.17,2.143,5.92,0,brick)
  gable(red,trim,0,8.576,9.649,4.774,1.009,.095)
  post(iron,0,7.284,8.467,.145,.269)
  orb(0xffefba,0,7.09,8.467,.229,.2,.229,1)
