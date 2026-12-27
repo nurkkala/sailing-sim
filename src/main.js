@@ -1,3 +1,4 @@
+import {lakeClock} from './sim/ship-clock.js'
 import {motionLook} from './ui/device.js'
 import {feedback} from './sim/device.js'
 import {offlineLakes} from './ui/offline.js'
@@ -313,7 +314,7 @@ const field=windField(segments,shore?.trees,shore?.terrain.verts)
 const conditions=lakeConditions(field)
 let resetWake=true,resetSea=true,mooring=null,hardContact=0
 $('reduced').checked=matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches
-let wx,sky,epoch,simTime=0,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
+let wx,sky,epoch,simTime=0,passageRate=1,liveStatus='',lastRequest=0,fetching=false,abort,weatherFailed=false
 let drill=null
 let buoy=null
 const float=new T.Group()
@@ -364,14 +365,23 @@ let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 let legFrom=null,progress=null
 const overGround=groundTrack()
 let savedClock
-const clockFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:lakeId==='portage'?'America/Detroit':'America/Chicago'})
-function localTime(timestamp){return clockFormat.format(timestamp)}
-function lakeEpoch(){
- const t=Date.parse(($('dateTime').value||'2026-07-18T15:00')+'Z')
- const hours=new Intl.DateTimeFormat('en-US',{timeZone:lakeId==='portage'?'America/Detroit':'America/Chicago',hourCycle:'h23',hour:'2-digit'})
- // Use a Central-time estimate first to account for daylight saving transitions.
- const offset=(new Date(t+18000000).getUTCHours()-Number(hours.format(t+18000000))+24)%24
- return t+offset*3600000
+const {epoch:toEpoch,read:clockAt,localTime}=lakeClock(lakeId)
+function lakeEpoch(){return toEpoch($('dateTime').value)}
+let clockSecond,clockReading,clockRate=1
+function updateClock(now){
+ const real=$('clockMode').value==='now',rate=real?0:passageRate*warp
+ const second=Math.floor(now/1000)
+ if(second===clockSecond&&clockRate===rate)return
+ clockSecond=second;clockRate=rate
+ clockReading=clockAt(now)
+ const {time,date,zone}=clockReading,mode=real?'Real':'Sim '+rate+'×'
+ const button=$('shipClock')
+ button.classList.toggle('real',real)
+ button.title=date+' · '+zone+' · '+(real?'Real time':'Simulated time')+' · Set clock'
+ buttonText('clock',time)
+ buttonText('clockRate',mode)
+ buttonText('clockZone',zone)
+ buttonText('plotClock',date+' · '+time+' '+zone+' · '+mode)
 }
 function dateNow(){
  return $('clockMode').value==='now'?Date.now():epoch+simTime*1000
@@ -438,7 +448,9 @@ $('connect').onclick=()=>setTraffic('hub')
 $('dateTime').onchange=()=>{epoch=lakeEpoch()-simTime*1000;updateSky()}
 $('clockMode').onchange=()=>{savedClock=null;$('dateTime').disabled=$('clockMode').value==='now';$('dateTime').onchange()}
 function updateSky(){
- sky=skyAt(dateNow(),x,z)
+ const now=dateNow()
+ updateClock(now)
+ sky=skyAt(now,x,z)
  nightMode()
  const angle=obj=>bearing(obj.bearing)+' · '+Math.round(obj.alt)+'° alt'
  $('ephemeris').textContent='Sun '+angle(sky.sun)+'  /  Moon '+angle(sky.moon)+' · '+Math.round(100*sky.phase)+'% lit'
@@ -469,7 +481,6 @@ function instruments(){
  $('temp').textContent=unit.temperature(wx.temperature-(wx.observed?0:5*(1-sky.day)))
  $('rh').textContent=Math.round(wx.humidity)+'% RH'
  $('pressure').textContent=unit.pressure(wx.pressure)
- $('clock').textContent=localTime(now)
  $('condition').textContent=(live?(weatherFailed?'Offline · ':wx.observed?'Current · ':'Loading · '):'')+wx.condition+(traffic.mode!=='sim'?' · '+traffic.message:'')
  if(sight){
   $('bearing').textContent=bearing(sightYaw+sky.gridAngle)+' T'
@@ -955,6 +966,7 @@ function simulate(dt,settings){
  t+=dt
  if(capsized){
   heel+=(85*capsized-heel)*dt*3
+  passageRate=1
   simTime+=dt
   if(!settings.live||wx.observed)wx.advance(dt,x,z,settings.direction,settings.strength)
   wx.local=conditions(dt,x,z,wx.wind,wx.direction,resetSea)
@@ -978,6 +990,7 @@ function simulate(dt,settings){
  }
  let s=steer({kite:flying,x,z,a,speed,heel,turn,rudder,depth,trims,angles,loose,power,ideal,hoist,reef,jibArea,notice,relative},controls,env,dt)
  // The weather moves at the passage rate, which depends on the helm just applied.
+ passageRate=s.rate
  simTime+=dt*s.rate
  if(!settings.live||wx.observed)wx.advance(dt*s.rate,x,z,settings.direction,settings.strength)
  wx.local=conditions(dt*s.rate,x,z,wx.wind,wx.direction,resetSea)
@@ -1069,6 +1082,7 @@ function draw(){
  }
  if(below){
   cabin.view(boat,cam,yaw,elev,cabinView.selectedIndex)
+  cabin.setClock(clockReading.seconds)
   cabin.paint(performance.now(),drill?null:$('mini'),[['HEADING',bearing(a)],['SPEED',unit.speed(abs(speed))+' '+unit.speedUnit],['DEPTH',depth===null?'—':unit.depth(depth)+' '+unit.depthUnit]])
  }else if(walker&&!returning){
   cam.position.set(walker.x,walker.y+eyeHeight,walker.z)
@@ -1132,7 +1146,7 @@ function loop(now){
  if(movingChart){
   updateSky();traffic.update(simTime,racingUI.fleet);navigation();updateWatch();instruments();chart(true)
  }else draw()
- }
+ }else if($('clockMode').value==='now')updateClock(Date.now())
  logbook(now)
  requestAnimationFrame(loop)
 }
@@ -1741,6 +1755,12 @@ for(const [i,tab] of settingsTabs.entries()){
 }
 selectSettingsTab($('tabBoat'))
 $('settings').onclick=()=>show('prefs')
+$('shipClock').onclick=()=>{
+ selectSettingsTab($('tabWeather'))
+ show('prefs')
+ $('clockMode').focus({preventScroll:true})
+ $('clockMode').scrollIntoView({block:'center'})
+}
 $('howTo').onclick=()=>{panel.close();show('guide')}
 $('guideDone').onclick=()=>panel.close()
 // Target speed and polar, both from the physics model.

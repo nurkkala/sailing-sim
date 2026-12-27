@@ -49,7 +49,7 @@ class Sail:
         self.context.close()
 
 def minutes(text):
-    h,m,half=re.match(r'(\d+):(\d+) (AM|PM)',text).groups()
+    h,m,half=re.match(r'(\d+):(\d+):\d{2} (AM|PM)',text).groups()
     return (int(h)%12+(12 if half=='PM' else 0))*60+int(m)
 def apart(p,q):return math.hypot(p['lat']-q['lat'],(p['lon']-q['lon'])*.68)
 def near(p,q):return apart(p,q)<.0005

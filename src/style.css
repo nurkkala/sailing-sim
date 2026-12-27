@@ -66,8 +66,16 @@ select{border:var(--line);border-radius:10px;background:#17384d;color:white;font
 @media(max-height:540px){footer{width:59vw;bottom:6px}.cockpit .round{top:auto;bottom:8px;width:16vw}.control{height:39px}.control b{font-size:12px}.cockpit footer{top:auto;bottom:6px}.keys{margin-top:4px}#status{top:23%}}#chart:active{cursor:grabbing}.chart-tools button:disabled{opacity:.42}
 [hidden],.clean #weatherUI,.clean #engine,.clean #navLeg{display:none!important}
 .readouts{display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:8px 0 5px;background:var(--glass);border:var(--line);border-radius:18px 18px 0 0;backdrop-filter:blur(14px);box-shadow:0 4px 18px #00182e44;border-bottom:0}section small{justify-content:center;color:#dae7ef;margin-bottom:2px}strong{font-size:28px;line-height:1.1;letter-spacing:-1.2px;font-weight:500}
-#sensors{border:var(--line);border-top:1px solid #ffffff24;border-radius:0 0 16px 16px;display:flex;background:var(--glass);align-items:center;justify-content:space-evenly;padding:7px 0;backdrop-filter:blur(12px)}
+#sensors{border:var(--line);border-top:1px solid #ffffff24;border-radius:0 0 16px 16px;display:flex;background:var(--glass);align-items:center;justify-content:space-evenly;padding:0;backdrop-filter:blur(12px);white-space:nowrap}
 #sensors span{display:flex;gap:4px;align-items:center;font-size:12px}#sensors b{font-weight:500}#sensors svg{width:15px;height:15px;color:#9ee6ed}
+#shipClock{display:flex;width:auto;height:36px;padding:0 9px;gap:6px;border-radius:8px;border:0;background:transparent;font:inherit;font-variant-numeric:tabular-nums;backdrop-filter:none}
+#shipClock:hover,#shipClock:focus-visible{background:#ffffff20}
+#sensors #clock{font-size:15px;font-weight:650;min-width:6.25em;text-align:right}
+#sensors #clockZone{font-size:10px;color:#bde1ed}
+#sensors #clockRate{font-weight:700;font-size:10px;letter-spacing:.4px;text-transform:uppercase;line-height:1.6;border-radius:5px;background:#ffbf6526;color:#ffcf8d;padding:1px 5px}
+#shipClock.real #clockRate{background:#86dfef26;color:#a9f1ff}
+#plotClock{font-size:13px;font-variant-numeric:tabular-nums;color:#a1e8ee;margin:-4px 0 9px}
+.ashore #plotClock,.visualFix #plotClock{display:none}
 #weatherUI{position:absolute;left:3%;top:100px;z-index:4}
 #engine{top:100px;height:37px;position:absolute;right:3%;z-index:3;width:max-content;min-width:0;flex:none;border-radius:26px}
 #wxToggle{display:flex;width:max-content;height:37px;padding:0 12px;border-radius:26px;gap:8px;font:600 13px 'Inter Variable';background:var(--glass)}
@@ -108,7 +116,7 @@ body.sighting>:is(footer,header,#dial,#map,#weatherUI,#engine,nav,#compass,#navL
 @media(max-width:740px){header{font-size:18px;gap:4px}header svg{width:28px}nav{gap:4px}nav button{width:32px;height:32px}nav svg.lucide{width:17px}
 #weatherUI{top:114px}
 #engine{top:114px;height:34px}#scope{max-height:calc(100dvh - 166px)}#wxToggle{height:34px;font-size:12px}#condition{font-size:11px}
-.round{bottom:var(--dial-bottom)}strong{font-size:23px}#sensors{padding:5px 0}#sensors span{font-size:10px;gap:2px}#sensors svg{width:13px}
+.round{bottom:var(--dial-bottom)}strong{font-size:23px}#sensors{padding:0}#sensors span{font-size:10px;gap:2px}#sensors svg{width:13px}
 .cockpit #weatherUI,.cockpit #engine{top:60px}.cockpit #compass{display:none}.cockpit #scope{max-height:calc(100dvh - 109px)}
 #navLeg{top:151px;font-size:11px}.cockpit #navLeg{top:95px}.plot-tools{gap:4px}.plot-tools button{font-size:11px;padding:6px}#status{top:28%}
 }
@@ -116,8 +124,20 @@ body.sighting>:is(footer,header,#dial,#map,#weatherUI,#engine,nav,#compass,#navL
 @media(max-height:540px){
 .round{top:auto;bottom:8px;width:16vw;max-width:135px}#weatherUI,.cockpit #weatherUI,.cockpit #engine{top:56px}
 #engine{top:56px;height:29px}#wxToggle{height:29px}#scope,.cockpit #scope{max-height:calc(100dvh - 100px)}#navLeg{top:77px}
-#sensors{padding:3px}strong{font-size:18px}.readouts{padding:3px 0}}
+#sensors{padding:0}strong{font-size:18px}.readouts{padding:3px 0}}
 #underway[aria-pressed=true]{background:#1c5164;border-color:#83d9e1}
+@media(max-width:920px),(max-height:540px){
+ #shipClock{height:31px;padding:0 3px;gap:4px}
+ #sensors #clock{font-size:13px}
+ #sensors #clockRate{font-size:9px;padding:0 4px}
+}
+@media(max-width:480px),(max-height:540px) and (max-width:810px){
+ #sensors #shipClock svg,#sensors #clockZone{display:none}
+ #sensors #clock{font-size:12px}
+}
+@media(max-width:365px),(max-height:540px) and (max-width:640px){
+ #sensors svg{display:none}
+}
 #scopeMap{width:min(100%,max(210px,calc(109dvh - 621px)));display:block;cursor:crosshair;background:#06131f;border-radius:10px;margin-inline:auto}
 @media(min-width:741px) and (min-height:541px){.cockpit #navLeg{top:250px;white-space:nowrap}}
 @media(max-width:740px) and (min-height:541px){

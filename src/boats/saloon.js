@@ -17,6 +17,42 @@ export const stations=[
  ['Aft cabin',[-.692,1.227,2.334],[-.617,.779,3.928]]
 ]
 
+// A fixed enamel face and three moving hands on the port bulkhead.
+function shipsClock(p,{group,pin,rim,add,brass,dark,box,mat}){
+ const body=group(p,-.994,1.68,-1.263)
+ pin(body,brass,0,0,.022,.157,.052,.141).rotation.x=Math.PI/2
+ rim(body,brass,0,0,.058,.138,.012)
+ rim(body,dark,0,0,.049,.128,.003)
+ const face=texture(512,512,g=>{
+  g.translate(256,256)
+  g.fillStyle='#fff8df';g.fillRect(-256,-256,512,512)
+  g.fillStyle='#112035';g.textAlign='center';g.textBaseline='middle'
+  for(let i=0;i<60;i++){
+   g.rotate(Math.PI/30)
+   g.fillRect(i%5?-2:-5,-242,i%5?4:10,i%5?14:26)
+  }
+  g.font='bold 66px Georgia,serif'
+  for(let h=1;h<=12;h++)g.fillText(h,176*Math.sin(h*Math.PI/6),-176*Math.cos(h*Math.PI/6)+4)
+  g.font='bold 28px Georgia,serif';g.fillText('JOY',0,-87)
+ })
+ add(body,mat(0xffffff,{map:face}),new T.CircleGeometry(.13,64),0,0,.05).name='Ship clock'
+ const hand=(length,width,depth,m,name)=>{
+  const pivot=group(body,0,0,depth)
+  pivot.name=name
+  box(pivot,m,0,(length-.018)/2,0,width,length+.018,.002)
+  return pivot
+ }
+ const hour=hand(.078,.011,.054,dark,'Hour hand')
+ const minute=hand(.113,.007,.057,dark,'Minute hand')
+ const second=hand(.12,.003,.06,mat(0xbc2619),'Second hand')
+ pin(body,brass,0,0,.063,.009,.009).rotation.x=Math.PI/2
+ return seconds=>{
+  hour.rotation.z=-seconds*Math.PI/21600
+  minute.rotation.z=-(seconds%3600)*Math.PI/1800
+  second.rotation.z=-(seconds%60)*Math.PI/30
+ }
+}
+
 function navigation(p,j){
  const {mat,timber,teak,edge,brass,dark,navy,ivory,group,add,box,pin,panel}=j
  // The navigator sits facing outboard, just aft of the starboard settee.
@@ -70,6 +106,7 @@ export function saloon(scene,{scale=1,offset=0}={}){
  furniture(sole,j)
  const paint=navigation(sole,j)
  j.finish()
+ const setClock=shipsClock(sole,j)
  const shade=cabinShade(sole)
  const doors=headDoors(sole,j)
  const sky=new T.HemisphereLight(0xfff6e4,0xecd2b7,1.13)
@@ -86,7 +123,7 @@ export function saloon(scene,{scale=1,offset=0}={}){
  beam.shadow.normalBias=.012;beam.shadow.bias=-.0003;beam.shadow.radius=3
  const eye=new T.Vector3(),aim=new T.Vector3(),inverse=new T.Quaternion()
  return {
-  room,paint,
+  room,paint,setClock,
   view(boat,cam,yaw,elev,at=0){
    const [name,from,to]=stations[at]
    doors(name)

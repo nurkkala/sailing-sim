@@ -30,11 +30,11 @@ with sync_playwright() as p:
    window.table=room.getObjectByName('Chart table').material.map
    const ray=window.probe
    // Test the rendered sight line, not just the existence of a named object.
-   window.sees=(name,inFrame=true)=>{
+   window.sees=(name,inFrame=true,radius=1)=>{
     const mesh=room.getObjectByName(name)
     const vertices=mesh.geometry.attributes.position
     for(let i=0;i<vertices.count;i+=Math.ceil(vertices.count/40)){
-     const p=cam.position.clone().fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld)
+     const p=cam.position.clone().fromBufferAttribute(vertices,i).multiplyScalar(radius).applyMatrix4(mesh.matrixWorld)
      const q=p.clone().project(cam)
      if(inFrame&&(Math.abs(q.x)>.94||Math.abs(q.y)>.86||Math.abs(q.z)>1))continue
      ray.set(cam.position,p.sub(cam.position).normalize())
@@ -73,6 +73,14 @@ with sync_playwright() as p:
   assert state['alignment']>.97,(width,'camera',state)
   assert page.evaluate("room.getObjectsByProperty('name','Berth').length")>=2
   assert page.evaluate("openPorts()"),(width,'round apertures')
+  # The face is a disc with all vertices under the bezel or centre pin. Probe the numerals.
+  assert page.evaluate("sees('Ship clock',false,.7)"),(width,'clock hidden')
+  assert page.evaluate("""()=>{
+   const [h,m,s]=document.getElementById('clock').textContent.split(':').map(n=>parseInt(n))
+   const t=(h%12*60+m)*60+s
+   return [['Hour',43200],['Minute',3600],['Second',60]].every(([hand,period])=>
+    Math.abs(room.getObjectByName(hand+' hand').rotation.z+2*Math.PI*(t%period)/period)<1e-6)
+  }"""),(width,'clock hands disagree with helm')
   assert page.evaluate("document.getElementById('cabinNav').getBoundingClientRect().right < document.querySelector('nav').getBoundingClientRect().left")
   assert page.is_visible('#cabinNav')
   # Check privacy even when looking behind or to the side of the camera.

@@ -48,6 +48,10 @@ The speed label changes to **Astern** when the boat actually moves backward. Swi
 
 The settings gear reopens your last tab during a session. **Boat** has the launch controls and sailing guide. **Sail** holds trim, reefing, passage speed and the shallow alarm. **Weather** includes wind and the local clock. **Display** holds graphics, night lighting and accessibility options. **Units** controls instrument measurements.
 
+Tap the **ship’s clock** beside the barometer to set lake-local time. **SIM 5×** means five sailing seconds per second. Check **Settings → Sail → Passage speed** to change it. Steering, shallows or a nearby shore can temporarily bring it back to **SIM 1×**. Pausing freezes simulated time. **REAL** follows the current time at the lake, including when using current weather. Portage uses Eastern time and the other three waters use Central time.
+
+The chart plotter shows the date and time. In Joy’s saloon, the brass clock to port of the forward passage keeps the same time as the helm.
+
 On **Joy** and the **training sloop**, hold the Main label or open **Settings → Sail** to choose a reef. **Z** takes in one reef and **Shift+Z** shakes one out. Tap the label to douse or raise the sail without losing your selection. Joy carries 75%, 50% or 30% of full mainsail area at reefs 1–3. The sloop has the first two. Settings can suggest reefing after sustained heel above 20°.
 
 Hold **Jib** on Joy to choose how much sail to expose in 25% steps, including fully furled. The staysail works independently. Sail area and balance are estimates that affect drive, heel, helm and target speed. The trim bar measures how well the remaining sail draws. Saved sails remember the selections.

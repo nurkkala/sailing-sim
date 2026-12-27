@@ -69,7 +69,7 @@
 <section id="sounder" role="button" tabindex="0" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg><span id="depthLabel">Depth</span></small><strong id="depth">—</strong> <em id="depthUnit">ft</em></section>
 <section><small><i data-lucide="waves"></i>Heel</small><strong id="heel">12°</strong></section>
 </div>
-<div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><span title="Lake local time"><i data-lucide="clock"></i><b id="clock"></b></span></div>
+<div id="sensors"><span title="Thermometer"><i data-lucide="thermometer"></i><b id="temp"></b></span><span title="Hygrometer · relative humidity"><i data-lucide="droplets"></i><b id="rh"></b></span><span title="Barometer · sea level pressure"><i data-lucide="gauge"></i><b id="pressure"></b></span><button id="shipClock" aria-haspopup="dialog"><i data-lucide="clock"></i><b id="clock"></b><span id="clockZone"></span><span id="clockRate"></span></button></div>
 <div class="keys">
 <div class="control helm" id="steering" role="slider" tabindex="0" aria-label="Rudder, port to starboard" aria-valuemin="-35" aria-valuemax="35" aria-valuenow="0" title="Drag to steer · release to center">
 <div>Port</div><output id="deflection" aria-live="off">0°</output><div>Stbd</div>
@@ -163,9 +163,10 @@
 <label>Wind force<select id="beaufort" aria-label="Beaufort wind force"></select></label>
 <label>Base wind <output></output><input type="range" min="0" max="40" id="strength" value="13"></label>
 <label>Wind from <output></output><input type="range" min="0" max="359" id="direction" value="7"></label>
-<h3>Sun &amp; moon</h3>
+<h3>Ship’s clock, sun &amp; moon</h3>
 <label>Clock<select id="clockMode"><option value="sim">Simulated</option><option value="now">Real time</option></select></label>
 <label>Lake local time<input type="datetime-local" id="dateTime" value="2026-07-18T15:00"></label>
+<p>Simulated time follows passage speed and stops when you pause. Real time follows the lake’s local clock.</p>
 <p id="ephemeris"></p>
 <p>Use binoculars (B) to sight a bearing. Tap the sun or moon readout to look in its direction. Mark saves a line on the chart.</p>
 </div>
@@ -244,6 +245,7 @@
 <button id="journalDone" class="action">Back to sailing</button></div>
 <div id="atlas">
 <small id="position">LAKE SUPERIOR</small><h2>Chart plotter</h2>
+<div id="plotClock"></div>
 <div id="chartAlert" class="line plot-tools" hidden><strong id="chartWarning" role="alert"></strong><button id="chartSilence" hidden>Silence</button></div>
 <div id="moveControls" hidden>
  <div class="line"><strong>Move boat</strong><button id="cancelMove">Cancel</button></div>
