@@ -54,7 +54,7 @@ with sync_playwright() as p:
  print('Secured alongside the City Dock in',depth,'ft')
  # Cast off and motor ahead: she moves along the face without striking it or grounding.
  page.locator('#quickSecure').click();page.keyboard.press('e')
- page.wait_for_function("!document.querySelector('#motor').disabled")
+ page.wait_for_function("document.querySelector('#motor').getAttribute('aria-disabled')==='false'")
  page.wait_for_timeout(400)
  for i in range(3):page.keyboard.press(']')
  try:page.wait_for_function("parseFloat(document.querySelector('#speed').textContent)>1.5",timeout=30000)

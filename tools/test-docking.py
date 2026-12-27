@@ -16,7 +16,7 @@ with sync_playwright() as p:
   assert int(page.input_value('#direction'))==wind
   assert page.is_disabled('#motor')
   page.keyboard.press('e')
-  assert page.is_hidden('#engine')
+  assert page.is_hidden('#engine') and 'Exit docking practice' in page.inner_text('#motorHint')
   if side=='upwind':
    page.wait_for_function("document.querySelector('#dockText').textContent.includes('0/100')",timeout=20000)
    assert page.is_hidden('#quickSecure')

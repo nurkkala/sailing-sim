@@ -53,7 +53,7 @@ import {refinish} from './world/materials.js'
 import {boat,rig,wheel} from './boats/yacht.js'
 import {setCrew} from './boats/hobie.js'
 import {side as hullOffset} from './boats/hobie-plan.js'
-import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan,Compass,Anchor,Footprints} from 'lucide'
+import {createIcons,VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan,LockKeyhole,Compass,Anchor,Footprints} from 'lucide'
 const $=id=>document.getElementById(id)
 // Promotion copies the preview bytes unchanged. Only the URL tells us the destination.
 const pages=location.hostname==='nurkkala.github.io'
@@ -192,7 +192,7 @@ let alarmFeet=feetWarning,pipped=0
 
 // The motor is off, or running at one of these orders. It starts in neutral.
 const orders=[[-1,'Full astern'],[-.5,'Slow astern'],[0,'Neutral'],[1/3,'Slow ahead'],[2/3,'Half ahead'],[1,'Full ahead']],neutral=2
-let motor=false,order=neutral
+let motor=false,order=neutral,motorTimer
 const maxTrim=[87,76,67]
 import {Weather,scenarios,getCurrentWeather} from './world/weather.js'
 import {bearing,degrees,skyAt,ll} from './world/sky.js'
@@ -600,11 +600,33 @@ function restart(){
  }
  reef=heelTime=0;jibArea=1;plan.restore()
 }
+function motorLock(){
+ if(practice)return 'Exit docking practice to use the motor'
+ if(capsized)return 'Right the boat to start the motor'
+ if(walker)return 'Back aboard first, then cast off'
+ if(mooring&&view===4)return mooring.dock?'Back on deck, then cast off':'Back on deck, then weigh anchor'
+ if(mooring)return mooring.dock?'Cast off to start the motor':'Weigh anchor to start the motor'
+ return ''
+}
+function motorButton(){
+ const button=$('motor'),reason=motorLock(),title=reason||(motor?'Stop':'Start')+' the motor'
+ if(button.title===title)return
+ // Keep the button focusable and tappable so it can explain the lock.
+ button.title=title
+ button.setAttribute('aria-disabled',!!reason)
+ $('motorHint').textContent=''
+}
 function setMotor(on,to=neutral){
- if(on&&(mooring||capsized||practice))return
+ const reason=on&&motorLock()
+ if(reason){
+  $('motorHint').textContent=reason
+  clearTimeout(motorTimer)
+  motorTimer=setTimeout(()=>$('motorHint').textContent='',4000)
+  return
+ }
  motor=on;order=on?clamp(to,0,orders.length-1):neutral
  $('motor').setAttribute('aria-pressed',on)
- $('motor').title=(on?'Stop':'Start')+' the motor'
+ motorButton()
  $('engine').hidden=!on
  document.body.classList.toggle('motoring',on)
  $('throttle').textContent=orders[order][1]
@@ -1167,8 +1189,8 @@ function loop(now){
  logbook(now)
  requestAnimationFrame(loop)
 }
-function icon(el,name){$(el).innerHTML='<i data-lucide="'+name+'"></i>';createIcons({icons:{VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan,Compass,Anchor,Footprints}})}
-for(let [k,v] of Object.entries({sound:'volume-x',motor:'fan',camera:'camera',settings:'settings',pause:'pause',expand:'maximize-2'}))icon(k,v)
+function icon(el,name){$(el).innerHTML='<i data-lucide="'+name+'"></i>';createIcons({icons:{VolumeX,Volume2,Camera,Settings,Pause,Maximize2,Sailboat,Gauge,Wind,Waves,X,Radar,ChevronDown,Binoculars,Thermometer,Droplets,Clock,Fan,LockKeyhole,Compass,Anchor,Footprints}})}
+for(let [k,v] of Object.entries({sound:'volume-x',camera:'camera',settings:'settings',pause:'pause',expand:'maximize-2'}))icon(k,v)
 T.DefaultLoadingManager.onLoad=()=>{$("loading")?.remove();previous=performance.now();requestAnimationFrame(loop)}
 function legSummary(){
  if(!waypoints.length)return 'Tap open water to add a waypoint'
@@ -1664,7 +1686,7 @@ function updateUI(){
   buttonText('forward',name)
  }
  buttonText('quickSecure',b.title)
- $('motor').disabled=!!mooring||!!capsized||!!practice
+ motorButton()
  if(practice)$('dockText').textContent=dockResult||'City Dock · '+Math.round(docking(x,z,a,speed).distance)+' m · '+dockReport()
  $('speed').textContent=unit.speed(abs(speed))
  $('speedLabel').textContent=speed<=-.05?'Astern':'Speed'

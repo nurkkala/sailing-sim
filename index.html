@@ -23,7 +23,10 @@
 </div>
 <div id="compass"><canvas id="tape" width="880" height="120" aria-hidden="true"></canvas><b id="course">000°</b></div>
 <nav>
-<button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button><button id="motor" title="Start the motor" aria-pressed="false"></button><button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
+<button id="sound" title="Enable sound"></button><button id="binoculars" title="Binoculars and bearing compass (B)"><i data-lucide="binoculars"></i></button>
+<button id="motor" title="Start the motor" aria-pressed="false"><i data-lucide="fan"></i><i data-lucide="lock-keyhole" aria-hidden="true"></i></button>
+<span id="motorHint" role="status"></span>
+<button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
 </nav>
 <div id="dial" class="round" role="slider" aria-label="Drag to steer" aria-valuemin="-35" aria-valuemax="35" tabindex="0" title="Drag the helm or use A / D"><canvas id="windDial" width="420" height="420"></canvas></div>
 <button id="map" class="round" title="Chart plotter (M)"><canvas id="mini" width="460" height="460"></canvas><span id="expand"></span></button>
@@ -211,7 +214,7 @@
 <p>Slow to <span id="guideSlow">1 kn</span> or less. Use the button above the instruments or press K to drop or weigh anchor. The chart shows the swing circle. At a dock, approach alongside to tie up. Cast off before getting underway.</p>
 <h3>Sails and motor</h3>
 <p id="reefGuide" hidden>Hold the mainsail label to choose how much sail to carry, or use Settings. Z takes in one reef and Shift + Z shakes one out. A short tap lowers or raises the sail without losing your reef. <span id="jibGuide">Hold Jib to adjust the roller furler. The staysail works independently.</span></p>
-<p>Tap a sail's name to douse it, and again to raise it. Each sail goes up and down on its own. The fan button starts the motor, which every boat here carries, and shows its control. Tap <b>Ahead</b> or <b>Astern</b> to step the throttle from neutral up to full, either way. Under power the boat goes with the sails down and straight into the wind. Going astern the helm works in reverse.</p>
+<p>Tap a sail's name to douse it, and again to raise it. Each sail goes up and down on its own. The propeller button starts the motor in neutral on any boat. If it shows a lock, tap it to find out why. Choose <b>Cast off</b> at a dock or <b>Weigh anchor</b> at anchor first. Tap <b>Ahead</b> or <b>Astern</b> to step the throttle from neutral up to full, either way. Under power the boat goes with the sails down and straight into the wind. Going astern the helm works in reverse.</p>
 <h3>Look and navigate</h3>
 <p>Drag the scene to look around. Scroll to zoom. Tap the camera to change views and the round chart to plan a route.</p>
 <p>With a route set, the leg readout gives the bearing, range and arrival time for the next waypoint. Under it, XTE is how far the boat has strayed to port or starboard of the line to that waypoint, and VMG is the speed she is actually making toward it.</p>

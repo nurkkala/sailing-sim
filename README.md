@@ -71,6 +71,8 @@ Slow to **1 kn or less**. Use **Drop anchor** above the instruments, on the char
 
 Approach a modeled pier on Harriet or Dowling, or the City Dock at Bayfield, nearly parallel at the same low speed and choose **Tie up**. A hard impact stops the boat and delays tying up. **Cast off** before using sail or motor to leave. Your saved sail remembers an anchor or dock lines.
 
+A lock on the propeller means the motor is unavailable. Tap it to see the next step. At a dock, choose **Back aboard** if you’re ashore, then **Cast off**. At anchor, choose **Weigh anchor**. Tap the propeller to start in **Neutral**, then **Ahead** or **Astern**.
+
 ## Sail
 
 Use a browser with WebGL 2. On a phone, drag the scene to look around and tap the camera to change views. Drag the dashboard slider toward Port or Stbd. The center gives fine control and the ends give full rudder. Release to center. With the slider focused, hold an arrow key to build up rudder in one-degree steps. Tap the round chart, then tap blue water to add each waypoint. For finer control, select **Add waypoints**, drag the chart under the crosshair and press **Drop waypoint**. Choose **Back to helm** to keep sailing with the route. The Radar panel controls weather and vessel sources independently.

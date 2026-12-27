@@ -23,6 +23,7 @@ window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return
  if(panel.open&&!(k==='m'&&!$('atlas').hidden||k===' '&&!$('break').hidden||k==='?'&&!$('guide').hidden))return
  if(state.walker)feet.fast=e.shiftKey
+ if(k===' '&&e.target===$('motor')&&e.target.getAttribute('aria-disabled')==='true')return
  if(k===' ')e.preventDefault()
  if(e.repeat)return
  if(k===' ')show('break')

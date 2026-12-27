@@ -32,6 +32,8 @@ with sync_playwright() as p:
   page.wait_for_selector('#rightBoat')
   page.wait_for_function("parseInt(document.querySelector('#heel').textContent)>80")
   assert page.is_disabled('#motor')
+  page.keyboard.press('q')
+  assert page.is_hidden('#engine') and 'Right the boat' in page.inner_text('#motorHint')
   page.keyboard.down('d')
   page.wait_for_timeout(350)
   page.keyboard.up('d')

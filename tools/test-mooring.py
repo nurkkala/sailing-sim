@@ -43,6 +43,9 @@ with sync_playwright() as p:
  assert 3<=rode<=200,rode
  assert page.locator('#quickSecure').inner_text()=='Weigh anchor'
  assert page.locator('#motor').is_disabled()
+ page.keyboard.press('e')
+ assert page.inner_text('#motorHint')=='Weigh anchor to start the motor'
+ assert page.is_hidden('#engine') and status(page).startswith('At anchor')
  # She swings to the wind inside her circle and goes nowhere, sail up or not.
  start=position(page)
  page.keyboard.press('1')
@@ -104,6 +107,11 @@ with sync_playwright() as p:
  page.wait_for_function("document.querySelector('#status').textContent==='Secured alongside'")
  assert page.locator('#quickSecure').inner_text()=='Cast off'
  assert page.locator('#motor').is_disabled()
+ assert page.get_attribute('#motor','title')=='Cast off to start the motor'
+ page.focus('#motor')
+ page.keyboard.press('Space')
+ assert page.inner_text('#motorHint')=='Cast off to start the motor'
+ assert page.is_hidden('#engine') and page.is_hidden('#panel') and status(page)=='Secured alongside'
  # Raising sail at the dock does not move her.
  page.keyboard.press('1')
  page.wait_for_timeout(5000)
@@ -115,7 +123,8 @@ with sync_playwright() as p:
  # Cast off and motor away. The boat must never cross the pier line.
  page.locator('#quickSecure').click()
  page.wait_for_function("document.querySelector('#status').textContent!=='Secured alongside'")
- page.wait_for_function("!document.querySelector('#motor').disabled")
+ page.wait_for_function("document.querySelector('#motor').getAttribute('aria-disabled')==='false'")
+ assert page.get_attribute('#motor','title')=='Start the motor' and page.is_hidden('#motorHint')
  page.keyboard.press('e')
  page.wait_for_function(speed+'>=1')
  lat0,lon0=json.loads(Path('data/lakes.json').read_text())['dowling']['origin']

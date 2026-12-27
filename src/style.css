@@ -219,6 +219,22 @@ header .down{font:500 .66em sans-serif;vertical-align:middle;color:#c3f4ff}
 .hoist:hover{background:#ffffff14}
 .sail.doused b{color:#ffb358}
 .sail.doused button{opacity:.4}
+#motor{position:relative}
+#motor .lucide-lock-keyhole{display:none}
+#motor[aria-disabled=true]{cursor:help}
+#motor[aria-disabled=true] .lucide-lock-keyhole{display:block;position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;padding:3px;stroke-width:2.8;background:#ffd58c;color:#102436;box-shadow:0 0 0 1px #102436}
+#motorHint{position:absolute;right:0;top:calc(100% + 9px);width:max-content;max-width:91vw;border-radius:12px;background:#092033f7;color:#ffdb98;border:1px solid #f3c581;padding:8px 12px;font-weight:600;font-size:13px;pointer-events:none}
+#motorHint:empty{display:none}
+body:has(#motorHint:not(:empty)) :is(#quickSecure,#rightBoat),body.ashore:has(#motorHint:not(:empty)) #quickAshore{outline:2px solid #ffd58c;outline-offset:3px}
+@media(max-width:740px){
+ #motor[aria-disabled=true] .lucide-lock-keyhole{width:14px;height:14px;padding:2px}
+ #motorHint{font-size:12px;padding:7px 9px;max-width:calc(94vw - 98px)}
+ nav:has(#motorHint:not(:empty))~#weatherUI #condition{display:none}
+}
+@media(max-width:740px) and (min-height:541px){
+ #motorHint{top:100px}
+ .cockpit #motorHint{top:46px}
+}
 #motor[aria-pressed=true]{background:#1c5164;border-color:#83d9e1;color:#a4eff4}
 @media(max-width:400px){nav{gap:2px}nav button{width:30px;height:30px}}
 /* Motor control: sits level with the radar button, on the other side */
@@ -443,6 +459,7 @@ body.ashore:not(.lessoning):not(.offering) #status:not(.alert):not(.danger),body
  .stationTrip:not(.ashore):has(#quickAshore:not([hidden])) :is(#quickAshore,#quickSecure){left:auto;right:3%;transform:none;bottom:auto;top:64px}
  .stationTrip:not(.ashore):has(#quickAshore:not([hidden])) #quickSecure{top:106px}
  .stationTrip:not(.ashore) #status.place{max-width:35vw}
+ .stationTrip:not(.ashore):has(#quickAshore:not([hidden])) #motorHint{right:120px}
 }
 .clean #walkPad{display:none}
 @media(max-width:740px){#quickAshore{bottom:200px;height:36px;font-size:12px}#walkPad{bottom:8px}#walkPad button{height:52px}.ashore #quickAshore{bottom:72px}}
