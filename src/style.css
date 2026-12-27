@@ -156,6 +156,7 @@ header .down{font:500 .66em sans-serif;vertical-align:middle;color:#c3f4ff}
 .launch label{margin:0 0 12px;font-size:12px;color:#add8e7}
 #prefs .launch select{padding:8px;color:white;background-color:#0d2639;font-size:14px;padding-right:32px}
 .launch p{margin:6px 0;font-size:12px}
+#launchNote{margin:10px 0 0;color:#c3dbe7;line-height:1.4;text-align:center}
 #launch{background:#a4eff4;color:#052131;font-weight:650;margin-top:10px}
 @media(max-width:740px){header small{font-size:8px;letter-spacing:1px}.launch{padding:10px}#prefs .launch select{font-size:13px}}
 @media(max-width:372px){header svg{display:none}}
@@ -492,7 +493,7 @@ body.ashore:not(.lessoning):not(.offering) #status:not(.alert):not(.danger),body
 .adventuring #prefsBoat>.reset,.ashore #below{display:none}
 #dockScore{position:fixed;top:34%;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;max-width:94vw;padding:7px 10px;background:var(--glass);border:var(--line);border-radius:14px;font-size:13px;z-index:2}
 #dockScore button{width:auto;padding:0 10px;border-radius:10px;height:38px}
-:is(.docking,.adventuring) :is(#lessonGuide,#dockSchool,.launch,#restartTools,#moveBoat){display:none}
+:is(.docking,.adventuring) :is(#lessonGuide,#dockSchool,#restartTools,#moveBoat){display:none}
 
 #atlas #courseMode{width:auto;height:36px;font-size:13px;padding:0 14px;margin:6px 0;border-radius:10px}
 #atlas:has(:is(#moveControls,#routeBook,#markTools,#aimTools,#routeOffer):not([hidden])) #courseMode,

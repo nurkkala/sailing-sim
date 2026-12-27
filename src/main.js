@@ -254,7 +254,7 @@ for(const item of adventures){
 offlineLakes(waters,updateLaunch)
 let choseBoat=false
 function updateLaunch(){
- $('launch').disabled=temporary||$('water').selectedOptions[0]?.disabled||false
+ $('launch').disabled=!!$('water').selectedOptions[0]?.disabled
  let missing=false
  for(const button of $('adventureList').children){
   button.disabled=$('water').querySelector('[value="'+button.dataset.lake+'"]').disabled
@@ -283,7 +283,9 @@ if(temporary){
  document.body.classList.add(practice?'docking':'adventuring')
  if(adventure?.goal==='station')document.body.classList.add('stationTrip')
  $('dockScore').hidden=!practice
- $('launch').disabled=true
+ $('launch').textContent=practice?'Leave practice and sail':'Leave adventure and sail'
+ $('launch').setAttribute('aria-describedby','launchNote')
+ $('launchNote').hidden=false
  $('moveBoat').disabled=$('go').disabled=true
 }
 if(adventure){
@@ -301,10 +303,12 @@ if(adventure){
 }
 $('launch').onclick=()=>{
  const url=new URL(location.href)
- url.search=new URLSearchParams({lake:$('water').value,boat:$('vessel').value})
+ const water=$('water').value,boatId=$('vessel').value
+ url.search=new URLSearchParams({lake:water,boat:boatId})
+ // Leaving a temporary trip opens the regular sail without replacing its route or weather.
+ if(temporary)return location.assign(url)
  if($('scenario').value!=='showers')url.searchParams.set('weather',$('scenario').value)
  if(traffic.mode!=='sim')url.searchParams.set('traffic',traffic.mode)
- const water=$('water').value,boatId=$('vessel').value
  const same=water===lakeId&&boatId===vesselId
  // Only the destination slot is replaced. Keep a different current sail resumable.
  if(same&&!showcase){

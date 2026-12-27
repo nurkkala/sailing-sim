@@ -8,7 +8,7 @@
 
 Open **Settings** to see which build is running. Every tab shows the site and the first seven characters of the Git commit. On preview and production, tap the commit to open it on GitHub. The ID stays with the loaded copy, including a downloaded lake. On local and standalone builds, `+` marks uncommitted changes at build time and `unknown` means Git information was unavailable.
 
-Choose any boat on any of four sailing areas. Tap the lake name or choose **Settings → Boat**, select a location and boat, then tap **Start new sail**. Starting a new sail clears the current route and track. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
+Choose any boat on any of four sailing areas. On a regular sail, tap the lake name or choose **Settings → Boat**, select a location and boat, then tap **Start new sail**. This clears the route and track for the selected lake and boat. Otherwise the simulator remembers your settings and, for each lake and boat, the sail in progress, so a reload picks up where you left off. Bookmark the resulting URL to return to the same combination.
 
 | Quick start | Rig and controls |
 | --- | --- |
@@ -29,6 +29,8 @@ Drag a tiller to the left to turn the bow right. Drag right to turn left. You ca
 ## Adventures
 
 Open **Settings → Adventures** and choose a short trip aboard *Joy*. The simulator saves your regular sail before you leave. Tap the place name in the top left to **Replay**, pick another trip or **Return to sail**. Reloading starts the adventure again.
+
+To switch boats or lakes during a trip, open **Settings → Boat**, pick a location and boat, then tap **Leave adventure and sail**. In docking practice the button says **Leave practice and sail**. You’ll resume the saved sail for that combination or start one if it’s new. You can switch while ashore.
 
 | Trip | What to do |
 | --- | --- |

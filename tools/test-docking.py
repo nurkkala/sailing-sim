@@ -31,5 +31,9 @@ with sync_playwright() as p:
  with page.expect_navigation():page.tap('[data-approach=downwind]')
  page.wait_for_function("document.querySelector('#dockText').textContent.includes('City Dock')")
  assert int(page.input_value('#direction'))==270
+ page.tap('#settings')
+ assert page.is_visible('#water') and page.is_visible('#vessel')
+ assert page.is_visible('#launch') and page.is_enabled('#launch')
+ assert page.is_hidden('#dockSchool')
  assert not errors,errors
  b.close()

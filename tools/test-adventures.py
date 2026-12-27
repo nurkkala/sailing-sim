@@ -55,7 +55,13 @@ with sync_playwright() as p:
  wait('#outingState','complete')
  assert page.is_visible('#prefsAdventures') and page.is_visible('#replayAdventure')
  assert page.locator('[data-adventure=bayfield-ashore]').count()==0
- assert page.is_hidden('#launch') and page.is_hidden('#below')
+ tap('#tabBoat')
+ assert page.is_visible('#water') and page.is_visible('#vessel')
+ assert page.is_visible('#launch') and page.is_enabled('#launch') and page.is_hidden('#below')
+ # Browsing another lake must not exit the adventure or change the return trip.
+ page.select_option('#water','harriet')
+ page.select_option('#vessel','hobie')
+ tap('#tabAdventures')
  launch('#replayAdventure')
  assert page.is_visible('#quickAshore') and page.is_hidden('#walkPad')
  tap('header')
@@ -97,9 +103,14 @@ with sync_playwright() as p:
  tap('#quickAshore')
  wait('#quickAshore','Go ashore')
  assert saved()==before
- tap('header')
- launch('#exitAdventure')
+ # Leaving via Boat for the same lake and boat must resume the saved sail.
+ tap('#settings')
+ tap('#tabBoat')
+ assert page.input_value('#water')=='apostles' and page.input_value('#vessel')=='cutter'
+ launch('#launch')
  wait('#navLeg','WP 7')
+ assert 'adventure=' not in page.url and 'backLake=' not in page.url
+ assert not page.is_checked('#auto') and page.input_value('#scenario')=='showers'
 
  # The separate sail-by still has a reachable offshore waypoint and binocular bearing.
  page.goto(url+'?adventure=raspberry-sail&warp=20')
@@ -115,6 +126,18 @@ with sync_playwright() as p:
  tap('#exitSight')
  wait('#vesselTitle','Complete')
  assert page.is_hidden('#navLeg') and page.is_hidden('#quickAshore')
+ assert saved()==before
+
+ # A different launch exits the trip without carrying its settings or clearing Joy.
+ tap('header')
+ tap('#tabBoat')
+ page.select_option('#water','harriet')
+ assert page.input_value('#vessel')=='sloop'
+ page.select_option('#vessel','hobie')
+ launch('#launch')
+ wait('#lakeTitle','Lake Harriet')
+ wait('#vesselTitle','Hobie 16')
+ assert page.url.endswith('?lake=harriet&boat=hobie') and page.is_hidden('#navLeg')
  assert saved()==before
  assert not errors,errors
  b.close()

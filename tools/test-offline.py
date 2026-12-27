@@ -70,10 +70,18 @@ with tempfile.TemporaryDirectory() as root,tempfile.TemporaryDirectory() as prof
  context,page=open_app(True)
  sail('?lake=apostles')
  assert page.locator('#lakeTitle').inner_text()=='Apostle Islands'
+ page.click('#settings')
+ page.click('#tabAdventures')
+ with page.expect_navigation():page.click('[data-adventure=raspberry-light]')
+ page.wait_for_selector('#quickAshore')
  packages()
  button('apostles','Remove').click()
  button('apostles','Download').wait_for()
  assert len(cache_names())==3
+ # Removing the current lake disables that launch, even during an adventure.
+ assert page.is_visible('#launch') and page.is_disabled('#launch')
+ page.select_option('#water','dowling')
+ assert page.is_enabled('#launch')
  context.close()
  context,page=open_app(True)
  # The home-screen URL has no selected lake. Only downloaded lakes can load.

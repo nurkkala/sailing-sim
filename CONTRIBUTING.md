@@ -119,9 +119,9 @@ Review the diff, stage only the intended files, commit, and push with `git push 
 
 ### Add an adventure
 
-Add a preset to [the adventure list](src/sim/adventures.js). The Boat menu uses the list directly. Keep each `id` stable for bookmarks and leave the plotter’s numbered start locations unchanged. Each trip specifies its lake, boat, position in chart metres, heading, wind, starting mode and goal. A visit needs an offshore mark and can include a binoculars target. [Raspberry Island](src/places/raspberry.js) shares its sighting position with the renderer.
+Add a preset to [the adventure list](src/sim/adventures.js). The Adventures tab uses the list directly. Keep each `id` stable for bookmarks and leave the plotter’s numbered start locations unchanged. Each trip specifies its lake, boat, position in chart metres, heading, wind, starting mode and goal. An offshore sail-by needs a mark. A visit that starts at the pier can finish on foot without a waypoint. [Raspberry Island](src/places/raspberry.js) shares its sighting position with the renderer.
 
-Check the start and the whole approach against shore, depth and pier clearance. Test the actual goal, including a missed approach or skipped waypoint, and confirm that replay and exit preserve the original sail. Extend [the logic tests](tools/test-adventures.mjs) and [the browser walkthrough](tools/test-adventures.py). Run `npm test -- adventures` and check the sightline on a narrow screen.
+Check the start and the whole approach against shore, depth and pier clearance. Test the actual goal, including a missed approach or skipped waypoint, and confirm that replay and exit preserve the original sail. Keep the lake and boat selectors available during trips. Leaving via **Boat** must open the selected regular sail without clearing its route. Extend [the logic tests](tools/test-adventures.mjs) and [the browser walkthrough](tools/test-adventures.py). Run `npm test -- adventures` and check the sightline on a narrow screen.
 
 ### Where rendering runs
 
