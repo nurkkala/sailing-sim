@@ -189,6 +189,8 @@ Choose **Settings → Boat → Go below** to face forward from the companionway.
 - **Chart table** shows the live plotter, heading, speed and depth. Shallow alarms remain active as you look around.
 - **Galley**, **Aft head** and **Aft cabin** look back around the companionway.
 
+Both heads have solid teak doors. Selecting **Forward head** or **Aft head** opens just that door. It closes when you change views.
+
 Choose **Back on deck**, tap the camera or press **C** to return. On a keyboard, **H** hides or restores the controls.
 
 The [Island Packet 38 plan on printed page 22](https://www.kevinsworkbench.com/island_packet_38_manual/Island_Packet_38_Manual.pdf#page=25) sets the room arrangement. [Survey photographs of another IP38](https://gladdingmarinesurvey.com/wp-content/uploads/island-packet-38-1991.pdf#page=21) informed the fittings and upholstery. Dimensions and finishes are approximate. Joy has round bronze ports in this model. The [teak texture](https://polyhaven.com/a/teak_veneer) is by Jenelle van Heerden.

@@ -87,10 +87,10 @@ export function joinery(parent){
  }
  // Bake the static fittings once. The grain and instrument maps stay shared.
  // Keep named meshes separate so the display and sight lines can be checked.
- function finish(){
-  parent.updateWorldMatrix(true,true)
-  const local=parent.matrixWorld.clone().invert(),batches=new Map(),named=[]
-  parent.traverse(o=>{
+ function finish(root=parent){
+  root.updateWorldMatrix(true,true)
+  const local=root.matrixWorld.clone().invert(),batches=new Map(),named=[]
+  root.traverse(o=>{
    if(!o.isMesh)return
    if(o.name){named.push(o);return}
    const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry
@@ -98,9 +98,9 @@ export function joinery(parent){
    if(!batches.has(o.material))batches.set(o.material,[])
    batches.get(o.material).push(geo)
   })
-  for(const mesh of named)parent.attach(mesh)
-  for(const child of [...parent.children])if(!child.name)parent.remove(child)
-  for(const [m,list] of batches)add(parent,m,mergeGeometries(list),0,0,0)
+  for(const mesh of named)root.attach(mesh)
+  for(const child of [...root.children])if(!child.name)root.remove(child)
+  for(const [m,list] of batches)add(root,m,mergeGeometries(list),0,0,0)
  }
  return {mat,timber,teak,edge,ivory,white,linen,blue,navy,wine,dark,brass,steel,glow,group,add,box,pin,rim,panel,span,locker,finish}
 }

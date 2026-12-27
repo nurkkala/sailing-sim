@@ -8,6 +8,46 @@ const {PI}=Math
 const hull=[[-4.5,.68],[-3.32,1.07],[-2.9,1.24],[-1.29,1.58],[.7,1.64],[2.24,1.52],[4.87,1.2]]
 const house=[...hull.slice(0,3),[2.24,1.24],hull.at(-1)]
 
+// Name, bulkhead position and yaw, half span, jambs, lintel and swing.
+const heads=[
+ ['Forward head',0,-3.32,0,1.09,-.765,.008,1.82,1],
+ ['Aft head',-.543,1.48,PI/2,.76,-.395,.395,1.84,-1]
+]
+
+// Mount each door separately, after baking the stationary cabin's shadows.
+// Swing out toward the lockers forward and clear of the stairs aft.
+export function headDoors(p,j){
+ const {timber,teak,edge,brass,dark,group,box,pin,finish}=j
+ const leaves=heads.map(([name,x,z,angle,,lo,hi,h,s])=>{
+  const jamb=group(p,x,0,z,angle)
+  const hinge=group(jamb,s>0?lo+.027:hi-.027,0,.02)
+  const w=hi-lo-.054,c=s*w/2
+  box(hinge,edge,c,h/2+.024,0,w,h-.102,.036)
+  for(const u of [-1,1])box(hinge,teak,c+u*(w/2-.039),h/2+.024,.022,.076,h-.108,.021,.006)
+  for(const y of [.142,.878,h-.087])box(hinge,teak,c,y,.022,w-.152,.093,.022,.005)
+  for(const [y,d] of [[.51,.598],[1.29,.664]]){
+   box(hinge,timber,c,y,.018,w-.188,d,.022,.009)
+   const panel=box(hinge,teak,c,y,.031,w-.238,d-.061,.014,.005)
+   if(y>1)panel.name=name+' door'
+  }
+  // A backed vent keeps the slats opaque even at a low viewing angle.
+  box(hinge,dark,c,.497,.041,w-.287,.292,.009)
+  for(let i=0;i<9;i++)box(hinge,timber,c,.369+i*.032,.052,w-.285,.032,.019).rotation.x=.54
+  for(const y of [.29,1.52])pin(hinge,brass,0,y,.029,.009,.092)
+  for(const side of [-1,1]){
+   pin(hinge,brass,s*(w-.066),.906,.034*side,.035,.035).rotation.x=PI/2
+   pin(hinge,brass,s*(w-.066),.906,.057*side,.015,.062).rotation.x=PI/2
+   box(hinge,brass,s*(w-.11),.906,.088*side,.123,.023,.026,.01)
+  }
+  finish(hinge)
+  for(const o of hinge.children)o.castShadow=o.receiveShadow=true
+  return [name,hinge,-s*PI/2]
+ })
+ return view=>{
+  for(const [name,hinge,open] of leaves)hinge.rotation.y=view===name?open:0
+ }
+}
+
 export function shell(p,j){
  const {mat,timber,teak,edge,ivory,brass,dark,steel,glow,group,add,box,pin,rim,span}=j
  function outline(stations){
@@ -85,7 +125,7 @@ export function shell(p,j){
  box(p,timber,0,1,-4.48,1.4,2,.064)
  box(p,timber,0,.55,4.84,2.46,1.1,.073)
  for(const s of [-1,1])box(p,timber,.796*s,1.55,4.84,.85,.9,.073)
- // Open, trimmed doorways. The forward ones line up to port of the mast.
+ // The passage to the forward cabin runs to port of the mast.
  function bulkhead(o,left,right,lo,hi,height){
   for(const [a,b] of [[left,lo],[hi,right]])if(b>a)box(o,timber,(a+b)/2,1,0,b-a,2,.055)
   box(o,timber,(hi+lo)/2,(height+2)/2,0,hi-lo,2-height,.058)
@@ -94,8 +134,7 @@ export function shell(p,j){
  }
  bulkhead(group(p,0,0,-1.29),-1.216,1.216,-.81,-.014,1.88)
  for(const s of [-1,1])box(p,timber,1.395*s,.661,-1.29,.371,1.361,.055)
- bulkhead(group(p,0,0,-3.32),-1.09,1.09,-.765,.008,1.82)
- bulkhead(group(p,-.543,0,1.48,PI/2),-.76,.76,-.395,.395,1.84)
+ for(const [,x,z,angle,span,lo,hi,h] of heads)bulkhead(group(p,x,0,z,angle),-span,span,lo,hi,h)
  for(const z of [.737,2.22]){
   box(p,timber,-.87,1,z,.697,2,.055)
   box(p,timber,-1.403,.661,z,.386,1.361,.055)

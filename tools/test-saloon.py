@@ -30,13 +30,13 @@ with sync_playwright() as p:
    window.table=room.getObjectByName('Chart table').material.map
    const ray=window.probe
    // Test the rendered sight line, not just the existence of a named object.
-   window.sees=name=>{
+   window.sees=(name,inFrame=true)=>{
     const mesh=room.getObjectByName(name)
     const vertices=mesh.geometry.attributes.position
     for(let i=0;i<vertices.count;i+=Math.ceil(vertices.count/40)){
      const p=cam.position.clone().fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld)
      const q=p.clone().project(cam)
-     if(Math.abs(q.x)>.94||Math.abs(q.y)>.86||Math.abs(q.z)>1)continue
+     if(inFrame&&(Math.abs(q.x)>.94||Math.abs(q.y)>.86||Math.abs(q.z)>1))continue
      ray.set(cam.position,p.sub(cam.position).normalize())
      if(ray.intersectObject(room)[0]?.object===mesh)return true
     }
@@ -74,7 +74,13 @@ with sync_playwright() as p:
   assert page.evaluate("room.getObjectsByProperty('name','Berth').length")>=2
   assert page.evaluate("openPorts()"),(width,'round apertures')
   assert page.evaluate("document.getElementById('cabinNav').getBoundingClientRect().right < document.querySelector('nav').getBoundingClientRect().left")
-  assert page.is_visible('#cabinNav') and page.evaluate("sees('Forward head')"),(width,'forward passage')
+  assert page.is_visible('#cabinNav')
+  # Check privacy even when looking behind or to the side of the camera.
+  def private():
+   for head in ['Forward head','Aft head']:
+    assert not page.evaluate(f"sees('{head}',false)"),(width,head,'visible through bulkhead')
+  private()
+  assert page.evaluate("sees('Forward head door') && sees('Aft head door',false)"),(width,'closed doors')
   wait_for(f"table.version>{state['version']}")
   def shot(name):
    if os.getenv('SHOTS'):page.screenshot(path=os.environ['SHOTS']+'/cabin-'+name+str(width)+'.png')
@@ -102,10 +108,16 @@ with sync_playwright() as p:
   tap('nextCabin')
   wait_for("sees('V-berth')")
   assert page.input_value('#cabinView')=='V-berth'
+  private()
+  shot('berth')
   for name,target in [('Forward head','Forward head'),('Chart table','Chart table'),
                       ('Galley','Stove'),('Aft head','Aft head'),('Aft cabin','Aft berth')]:
    page.select_option('#cabinView',label=name)
    wait_for(f"sees('{target}')")
+   if name.endswith('head'):
+    other='Forward head' if name=='Aft head' else 'Aft head'
+    assert not page.evaluate(f"sees('{other}',false)")
+   else:private()
    shot(name.lower().replace(' ','-'))
   page.select_option('#cabinView',label='Portholes')
   wait_for("openPorts() && cabinState().alignment<.8")
@@ -120,6 +132,7 @@ with sync_playwright() as p:
   tap('below')
   wait_for("room.visible && cabinState().alignment>.97")
   assert page.input_value('#cabinView')=='Saloon'
+  private()
   page.select_option('#cabinView',label='Back on deck')
   wait_for('!room.visible && cabinState().hull')
   assert not errors,errors

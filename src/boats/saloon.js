@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {cabinShade} from './cabin-light.js'
-import {shell} from './cabin-shell.js'
+import {shell,headDoors} from './cabin-shell.js'
 import {joinery,texture} from './joinery.js'
 import {furniture} from './accommodation.js'
 
@@ -71,6 +71,7 @@ export function saloon(scene,{scale=1,offset=0}={}){
  const paint=navigation(sole,j)
  j.finish()
  const shade=cabinShade(sole)
+ const doors=headDoors(sole,j)
  const sky=new T.HemisphereLight(0xfff6e4,0xecd2b7,1.13)
  room.add(sky)
  for(const z of [-3.63,-2.17,-.29,1.38,2.78]){
@@ -87,7 +88,8 @@ export function saloon(scene,{scale=1,offset=0}={}){
  return {
   room,paint,
   view(boat,cam,yaw,elev,at=0){
-   const [,from,to]=stations[at]
+   const [name,from,to]=stations[at]
+   doors(name)
    room.quaternion.copy(boat.quaternion)
    room.position.copy(boat.position).add(eye.set(0,0,offset).applyQuaternion(boat.quaternion))
    aim.fromArray(to).sub(eye.fromArray(from))
