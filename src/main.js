@@ -73,7 +73,9 @@ renderer.shadowMap.enabled=true
 let pixelCap=1.6
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=sight?60/magnification:walker?(cam.aspect<.7?78:66):view===4?(cam.aspect<.7?86:68):view===1?(cam.aspect<.7?75:68):cam.aspect<.9?61:49
- cam.near=view===4&&!walker&&!sight?.035:.15
+ // Preserve depth precision on distant streets. Only the cockpit, walking
+ // and interior cameras need to see objects within arm's reach.
+ cam.near=sight||walker||view===1?.15:view===4?.035:Math.min(2,3*vessel.size)
  cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(pixelCap,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
 }
 window.onresize=resize

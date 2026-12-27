@@ -66,7 +66,6 @@ export function streetscape(scene,town,height,{box,pane}){
    const point=(t,y,out=0)=>[p[0]+t*dx-out*dz*sign,y,p[1]+t*dz+out*dx*sign]
    const strip=(color,y,h,out=0,start=0,end=length)=>surface(color,point(start,y,out),point(end,y,out),point(end,y+h,out),point(start,y+h,out))
    strip(0x72695d,min(...ground)-1,base-min(...ground)+1)
-   strip(walls,base,wall-base)
    if(!flat){
     const peak=offset(p)*offset(q)<0?length*offset(p)/(offset(p)-offset(q)):null
     if(peak!==null){
@@ -75,31 +74,46 @@ export function streetscape(scene,town,height,{box,pane}){
      surface(walls,point(peak,wall),apex,top(q),point(length,wall))
     }else surface(walls,point(0,wall),top(p),top(q),point(length,wall))
    }
-   strip(flat?0x423c35:trim,wall-.19,.19,.018)
-   if(length<2.2)continue
+   const bottom=wall-.19
+   strip(flat?0x423c35:trim,bottom,.19)
    const put=(t,y,w,h,d,tint,out=.015)=>box(tint,...point(t,y,out),w,h,d,yaw)
-   if(garage){
-    if(length>=span*.74)strip(0xc7c1b1,base,2.17,.03,.32,length-.32)
+   if(length<2.2||garage){
+    if(garage&&length>=Math.max(span*.74,2.2)){
+     strip(0xc7c1b1,base,2.17,0,.32,length-.32)
+     strip(walls,base,2.17,0,0,.32)
+     strip(walls,base,2.17,0,length-.32,length)
+     strip(walls,base+2.17,bottom-base-2.17)
+    }else strip(walls,base,bottom-base)
     continue
    }
+   // At dock distances, layers only a few centimetres apart collapse to
+   // the same depth. Cut openings and put the glazing and trim in one plane.
    const bays=max(1,floor(length/(shop?3.45:3.1))),pitch=length/bays
-   for(let j=0;j<bays;j++){
-    const t=(j+.5)*pitch
-    for(let row=0;row<floors;row++){
+   for(let row=0;row<floors;row++){
+    const foot=base+row*level,cap=Math.min(foot+level,bottom)
+    let prev=0
+    for(let j=0;j<bays;j++){
+     const t=(j+.5)*pitch
      const door=!row&&j===floor(bays/2)&&(shop||length>=span*.72)
      const w=door?1.14:shop&&!row?pitch*.84:min(pitch*.58,1.12)
      const h=door?2.28:shop&&!row?2.05:kind==='church'?2.6:1.45
-     const y=base+row*level+(door?0:shop&&!row?.48:.84)
-     strip(trim,y-.09,h+.18,.025,t-w/2-.09,t+w/2+.09)
+     const y=foot+(door?0:shop&&!row?.48:.84)
+     const left=t-w/2-.09,right=t+w/2+.09
+     strip(walls,foot,cap-foot,0,prev,left)
+     if(!door)strip(walls,foot,y-.09-foot,0,left,right)
+     strip(walls,y+h+.09,cap-y-h-.09,0,left,right)
      if(door){
-      strip(0x46362d,y,h,.048,t-w/2,t+w/2)
-      pane(...point(t,y+1.48,.067),w*.73,1.11,.04,yaw)
-     }else{
-      pane(...point(t,y+h/2,.055),w,h,.05,yaw)
-      strip(trim,y+h*.53,.058,.095,t-w/2,t+w/2)
-     }
+      const a=t-.365*w,c=t+.365*w
+      strip(0x46362d,y,.925,0,left,right)
+      strip(0x46362d,y+.925,1.11,0,left,a)
+      strip(0x46362d,y+.925,1.11,0,c,right)
+      strip(0x46362d,y+2.035,h+.09-2.035,0,left,right)
+      pane(...point(t,y+1.48),c-a,1.11,.04,yaw)
+     }else pane(...point(t,y+h/2),right-left,h+.18,.05,yaw)
      if(polished&&row)put(t,y+h+.21,w+.53,.12,.33,trim,.1)
+     prev=right
     }
+    strip(walls,foot,cap-foot,0,prev,length)
    }
    if(shop){
     const tint=kind==='books'?0x164636:polished?0x252829:awning[tone%4]

@@ -199,8 +199,9 @@ export function addHarbor(scene,woods){
  for(const x of [48,70,80]){
   g.beginPath();g.moveTo(x,0);g.lineTo(x+8,0);g.lineTo(x-60,128);g.lineTo(x-68,128);g.fill()
  }
- g.strokeStyle='#312b25';g.lineWidth=6;g.strokeRect(0,0,128,128)
- g.fillStyle='#ead4ae';g.fillRect(62,0,4,62)
+ g.strokeStyle='#362c26';g.lineWidth=17;g.strokeRect(0,0,128,128)
+ g.strokeStyle='#f6ead5';g.lineWidth=12;g.strokeRect(0,0,128,128)
+ g.fillStyle='#ead4ae';g.fillRect(62,0,4,62);g.fillRect(0,60,128,4)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  const sheet=new T.PlaneGeometry()
  instanced(sheet,windows,new T.MeshLambertMaterial({side:T.DoubleSide,map}))
