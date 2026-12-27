@@ -2,26 +2,32 @@ import * as T from 'three'
 
 const target=new T.Vector3()
 const mark=document.getElementById('nextMark')
-function project(cam,x,y,z,margin){
- target.set(x,y,z).applyMatrix4(cam.matrixWorldInverse)
- const behind=target.z>=0,right=target.x>=0
+function project(cam,x,z){
+ // The chart point is on the water. Only the label may dodge the instruments.
+ target.set(x,0,z).applyMatrix4(cam.matrixWorldInverse)
+ const w=innerWidth,h=innerHeight,margin=30
+ const side=()=>target.x<0?{x:margin,y:h*.46,edge:'left'}:{x:w-margin,y:h*.46,edge:'right'}
+ // Never divide by a point behind the camera. The projection would reverse sides.
+ if(target.z>=0)return side()
  target.applyMatrix4(cam.projectionMatrix)
- const w=innerWidth,h=innerHeight
  const px=(1+target.x)*w/2,py=(1-target.y)*h/2
- const off=behind||px<margin||px>w-margin
- const left=behind?!right:px<w/2
- return {x:off?(left?margin:w-margin):px,
-  y:off?h*.46:py,edge:off?(left?'left':'right'):''}
+ if(Math.abs(target.y)>Math.max(1,Math.abs(target.x))){
+  const u=(1+target.x/Math.abs(target.y))*w/2
+  return {x:Math.max(margin,Math.min(w-margin,u)),y:py<0?0:h,edge:py<0?'top':'bottom'}
+ }
+ if(px<0||px>w)return side()
+ return {x:px,y:py,edge:''}
 }
 function position(el,p){
  el.style.transform='translateX('+Math.round(p.x)+'px)'
  el.style.setProperty('--mark-y',Math.round(p.y)+'px')
- el.dataset.edge=p.edge
+ if(el.dataset.edge!==p.edge)el.dataset.edge=p.edge
+ el.classList.toggle('labelLeft',p.x>innerWidth-112)
 }
 export function showWaypoint(wp,cam,racing=false){
  mark.hidden=!wp
  if(!wp)return
- position(mark,project(cam,wp[0],2,wp[1],42))
+ position(mark,project(cam,wp[0],wp[1]))
  const text=racing?wp[2]:'WP '+wp[2]
  if(mark.firstElementChild.textContent!==text)mark.firstElementChild.textContent=text
 }
