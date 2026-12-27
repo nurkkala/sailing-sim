@@ -364,9 +364,13 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 #prefs .auto input{width:18px;height:18px;flex:none}
 #prefs input{max-width:100%;min-width:0}
 #prefs #launch{background:#97e2eb;color:#082438;font-weight:600}
-@container (max-width:355px){
+@container (max-width:380px){
  #prefs [role=tablist]{padding:0 4px}
- #prefs [role=tab]{font-size:clamp(10px,3.7cqw,12px);padding:0 2px}
+ #prefs [role=tab]{font-size:12px;padding:0 2px}
+}
+@container (max-width:330px){
+ #prefs [role=tablist]{display:grid;grid-template-columns:1fr 1.4fr 1fr}
+ #prefs [role=tab]{height:36px}
  #prefs [role=tabpanel]{padding:16px}
 }
 @media(max-height:540px){
@@ -466,24 +470,21 @@ body.ashore:not(.lessoning):not(.offering) #status:not(.alert):not(.danger){left
 #visualTools p{margin:8px 0 12px;color:#b6ecf0}
 
 #dockSchool summary{cursor:pointer;padding:14px 0;color:#ace8ee;font-weight:600}
-#adventures,#outing{margin:12px 0;padding:0 14px;border:1px solid #74cdd956;background:#103148;border-radius:14px}
-#adventures summary{display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;color:#b3f4f5;font-weight:600}
-#adventures summary::-webkit-details-marker{display:none}
-#adventures summary svg:last-child{margin-left:auto;width:16px}
-#adventures[open] summary svg:last-child{transform:rotate(180deg)}
-#adventures p,#outing p{margin:0 0 12px;line-height:1.45;font-size:13px}
-#adventures button{grid-template-columns:auto 1fr;gap:3px 12px;width:100%;height:auto;padding:13px 0;border:0;border-top:1px solid #91c4ce45;border-radius:0;text-align:left;justify-items:start;background:none;font:inherit}
-#adventures button svg{grid-row:span 2;color:#ffcd89}
-#adventures button span{font-size:12px;line-height:1.45;color:#c3dbe7}
-#adventures button:hover b,#adventures button:focus-visible b{color:#9ff3f6;text-decoration:underline}
-#adventures button:disabled{opacity:.55}
-#outing{padding:16px}
+#prefsAdventures p{margin:6px 0 14px;line-height:1.45;font-size:13px}
+#prefsAdventures #adventureOffline{color:#ffcf8d}
+#adventureList{display:grid;gap:10px}
+#adventureList button{grid-template-columns:auto minmax(0,1fr);gap:4px 12px;width:100%;height:auto;padding:13px 12px;border:1px solid #74cdd945;border-radius:14px;text-align:left;justify-items:start;background:#103148;font:inherit}
+#adventureList button svg{grid-row:span 2;color:#ffcd89;width:33px;height:33px;padding:6px;border-radius:50%;background:#ffcd8914}
+#adventureList button span{font-size:12px;line-height:1.45;color:#c3dbe7}
+#adventureList button:is(:hover,:focus-visible):enabled{background:#173d52;border-color:#99eff5}
+#adventureList button:disabled{opacity:.55}
+#outing{margin:0 0 18px;padding:16px;border:1px solid #74cdd956;background:#103148;border-radius:14px}
 #outing h3{margin:8px 0;font:23px/1.1 Georgia,serif}
 #outing div{display:flex;gap:8px;flex-wrap:wrap}
 #outing button{border-radius:10px;width:auto;flex:auto;padding:0 10px;font:600 13px 'Inter Variable'}
 #exitAdventure{background:#175569}
 .adventuring #vesselTitle{color:#ffdb9e}
-.adventuring #prefsBoat>.reset,.docking #adventures,.ashore #below{display:none}
+.adventuring #prefsBoat>.reset,.ashore #below{display:none}
 #dockScore{position:fixed;top:34%;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;max-width:94vw;padding:7px 10px;background:var(--glass);border:var(--line);border-radius:14px;font-size:13px;z-index:2}
 #dockScore button{width:auto;padding:0 10px;border-radius:10px;height:38px}
 :is(.docking,.adventuring) :is(#lessonGuide,#dockSchool,.launch,#restartTools,#moveBoat){display:none}

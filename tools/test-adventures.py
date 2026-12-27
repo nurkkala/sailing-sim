@@ -33,7 +33,8 @@ with sync_playwright() as p:
  ready()
  wait('#navLeg','WP 7')
  tap('#settings')
- tap('#adventures summary')
+ tap('#tabAdventures')
+ assert page.is_visible('#prefsAdventures') and page.is_hidden('#prefsBoat')
  assert page.locator('#adventureList button').count()>=3
  launch('[data-adventure=bayfield-ashore]')
  before=saved()
@@ -52,6 +53,8 @@ with sync_playwright() as p:
  tap('#close')
  tap('header')
  wait('#outingState','complete')
+ assert page.is_visible('#prefsAdventures') and page.is_visible('#replayAdventure')
+ assert page.locator('[data-adventure=bayfield-ashore]').count()==0
  assert page.is_hidden('#launch') and page.is_hidden('#below')
  launch('#replayAdventure')
  assert page.is_visible('#quickAshore') and page.is_hidden('#walkPad')

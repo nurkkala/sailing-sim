@@ -220,10 +220,8 @@ for(const [id,place] of Object.entries(waters))$('water').add(new Option(place.n
 for(const [id,boat] of Object.entries(fleet))$('vessel').add(new Option(boatLabel(boat),id))
 // Switching trips keeps the original return destination.
 const back={lake:temporary&&params.get('backLake')||lakeId,boat:temporary&&params.get('backBoat')||vesselId}
-$('adventures').ontoggle=()=>{
- if($('adventures').open)$('adventures').scrollIntoView({block:'nearest'})
-}
 for(const item of adventures){
+ if(item===adventure)continue
  const button=document.createElement('button')
  button.dataset.adventure=item.id
  button.dataset.lake=item.lake
@@ -1924,7 +1922,10 @@ $('openLog').onclick=()=>{panel.close();show('journal');journal()}
 $('journalClose').onclick=()=>{if(logSail()){saveLog(true);journal()}}
 $('journalDone').onclick=()=>panel.close()
 const brand=document.querySelector('header')
-brand.onclick=()=>{selectSettingsTab($('tabBoat'));show('prefs');$('prefsBoat').scrollTop=0}
+brand.onclick=()=>{
+ const name=adventure?'Adventures':'Boat'
+ selectSettingsTab($('tab'+name));show('prefs');$('prefs'+name).scrollTop=0
+}
 brand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();brand.click()}}
 if(inland)for(const o of Array.from($('rate').options))if(+o.value>5)o.remove()
 $('map').onclick=()=>show('atlas')

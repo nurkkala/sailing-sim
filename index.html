@@ -96,30 +96,19 @@
 </div>
 <div role="tablist" aria-label="Settings">
 <button role="tab" id="tabBoat" aria-controls="prefsBoat">Boat</button>
+<button role="tab" id="tabAdventures" aria-controls="prefsAdventures">Adventures</button>
 <button role="tab" id="tabSail" aria-controls="prefsSail">Sail</button>
 <button role="tab" id="tabWeather" aria-controls="prefsWeather">Weather</button>
 <button role="tab" id="tabDisplay" aria-controls="prefsDisplay">Display</button>
 <button role="tab" id="tabUnits" aria-controls="prefsUnits">Units</button>
 </div>
 <div role="tabpanel" id="prefsBoat" aria-labelledby="tabBoat" hidden>
-<div id="outing" hidden>
-<small id="outingState">Adventure in progress</small>
-<h3 id="outingTitle"></h3>
-<p id="outingBrief"></p>
-<div><button id="replayAdventure">Replay</button><button id="exitAdventure">Return to sail</button></div>
-</div>
 <div class="launch">
 <label>Location<select id="water"></select></label>
 <label>Boat<select id="vessel"></select></label>
 <p id="boatInfo"></p>
 <button id="launch" class="action">Start new sail</button>
 </div>
-<details id="adventures">
-<summary><i data-lucide="compass"></i>Adventures<i data-lucide="chevron-down"></i></summary>
-<p>Choose a short trip. Your regular sail stays saved.</p>
-<div id="adventureList"></div>
-<p id="adventureOffline" hidden>Download the Apostle Islands or reconnect to start these trips.</p>
-</details>
 <details id="offlineLakes" hidden>
 <summary>Offline lakes</summary>
 <p id="packageNote" role="status"></p>
@@ -133,6 +122,18 @@
 <button class="action" id="below" hidden>Go below · Saloon</button>
 <button id="howTo" class="action">How to sail</button>
 <button class="action reset">Restart sail</button>
+</div>
+<div role="tabpanel" id="prefsAdventures" aria-labelledby="tabAdventures" hidden>
+<div id="outing" hidden>
+<small id="outingState">Adventure in progress</small>
+<h3 id="outingTitle"></h3>
+<p id="outingBrief"></p>
+<div><button id="replayAdventure">Replay</button><button id="exitAdventure">Return to sail</button></div>
+</div>
+<small>Apostle Islands · Joy</small>
+<p>Choose a short trip. Your regular sail stays saved.</p>
+<p id="adventureOffline" hidden>Download the Apostle Islands or reconnect to start these trips.</p>
+<div id="adventureList"></div>
 </div>
 <div role="tabpanel" id="prefsSail" aria-labelledby="tabSail" hidden>
 <label id="reefControl" hidden>Mainsail<select id="reef"></select></label>

@@ -28,7 +28,7 @@ Drag a tiller to the left to turn the bow right. Drag right to turn left. You ca
 
 ## Adventures
 
-Open **Settings → Boat → Adventures** and choose a short trip aboard *Joy*. The simulator saves your regular sail before you leave. Tap the place name in the top left to **Replay**, pick another trip or **Return to sail**. Reloading starts the adventure again.
+Open **Settings → Adventures** and choose a short trip aboard *Joy*. The simulator saves your regular sail before you leave. Tap the place name in the top left to **Replay**, pick another trip or **Return to sail**. Reloading starts the adventure again.
 
 | Trip | What to do |
 | --- | --- |
@@ -46,7 +46,7 @@ The wind instrument and orange arrow show true wind. Trim hints, automatic trim 
 
 The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All four boats use approximate performance curves for simulation.
 
-The settings gear reopens your last tab during a session. **Boat** has the launch controls and sailing guide. **Sail** holds trim, reefing, passage speed and the shallow alarm. **Weather** includes wind and the local clock. **Display** holds graphics, night lighting and accessibility options. **Units** controls instrument measurements.
+The settings gear reopens your last tab during a session. **Boat** has the launch controls and sailing guide. **Adventures** starts a trip, replays it or returns you to your regular sail. **Sail** holds trim, reefing, passage speed and the shallow alarm. **Weather** includes wind and the local clock. **Display** holds graphics, night lighting and accessibility options. **Units** controls instrument measurements.
 
 Tap the **ship’s clock** beside the barometer to set lake-local time. **SIM 5×** means five sailing seconds per second. Check **Settings → Sail → Passage speed** to change it. Steering, shallows or a nearby shore can temporarily bring it back to **SIM 1×**. Pausing freezes simulated time. **REAL** follows the current time at the lake, including when using current weather. Portage uses Eastern time and the other three waters use Central time.
 

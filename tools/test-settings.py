@@ -29,7 +29,7 @@ with sync_playwright() as pw:
         assert page.get_attribute('#buildRevision','title') in (sha,sha+'+')
     tap('tabSail')
     page.select_option('#reef','2')
-    for name in ['Sail','Weather','Display','Units']:
+    for name in ['Adventures','Sail','Weather','Display','Units']:
         tap('tab'+name)
         active(name)
         if os.getenv('SHOTS'):
@@ -41,13 +41,15 @@ with sync_playwright() as pw:
     page.keyboard.press('ArrowRight')
     active('Boat')
     page.keyboard.press('ArrowRight')
+    active('Adventures')
+    page.keyboard.press('ArrowRight')
     active('Sail')
     assert page.locator('#reef').input_value()=='2'
     tap('tabDisplay')
     page.select_option('#textSize','1.3')
     for w,h in [(320,568),(844,390)]:
         page.set_viewport_size(dict(width=w,height=h))
-        for name in ['Boat','Weather','Units','Sail','Display']:
+        for name in ['Boat','Adventures','Weather','Units','Sail','Display']:
             tap('tab'+name)
             active(name)
             page.locator('#prefs'+name).evaluate('el=>el.scrollTop=el.scrollHeight')
