@@ -163,9 +163,19 @@ with sync_playwright() as p:
  after=page.evaluate('visitState()')
  for key in ('x','z','a','waypoints'):assert after[key]==before[key]
  assert after['p']['a']==328
- # Visit the library from North Broad.
+ # Visit the library from North Broad. Reopen and choose in one turn,
+ # so the first dialog's queued close arrives after the new choice.
  page.keyboard.press('m')
- page.select_option('#shorePlace','library')
+ page.evaluate("""() => {
+  const panel=document.getElementById('panel'),place=document.getElementById('shorePlace')
+  panel.addEventListener('close',()=>window.closedChart=true,{once:true})
+  panel.close()
+  document.getElementById('map').click()
+  place.value='library'
+  place.dispatchEvent(new Event('change'))
+ }""")
+ page.wait_for_function("window.closedChart===true")
+ assert page.is_visible('#chart') and page.is_enabled('#goHere') and page.evaluate('!!visitState().destination')
  page.click('#goHere')
  page.wait_for_function("document.getElementById('status').textContent==='Bayfield Carnegie Library'")
  assert page.evaluate('visitState().p.a')==270

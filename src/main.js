@@ -1761,6 +1761,7 @@ function show(id){
   choseBoat=false;$('water').value=lakeId;$('vessel').value=vesselId;updateLaunch()
  }
  if(id==='atlas'){
+  if(destination||picked>=0||offered)clearPlot()
   setAim(false);plotWarningUntil=0
   setMove(false)
   underway=false;$('chartAlert').hidden=true;$('underway').textContent='Sail with chart open';$('underway').setAttribute('aria-pressed','false')
@@ -1769,7 +1770,16 @@ function show(id){
  }
  panel.showModal();panel.scrollTop=0;volumeUpdate()
 }
-panel.onclose=()=>{destination=null;pick(-1);if(offered)offerRoute(null);resetPlotInput();volumeUpdate();document.activeElement.blur()}
+// A dialog can reopen before its previous close event reaches us.
+function clearPlot(){
+ destination=null;pick(-1)
+ if(offered)offerRoute(null)
+ resetPlotInput()
+}
+panel.onclose=()=>{
+ if(panel.open)return
+ clearPlot();volumeUpdate();document.activeElement.blur()
+}
 $('pause').onclick=()=>show('break')
 $('camera').onclick=changeCamera
 const settingsTabs=[...$('prefs').querySelectorAll('[role=tab]')]
