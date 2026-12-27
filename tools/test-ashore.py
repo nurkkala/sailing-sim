@@ -147,6 +147,12 @@ with sync_playwright() as p:
  after=page.evaluate('visitState()')
  for key in ('x','z','a','waypoints'):assert after[key]==before[key]
  assert after['p']['a']==328
+ # Visit the library from North Broad.
+ page.keyboard.press('m')
+ page.select_option('#shorePlace','library')
+ page.click('#goHere')
+ page.wait_for_function("document.getElementById('status').textContent==='Bayfield Carnegie Library'")
+ assert page.evaluate('visitState().p.a')==270
  # Back aboard from anywhere: the boat's controls return and she can cast off.
  press_button('quickAshore')
  assert page.evaluate('visitState().returning')

@@ -4,6 +4,8 @@ import {land} from './geography.js'
 import {bayfieldMap} from './voyage.js'
 import {pave,signposts,short} from './streets.js'
 import {streetscape} from './buildings.js'
+import {building,finishes} from './architecture.js'
+import {carnegie} from './carnegie.js'
 import {rittenhouse} from './rittenhouse.js'
 import * as plan from './bayfield.js'
 import {footing,deckHeight,floatHeight} from './ashore.js'
@@ -32,7 +34,7 @@ export const town=mainland&&bayfieldMap?plan.town(ashore,height,bayfieldMap):{bu
 export const walkable=footing(plan,town.buildings,ashore,height)
 const lit=[]
 
-export function addHarbor(scene,woods){
+export function addHarbor(scene,woods,broadleaf){
  // Repeated parts are instanced: boxes, roof slopes, gable ends and boat hulls.
  const boxes=[],slopes=[],ends=[],glass=[],glow=[],hulls=[],windows=[],lights=[]
  const part=(list,color,x,y,z,w,h,d,yaw=0,pitch=0)=>list.push([color,x,y,z,w,h,d,yaw,pitch])
@@ -61,10 +63,14 @@ export function addHarbor(scene,woods){
   box:(...args)=>part(boxes,...args),
   pane:(...args)=>part(random()<.45?lights:windows,0xffffff,...args)
  })
+ const materials=finishes(lit,random)
+ const custom={library:carnegie,mansion:rittenhouse}
  for(const b of town.landmarks){
   const {kind}=b
-  if(kind==='mansion'){
-   rittenhouse(b,{frame,boxes,ends,slopes,pane,random,height})
+  if(custom[kind]){
+   const parts=building(scene,b,height,materials,random)
+   custom[kind](parts)
+   parts.end()
    continue
   }
   // Turn the wall dimensions into the local frame of the entrance.
@@ -83,15 +89,15 @@ export function addHarbor(scene,woods){
    rose.rotation.z=PI/2
    const spire=solid(scene,new T.ConeGeometry(w*.84,tall?10:4,4),0x3c4543,b.x+sin(b.yaw)*z,b.y+h+(tall?5:2),b.z)
    spire.rotation.y=PI/4
-  }else if(kind==='courthouse'||kind==='library'){
-   const library=kind==='library',h=library?7:11,w=library?7:10
+  }else if(kind==='courthouse'){
+   const h=11,w=10
    const hall={...face,d:face.d-2.6,z:b.z-cos(b.yaw)*1.25}
-   gabled(hall,h,3.2,library?0x8f4634:brownstone,0x45454a,library?1:2)
+   gabled(hall,h,3.2,brownstone,0x45454a,2)
    const front=face.d/2
-   put(ends,library?cream:brownstone,0,h,front-1.9,4.6,2.65,w,PI/2)
+   put(ends,brownstone,0,h,front-1.9,4.6,2.65,w,PI/2)
    put(slopes,0x45454a,0,h,front-1.9,5.1,2.9,w+.65,PI/2)
    put(boxes,cream,0,h-.18,front-.86,w+.34,.44,2.4)
-   for(let i=0;i<4;i++)put(boxes,library?cream:brownstone,(i-1.5)*(w-.85)/3,h/2,front-.44,.62,h,.6)
+   for(let i=0;i<4;i++)put(boxes,brownstone,(i-1.5)*(w-.85)/3,h/2,front-.44,.62,h,.6)
    for(let j=0;j<7;j++)put(boxes,0xa48a72,0,.82-j*.19,front-.34+j*.32,w,.24,.42)
    put(boxes,0x513226,0,2.45,front-2.44,2,3.4,.26)
   }else if(kind==='station'){
@@ -236,26 +242,34 @@ export function addHarbor(scene,woods){
   lantern.position.set(x,height+.35,z);scene.add(lantern)
  }
 
- // Trees between the houses: two crossed planes each, from the same atlas as the shore's pines.
- const vertices=[],uv=[],colors=[],index=[],cuts=[0,382,690,1060,1460,1774]
+ // Share both tree atlases with the shore so the town changes with the seasons.
+ const vertices=[],uv=[],colors=[],index=[],hard=[],cuts=[0,382,690,1060,1460,1774]
  for(const {x,y,z,h,pine} of town.trees){
-  const kind=floor(random()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=pine?.3+random()*.4:.62+random()*.5
+  const kind=floor(random()*(pine?5:3))
+  const u0=pine?(cuts[kind]+4)/1774:(256*kind+4)/768
+  const u1=pine?(cuts[kind+1]-4)/1774:(256*(kind+1)-4)/768
+  const c=pine?.3+random()*.4:.68+random()*.39,faces=pine?index:hard
   let angle=random()*PI
   for(let m=0;m<2;m++){
    const first=vertices.length/3
    for(const point of [0,1,2,3]){
-    const p=point%2,v=point>>1,off=(p-.5)*h*(u1-u0)*(pine?2.4:3.1)
-    vertices.push(x+cos(angle)*off,y-.8+v*h,z+sin(angle)*off)
+    const p=point%2,v=point>>1,off=(p-.5)*h*(u1-u0)*2.4
+    vertices.push(x+cos(angle)*off,y-.17+v*h,z+sin(angle)*off)
     uv.push(p?u1:u0,v)
     // Hardwoods are tinted lighter and yellower than the pines.
     colors.push(c*(v?(pine?.72:.9):.25),c*(v?(pine?.86:1):.3),c*(v?(pine?.92:.55):.3))
    }
-   index.push(first,first+1,first+2,first+1,first+3,first+2);angle+=PI/2
+   faces.push(first,first+1,first+2,first+1,first+3,first+2);angle+=PI/2
   }
  }
  const trees=new T.BufferGeometry()
  for(const [name,values,size] of [['position',vertices,3],['color',colors,3],['uv',uv,2]])trees.setAttribute(name,new T.Float32BufferAttribute(values,size))
- trees.setIndex(index);scene.add(new T.Mesh(trees,woods))
+ trees.setIndex(index.concat(hard))
+ trees.addGroup(0,index.length,0)
+ trees.addGroup(index.length,hard.length,1)
+ const canopy=new T.Mesh(trees,[woods,broadleaf])
+ canopy.castShadow=true
+ scene.add(canopy)
 }
 
 // Windows and lamps come on after dark.
@@ -366,7 +380,7 @@ export function plotHarbor(g,scale,big,phone,walker){
   label('Marina',[-6510,30092],size)
   label('Ferry',plan.at(74,131),size)
   for(const b of town.landmarks){
-   if(scale<1&&!['mansion','inn','steeple','courthouse'].includes(b.kind))continue
+   if(scale<1&&!['mansion','library','inn','steeple','courthouse'].includes(b.kind))continue
    label(b.name,[b.x,b.z],size,b)
   }
   if(scale>1){

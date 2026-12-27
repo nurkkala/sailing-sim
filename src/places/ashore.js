@@ -14,6 +14,7 @@ export function footing(plan,buildings,onLand,height){
   const l=hypot(to[0]-from[0],to[1]-from[1])
   return {from:[from[0]-(to[0]-from[0])/l*8,from[1]-(to[1]-from[1])/l*8],to:from}
  })
+ const flights=buildings.filter(b=>b.stairs)
  // Height of whatever is underfoot at a spot, or null where there is only water or the edge of town.
  function ground(x,z){
   for(const {from,to,width} of plan.piers)if(off(from,to,x,z)[0]<=width/2-.15)return deckHeight
@@ -24,7 +25,15 @@ export function footing(plan,buildings,onLand,height){
    if(d<=.9)return max(floatHeight+(height(...from)-floatHeight)*(1-f),onLand(x,z)?height(x,z):0)
   }
   for(const {from,to} of plan.fingers)if(off(from,to,x,z)[0]<=.5)return floatHeight-.04
-  return onLand(x,z)&&plan.inTown(x,z)?height(x,z):null
+  if(!plan.inTown(x,z)||!onLand(x,z))return null
+  const terrain=height(x,z)
+  for(const b of flights){
+   const dx=x-b.x,dz=z-b.z,s=b.stairs
+   const u=dx*cos(b.yaw)-dz*sin(b.yaw),l=dx*sin(b.yaw)+dz*cos(b.yaw)
+   if(abs(u-s.u)>s.w/2||l<s.z||l>s.end)continue
+   return max(terrain,b.y+s.top-(l-s.z)*s.rise/s.run)
+  }
+  return terrain
  }
  const blocked=(x,z)=>buildings.some(b=>plan.nearBuilding(b,x,z,.45))
  return {ground,blocked,ramps}
@@ -106,7 +115,7 @@ export function visit(plan,town,feet,x,z,a,building){
   const p=stand(b.x+dx*(b.w/2+gap),b.z+dz*(b.d/2+gap))
   if(!p||!plan.nearBuilding(b,p.x,p.z,16))continue
   if([.25,.5,.75].some(t=>feet.blocked(p.x-dx*gap*t,p.z-dz*gap*t)))continue
-  return {...p,a:(Math.atan2(-dx,dz)/rad+360)%360,pitch:-.22}
+  return {...p,a:(Math.atan2(-dx,dz)/rad+360)%360,pitch:b.kind==='library'?-.31:-.22}
  }
  return null
 }

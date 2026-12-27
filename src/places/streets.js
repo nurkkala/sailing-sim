@@ -58,7 +58,9 @@ export function pave(scene,roads,ashore,height){
  paving.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
  paving.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  paving.setIndex(indices);paving.computeVertexNormals()
- scene.add(new T.Mesh(paving,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3})))
+ const surface=new T.Mesh(paving,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}))
+ surface.receiveShadow=true
+ scene.add(surface)
 }
 
 export const short=name=>name.replace(/^North /,'N ').replace(/^South /,'S ').replace('Avenue','Ave').replace('Street','St')
@@ -77,8 +79,9 @@ export function signposts(scene,town,height,box){
   signs.push({text,x,y:y+1.92,z,dx:cos(yaw),dz:-sin(yaw)})
  }
  for(const b of town.landmarks){
+  if(b.kind==='library'||b.kind==='mansion')continue
   const {yaw}=b,side=Math.min(5,(Math.abs(cos(yaw))>.5?b.w:b.d)*.26)
-  const reach=(Math.abs(cos(yaw))>.5?b.d:b.w)*.5+(b.kind==='mansion'?6:2)
+  const reach=(Math.abs(cos(yaw))>.5?b.d:b.w)*.5+2
   const x=b.x+sin(yaw)*reach+cos(yaw)*side,z=b.z+cos(yaw)*reach-sin(yaw)*side
   board(b.name,x,height(x,z),z,yaw)
  }
@@ -93,7 +96,7 @@ export function signposts(scene,town,height,box){
   const left=i%cols*cw,top=Math.floor(i/cols)*ch
   g.font=street?'bold 46px sans-serif':'bold 40px Georgia,serif'
   const w=Math.min(cw-6,Math.ceil(g.measureText(text).width)+46)
-  g.fillStyle=street?'#075c43':text==='Old Rittenhouse Inn'?'#841f26':'#1d3845'
+  g.fillStyle=street?'#075c43':'#1d3845'
   g.fillRect(left,top,w,ch-4)
   g.lineWidth=3;g.strokeStyle='#f7eede';g.strokeRect(left+4,top+4,w-8,ch-12)
   g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fffaf0'

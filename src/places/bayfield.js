@@ -128,7 +128,13 @@ const names={steeple:'Holy Family Church',chapel:'Christ Episcopal Church',court
  social:'St. James Social',books:'Apostle Islands Booksellers',library:'Bayfield Carnegie Library',
  mansion:'Old Rittenhouse Inn',inn:'Bayfield Inn',booth:'Ferry landing',shed:'Marina office',station:'Coast Guard station'}
 // Direction of each main facade. Three.js yaw starts facing south.
-const front={mansion:0,courthouse:0,inn:PI,library:PI,social:PI,books:PI,steeple:-PI/2}
+const front={mansion:0,courthouse:0,inn:PI,library:PI/2,social:PI,books:PI,steeple:-PI/2}
+// Treads and walkers share the slope from the landing to the street.
+const steps={
+ library:{u:0,z:9.46,top:1.859,w:3.97,n:13,run:.338},
+ mansion:{u:-.68,z:9.74,top:1.26,w:2.58,n:11,run:.345},
+ courthouse:{u:0,z:10.38,top:1.12,w:3.22,n:15,run:.337}
+}
 const metres=points=>points.map(([x,z])=>[x/10,z/10])
 
 function lineDistance(points,x,z,closed=false){
@@ -187,7 +193,14 @@ export function town(onLand,height,map){
   const x=Math.min(...xs)+w/2,z=Math.min(...zs)+d/2
   // The NOAA bank takes precedence where the two sources disagree.
   if(!onLand(x,z)||ring.some(p=>!onLand(...p)))continue
-  buildings.push({kind,name:names[kind],ring,x,z,w,d,y:height(x,z),yaw:front[kind]??facing,
+  const y=height(x,z),yaw=front[kind]??facing
+  let stairs
+  if(steps[kind]){
+   const {u,z:l,run,n,top}=steps[kind],end=l+run*n
+   const bottom=height(x+cos(yaw)*u+sin(yaw)*end,z-sin(yaw)*u+cos(yaw)*end)-y
+   stairs={...steps[kind],end,rise:(top-bottom)/n}
+  }
+  buildings.push({kind,name:names[kind],ring,x,z,w,d,y,yaw,stairs,
    tone:floor(rand()*8),floors:levels||(kind==='garage'?1:['house','store'].includes(kind)?1+(rand()<.62):2)})
  }
  // Index street segments by nearby cells once, before planting the town.
@@ -209,6 +222,21 @@ export function town(onLand,height,map){
   if(paths.get(cell(x,z))?.some(p=>lineDistance(p.line,x,z)<p.r))continue
   if(buildings.some(b=>nearBuilding(b,x,z,b.name?9:3.5)))continue
   trees.push({x,z,y:height(x,z),h:7+rand()*9,pine:rand()<.3})
+ }
+ // Mature trees frame a few public entrances. Keep the sidewalks open.
+ const gardens={
+  mansion:[[-13.4,11.3,14.9],[-15.9,.7,14.8],[15,-12,18],[17,-5,11]],
+  library:[[-12,8,11.7],[11.3,9,9.2],[14.1,4.8,14.7]],
+  courthouse:[[-14,14,14],[13.3,13,16.7]],
+  chapel:[[-10,10.1,7.3],[-12,-10,12.1],[11,-10,14.1]],
+  steeple:[[-14,7,10.1],[14.9,9.4,15.4]],
+  inn:[[-20.5,4,12.2],[-19.8,-16,8.6]]
+ }
+ for(const b of buildings)for(const [u,l,h] of gardens[b.kind]||[]){
+  const x=b.x+cos(b.yaw)*u+sin(b.yaw)*l,z=b.z-sin(b.yaw)*u+cos(b.yaw)*l
+  if(!onLand(x,z)||buildings.some(t=>nearBuilding(t,x,z,3)))continue
+  if(roads.some(r=>lineDistance(r.points,x,z)<r.width/2+.5))continue
+  trees.push({x,z,y:height(x,z),h,pine:false})
  }
  const signs=crossings(roads).filter(p=>onLand(p.x,p.z)&&!buildings.some(b=>nearBuilding(b,p.x,p.z,.8)))
  return {buildings,trees,roads,signs,landmarks:buildings.filter(b=>b.name)}

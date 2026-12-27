@@ -151,7 +151,7 @@ dome.frustumCulled=false;dome.renderOrder=4
 scene.fog=new T.FogExp2(0xacc9e1,.000157)
 const ambient=new T.HemisphereLight(0xf2f8ff,0xa3b7cf,1.5);scene.add(ambient)
 export const sun=new T.DirectionalLight(0xffeed4,2.12);sun.position.set(80,70,22);scene.add(sun,sun.target)
-// The sun's shadow follows the boat, covering her and her rig and no more.
+// Keep the shadow camera tight around the rig until the viewer goes ashore.
 const reach=9.6*vessel.size
 Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:1,far:90})
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;sun.shadow.radius=2.4
@@ -272,22 +272,22 @@ sunlit(treeMat)
 // Lower detail terrain spans the entire chart. Nearby segments get relief and trees.
 let soil=new T.MeshLambertMaterial({map:detail,color:0x648750,side:T.DoubleSide})
 if(shore)addShore(scene,treeMat)
-if(!inland)addHarbor(scene,treeMat)
-for(const {verts,faces,edge,surround} of land){
+let treeSeed=103
+const broadleaf=hardwoods(()=>((treeSeed=(Math.imul(treeSeed,1664525)+1013904223)>>>0)/4294967296))
+sunlit(broadleaf)
+if(!inland)addHarbor(scene,treeMat,broadleaf)
+for(const {verts,faces,edge,surround,name} of land){
  if(!shore||!surround){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(verts.flatMap(([x,z,y])=>[x,y,z]),3))
   g.setAttribute('uv',new T.Float32BufferAttribute(verts.flatMap(([x,z])=>[x/85,z/85]),2))
-  g.setIndex(faces);g.computeVertexNormals();mesh(scene,g,soil)
+  g.setIndex(faces);g.computeVertexNormals();mesh(scene,g,soil).receiveShadow=!inland&&!surround&&!name
  }
  surface(scene,edge.length,1,(s,t,i)=>{
   const [x,z,h]=edge[i%edge.length]
   return [x,t?h:-3,z,i*.4,t,t?.8:.22]
  },inland?soil:rock)
 }
-let treeSeed=103
-const broadleaf=hardwoods(()=>((treeSeed=(Math.imul(treeSeed,1664525)+1013904223)>>>0)/4294967296))
-sunlit(broadleaf)
 const near=new Map(),rocks=new T.MeshLambertMaterial({map:stone,color:0xaf9890})
 function landscape(segment){
  let {x,z,h,H,dx,dz,len,distance,name}=segment
@@ -469,7 +469,7 @@ export function reflectSky(renderer){
  atmo.sunTint.value.copy(tint)
  baked?.dispose();baked=next;scene.environment=next.texture
 }
-export function environment(wx,sky,t,x,z,time,below=false){
+export function environment(wx,sky,t,x,z,time,below=false,walker=null){
  const hour=Math.floor(time/3600000)
  if(hour!==lastHour){
   const {spring,fall,bare}=season(time,lakeId)
@@ -501,7 +501,13 @@ export function environment(wx,sky,t,x,z,time,below=false){
  const beam=sunlight(s[1],haze),up=Math.max(0,Math.min(1,(s[1]+.012)*24))
  const through=Math.max(0,1-dark*1.38-haze*.6)
  atmo.sunTint.value.fromArray(beam)
- sun.target.position.set(x,4*vessel.size,z)
+ const shadow=sun.shadow.camera,r=walker?31:reach
+ if(shadow.right!==r){
+  Object.assign(shadow,{left:-r,right:r,bottom:-r,top:r})
+  shadow.updateProjectionMatrix()
+ }
+ if(walker)sun.target.position.set(walker.x+12*sin(walker.a*rad),walker.y+5,walker.z-12*cos(walker.a*rad))
+ else sun.target.position.set(x,4*vessel.size,z)
  sun.position.copy(atmo.sunVec.value).multiplyScalar(45).add(sun.target.position)
  sun.color.setRGB(...beam)
  sun.intensity=4.1*up*through

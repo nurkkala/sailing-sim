@@ -36,6 +36,13 @@ for(const b of town.landmarks){
  assert.ok(p,b.name)
  dry(p);outside(p)
  assert.equal(whereabouts(B,town,p),b.name)
+ if(b.kind==='library'){
+  assert.equal(p.a,270)
+  assert.equal(B.streetAt(town.roads,p.x,p.z),'North Broad Street')
+  const landing=walk(p,{ahead:1},4,outside)
+  assert.ok(landing.y>b.y+1.42,'walk up the library steps')
+  assert.ok(walk(landing,{ahead:-1},4,outside).y<b.y)
+ }
  const h=p.a*Math.PI/180
  assert.ok((b.x-p.x)*Math.sin(h)-(b.z-p.z)*Math.cos(h)>0)
 }

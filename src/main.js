@@ -1036,7 +1036,7 @@ function draw(){
  const apparent=apparentWind(relative,wind,speed)
  const air=vessel.drive.map((_,i)=>[apparent.angle,trims[i]-ideal[i],power[i],apparent.speed])
  const below=view===4&&!walker&&!sight
- const brightness=environment(wx,sky,t,x,z,dateNow(),below)
+ const brightness=environment(wx,sky,t,x,z,dateNow(),below,walker)
  for(const sail of sails)sail.color.setScalar(brightness)
  // The eye opens up as the light goes at dusk.
  renderer.toneMappingExposure=(1+4.4*sky.day*(1-sky.day))*(1+.4*wx.dark)*(1+1.8*(1-sky.day)**4)
