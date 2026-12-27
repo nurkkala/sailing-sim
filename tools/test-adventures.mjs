@@ -39,7 +39,7 @@ assert.match(dockHint(x,z,{dock:true,ok:true}),/Tie up/)
 assert.match(dockHint(...town.at(160.5,-50),{}),/Past City Dock/)
 
 // The mark stays offshore. Following the leg a kilometre farther also clears the coast.
-const light=find('raspberry-light'),[u,v]=light.mark
+const light=find('raspberry-sail'),[u,v]=light.mark
 const coast=JSON.parse(readFileSync(new URL('../data/coast.json',import.meta.url)))
 const island=coast.land.find(i=>i.name==='Raspberry')
 const edges=island.edge.map(([a,b],i)=>[a,b,...island.edge[(i+1)%island.edge.length].slice(0,2)])

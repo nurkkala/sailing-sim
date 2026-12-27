@@ -166,6 +166,7 @@ function move(e){
    drag.x=e.clientX;drag.y=e.clientY;return
   }
   if(state.walker){
+   state.walker.guide=null;state.walker.arrived=false
    state.walker.a=degrees(state.walker.a-(e.clientX-drag.x)*.16)
    state.walker.pitch=clamp(state.walker.pitch+(e.clientY-drag.y)*.003,-1.2,1.2)
    drag.x=e.clientX;drag.y=e.clientY;return

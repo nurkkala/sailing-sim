@@ -92,6 +92,16 @@ The simulator uses a 5 to 1 anchor scope including bow height and a simplified s
 
 All new sounds are original Web Audio synthesis for Sailing Sim. Filtered noise produces the water and sail sounds. Oscillators approximate Dowling loons, Superior gulls and horns near charted Superior lights in poor visibility. These are scenic effects and do not identify actual operating aids to navigation.
 
+## Raspberry Island Light Station
+
+[Visit Raspberry Island Light](https://nurkkala.github.io/sailing-sim/preview/?lake=apostles&boat=cutter&adventure=raspberry-light) starts alongside the pier. **Go ashore** puts you on the deck. Hold **Walk** or `W` to follow the bend in the pier, climb the steps, pass the fog signal building and stop looking at the tower. Turn, reverse, drag or choose another landmark to leave the guided path. The chart can also take you straight to the steps, the light or six nearby buildings. The walk is outdoors. **Sail past Raspberry Island Light** keeps the original offshore waypoint and binocular view.
+
+The [National Park Service site plan, figure 52](https://www.npshistory.com/publications/apis/clr-ea-raspberry-island-ls.pdf#page=90) informed the relative positions of the keeper’s duplex, outbuildings, paths and angled pier. [Figures 55–67](https://www.npshistory.com/publications/apis/clr-ea-raspberry-island-ls.pdf#page=93) and the [NPS station tour](https://www.nps.gov/articles/000/a-visit-to-raspberry-island-lighthouse.htm) informed the clapboard siding, porches, brick fog signal house, garden and inclined tram. The [Coast Guard history](https://www.history.uscg.mil/Browse-by-Topic/Assets/Land/All/Article/1983269/raspberry-island-lighthouse/) describes the supply tram and the separate beacon mast. All models are original approximations. The view combines features from several periods.
+
+The simulator keeps the chart’s coastline and raises the bluff around the station. In the historic layout the rails flanked the steps. In the simulation the 76 steps sit beside the rails to keep walkers clear of the moving cart. The tram’s timing and cargo are illustrative. The [NPS dock table](https://www.nps.gov/apis/planyourvisit/boating.htm) gives a 5–6 ft range on the west side. A small adjustment there blends into the surrounding interpolated depths. Joy’s default shallow-water warning remains visible at the berth. Use the simulator for practice only.
+
+The shared plan is in `src/places/raspberry.js`. The buildings, yard, and pier are drawn by `light-station.js`, `station-grounds.js`, and `tramway.js`. After a change run `npm test -- raspberry adventures berth depths.py ashore`. Check the walking route at all three speeds and confirm the loaded car reaches the upper landing and returns empty.
+
 ## Bayfield
 
 ### Walk or jump to a landmark

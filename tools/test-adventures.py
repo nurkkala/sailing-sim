@@ -35,7 +35,7 @@ with sync_playwright() as p:
  tap('#settings')
  tap('#tabAdventures')
  assert page.is_visible('#prefsAdventures') and page.is_hidden('#prefsBoat')
- assert page.locator('#adventureList button').count()>=3
+ assert page.locator('#adventureList button').count()>=4
  launch('[data-adventure=bayfield-ashore]')
  before=saved()
  assert json.loads(before)['waypoints']==record['waypoints']
@@ -80,9 +80,34 @@ with sync_playwright() as p:
  assert page.is_visible('#quickAshore')
  assert saved()==before
 
- # The light has a real, reachable offshore waypoint and a binocular bearing.
- page.goto(url+'?adventure=raspberry-light&warp=20')
+ # Switching trips changes the pier, never the regular sail or its return URL.
+ tap('header')
+ launch('[data-adventure=raspberry-light]')
+ wait('#quickSecure','Cast off')
+ assert page.is_hidden('#navLeg') and page.is_visible('#quickAshore')
+ assert 5<=float(page.inner_text('#depth'))<=6
+ tap('#quickAshore')
+ wait('#status','Raspberry Island pier')
+ tap('#map')
+ assert page.locator('#shorePlace option[value=mansion]').count()==0
+ page.select_option('#shorePlace','light')
+ tap('#goHere')
+ wait('#status','Raspberry Island Light')
+ wait('#vesselTitle','Complete')
+ tap('#quickAshore')
+ wait('#quickAshore','Go ashore')
+ assert saved()==before
+ tap('header')
+ launch('#exitAdventure')
+ wait('#navLeg','WP 7')
+
+ # The separate sail-by still has a reachable offshore waypoint and binocular bearing.
+ page.goto(url+'?adventure=raspberry-sail&warp=20')
  ready()
+ # Leaving a resumed sail saves its elapsed time and log totals on pagehide.
+ resumed=json.loads(saved())
+ assert resumed['waypoints']==json.loads(before)['waypoints']
+ before=saved()
  wait('#navLeg','WP 1')
  tap('#binoculars')
  wait('#landmarkSight','Raspberry Island Light')

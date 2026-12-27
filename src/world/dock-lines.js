@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {cleats,halfBeam,fenderGap} from '../places/berth.js'
+import {cleats as islandCleats} from '../places/raspberry.js'
 import {deckHeight} from '../places/ashore.js'
 
 // Low, two-horn fittings. Both the pier and the boat use the same shape.
@@ -21,8 +22,11 @@ function fittings(parent,count,scale){
 }
 
 export function rigLines(scene,boat,id){
- const pier=fittings(scene,cleats.length,1)
- cleats.forEach(({at:[x,z],yaw},i)=>pier(i,x,deckHeight,z,yaw))
+ // Keep distant fittings in a separate batch for frustum culling.
+ for(const list of [cleats,islandCleats]){
+  const pier=fittings(scene,list.length,1)
+  list.forEach(({at:[x,z],yaw,y=deckHeight},i)=>pier(i,x,y,z,yaw))
+ }
  const gear=new T.Group(),large=id==='cutter',scale=large?.6:.36
  boat.add(gear)
  const fitting=fittings(gear,2,scale)
@@ -68,10 +72,11 @@ export function rigLines(scene,boat,id){
   let i=0
   for(const {from,to:[x,z]} of berth.lines){
    start.fromArray(from);start.y+=.15*scale;start.applyMatrix4(boat.matrixWorld)
-   end.set(x,deckHeight+.14,z)
-   const cross=berth.a%180===0?'x':'z'
-   lip.lerpVectors(end,start,Math.min(.95,.46/Math.abs(start[cross]-end[cross])))
-   lip.y=Math.max(deckHeight+.06,lip.y)
+   const y=berth.deck??deckHeight,h=berth.a*Math.PI/180
+   end.set(x,y+.14,z)
+   const across=Math.abs((start.x-x)*Math.cos(h)+(start.z-z)*Math.sin(h))
+   lip.lerpVectors(end,start,Math.min(.95,.46/across))
+   lip.y=Math.max(y+.06,lip.y)
    last.copy(start)
    for(let k=1;k<=n;k++){
     const t=k/n

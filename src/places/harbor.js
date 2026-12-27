@@ -4,12 +4,16 @@ import {land} from './geography.js'
 import {bayfieldMap} from './voyage.js'
 import {pave,signposts,short} from './streets.js'
 import {streetscape} from './buildings.js'
+import {grounds,woods as islandWoods} from './station-grounds.js'
+import {stationBuildings} from './light-station.js'
+import {tramway} from './tramway.js'
 import {building,finishes} from './architecture.js'
 import {hotel,landingHouse,station} from './waterfront.js'
 import {booksellers,social} from './shops.js'
 import {chapel,courthouse,holyFamily} from './civic.js'
 import {carnegie} from './carnegie.js'
 import {rittenhouse} from './rittenhouse.js'
+import * as stationPlan from './raspberry.js'
 import * as plan from './bayfield.js'
 import {footing,deckHeight,floatHeight} from './ashore.js'
 const {sin,cos,atan2,hypot,floor,PI}=Math,rad=PI/180
@@ -36,8 +40,9 @@ export const town=mainland&&bayfieldMap?plan.town(ashore,height,bayfieldMap):{bu
 // Where a person can walk once ashore.
 export const walkable=footing(plan,town.buildings,ashore,height)
 const lit=[]
+let moveTram
 
-export function addHarbor(scene,woods,broadleaf){
+export function addHarbor(scene,woods,broadleaf,rock){
  const boxes=[],hulls=[],windows=[],lights=[]
  const part=(list,color,x,y,z,w,h,d,yaw=0,pitch=0)=>list.push([color,x,y,z,w,h,d,yaw,pitch])
  let seed=1883
@@ -47,6 +52,11 @@ export function addHarbor(scene,woods,broadleaf){
   pane:(...args)=>part(random()<.45?lights:windows,0xffffff,...args)
  })
  const materials=finishes(lit,random)
+ let islandSeed=76
+ const stationRandom=()=>((islandSeed=(Math.imul(islandSeed,1664525)+1013904223)>>>0)/4294967296)
+ stationBuildings(scene,materials,stationRandom)
+ grounds(scene,materials,stationRandom,land.find(i=>i.name==='Raspberry').edge,rock)
+ moveTram=tramway(scene,materials,stationRandom)
  const models={library:carnegie,mansion:rittenhouse,chapel,courthouse,steeple:holyFamily,
   books:booksellers,social,inn:hotel,station,booth:landingHouse,shed:landingHouse}
  for(const b of town.landmarks){
@@ -180,9 +190,13 @@ export function addHarbor(scene,woods,broadleaf){
   lantern.position.set(x,height+.35,z);scene.add(lantern)
  }
 
- // Share both tree atlases with the shore so the town changes with the seasons.
+ // Separate batches keep the two ports from drawing one another's trees.
+ grove(scene,woods,broadleaf,town.trees,random)
+ grove(scene,woods,broadleaf,islandWoods(stationRandom),stationRandom)
+}
+function grove(scene,woods,broadleaf,list,random){
  const vertices=[],uv=[],colors=[],index=[],hard=[],cuts=[0,382,690,1060,1460,1774]
- for(const {x,y,z,h,pine} of town.trees){
+ for(const {x,y,z,h,pine} of list){
   const kind=floor(random()*(pine?5:3))
   const u0=pine?(cuts[kind]+4)/1774:(256*kind+4)/768
   const u1=pine?(cuts[kind+1]-4)/1774:(256*(kind+1)-4)/768
@@ -211,7 +225,8 @@ export function addHarbor(scene,woods,broadleaf){
 }
 
 // Windows and lamps come on after dark.
-export function harborNight(on){
+export function harborFrame(t,x,z,on){
+ moveTram(t,x,z)
  for(const glass of lit)glass.emissive.setHex(on?0xffb35c:0)
 }
 
@@ -249,6 +264,26 @@ function plotTown(g,scale){
  }
 }
 
+// Draw the pier, tramway and walks from the same coordinates as the scene.
+function plotStation(g,scale){
+ const stroke=(a,b,width,color)=>{
+  g.beginPath();g.moveTo(...a);g.lineTo(...b)
+  g.lineWidth=Math.max(1.5/scale,width);g.strokeStyle=color;g.stroke()
+ }
+ for(const [i,[from,to,width]] of stationPlan.paths.entries())stroke(from,to,width,i===5?'#8c4d2f':'#f1dcab')
+ for(const path of stationPlan.walks){
+  for(let i=1;i<path.length;i++)stroke(path[i-1],path[i],1.05,'#ebe4c8')
+ }
+ for(const b of stationPlan.buildings){
+  g.save()
+  g.translate(b.x,b.z);g.rotate(-b.yaw)
+  g.fillStyle=b.kind==='fog'?'#9d4928':'#d57549'
+  g.fillRect(-b.w/2,-b.d/2,b.w,b.d)
+  if(b.kind==='light')g.fillRect(-10.55,-2.7,21.1,5.15)
+  g.restore()
+ }
+}
+
 // The harbor on the chart and the small plotter: streets, piers, floats, the ferry and the lights.
 export function plotHarbor(g,scale,big,phone,walker){
  const line=(from,to)=>{g.moveTo(...from);g.lineTo(...to)}
@@ -258,6 +293,7 @@ export function plotHarbor(g,scale,big,phone,walker){
   if(mainland?.outline)g.clip(mainland.outline)
   plotTown(g,scale)
   g.restore()
+  plotStation(g,scale)
   for(const {from,to,width} of plan.piers){
    g.beginPath();line(from,to);g.strokeStyle='#e9dcc0';g.lineWidth=Math.max(width,2.2/scale);g.stroke()
   }
@@ -314,6 +350,11 @@ export function plotHarbor(g,scale,big,phone,walker){
  if((big||scale>.07)&&scale<=.55)label('Bayfield',scale>.07?plan.at(-330,60):plan.at(-900,300),big?(phone?30:21):24)
  if(big&&scale>.55){
   const size=phone?31:24
+  for(const b of stationPlan.landmarks){
+   if(scale<2.4&&b.kind!=='light')continue
+   label(b.name,[b.x,b.z-5],size,b)
+  }
+  if(scale>2.4)label('Pier',stationPlan.quay(15,-5),size)
   label('City Dock',plan.at(95,22),size)
   label('Marina',[-6510,30092],size)
   label('Ferry',plan.at(74,131),size)

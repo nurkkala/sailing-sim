@@ -57,10 +57,13 @@ export function landing(plan,x,z){
 export function stride(p,controls,dt,feet){
  // Short steps keep a sprint from skipping over a wall or a strip of water.
  const n=max(1,Math.ceil(abs(controls.ahead||0)*pace*(controls.speed||1)*dt/.4))
- for(let i=0;i<n;i++)p=step(p,controls,dt/n,feet)
+ for(let i=0;i<n;i++){
+  if(feet.follow)p=feet.follow(p,controls,dt/n)
+  if(!p.arrived)p=step(p,controls,dt/n,feet)
+ }
  return p
 }
-function step(p,controls,dt,{ground,blocked}){
+function step(p,controls,dt,{ground,blocked,ramp}){
  const a=(p.a+(controls.turn||0)*95*dt+360)%360,h=a*rad
  const step=(controls.ahead||0)*pace*(controls.speed||1)*(controls.ahead<0?.6:1)*dt
  const dx=sin(h)*step,dz=-cos(h)*step
@@ -75,7 +78,7 @@ function step(p,controls,dt,{ground,blocked}){
   if(next!==null){x=p.x+u;z=p.z+v;y=next;moved=hypot(u,v)>1e-7;break}
  }
  const stopped=!!step&&!moved
- return {...p,x,z,a,y:p.y+(y-p.y)*min(1,dt*12),stopped}
+ return {...p,x,z,a,y:ramp?.(x,z)?y:p.y+(y-p.y)*min(1,dt*12),stopped}
 }
 // What she is standing by, using the same street paths and walls as the map.
 export function whereabouts(plan,town,p){

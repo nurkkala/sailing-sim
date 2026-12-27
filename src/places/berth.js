@@ -1,5 +1,6 @@
 // City Dock fittings and the boat's final pose after the lines are hauled in.
 import {at,place} from './bayfield.js'
+import * as island from './raspberry.js'
 import {beam,side} from '../boats/hobie-plan.js'
 const {sin,cos,round,PI}=Math,rad=PI/180
 const clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
@@ -18,7 +19,23 @@ function fairlead(id,t){
  return [halfBeam[id]*sin(t*(fish?2.67:2.48))**.73-.05,(fish?.208:.356)+.116*(2*t-1)**2,(t-.5)*(fish?4.19:3.66)]
 }
 
+// The outer face of the angled timber pier has a cleat every four metres.
+function islandBerth(id,x,z,heading){
+ const direction=cos((heading-island.heading)*rad)>0?1:-1
+ const a=(island.heading+(direction<0?180:0))%360,hand=-direction
+ const t=clamp(island.berthAt(x,z),9,15)
+ const [u,w]=island.quay(t,island.halfWidth+halfBeam[id]+fenderGap)
+ const lines=[.155,.935].map(f=>{
+  const [X,Y,Z]=fairlead(id,f)
+  const length=Z+Math.sign(Z)*(id==='cutter'?2.8:2.2)
+  const nearest=clamp(2+4*round((t-direction*length-2)/4),2,22)
+  return {from:[X*hand,Y,Z],to:island.quay(nearest,island.cleatSide)}
+ })
+ return {x:u,z:w,a,hand,lines,island:true,deck:island.deck}
+}
+
 export function alongside(id,x,z,heading){
+ if(island.nearby(x,z))return islandBerth(id,x,z,heading)
  const [s,v]=place(x,z),a=(round(heading/90)*90+360)%360
  const head=a===0||a===180,hand=a===90||a===180?1:-1
  const t=head?clamp(v,-33,33):clamp(s,48,132)

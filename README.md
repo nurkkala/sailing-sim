@@ -34,11 +34,14 @@ Open **Settings → Adventures** and choose a short trip aboard *Joy*. The simul
 | --- | --- |
 | **Dock at Bayfield** | Start at Slow ahead with the sails down. Hold your course. At the prompt, tap **Astern** once for Neutral. When you slow to 1 kn or less alongside City Dock, tap **Tie up**. You can also go ashore from here. |
 | **Dock at Bayfield and go ashore** | Start tied up. Tap **Go ashore** or press `O`. Walk straight up the pier toward Rittenhouse Avenue with the walking pad or `W A S D`. Drag to look around. **Back aboard** returns you from anywhere in town. |
-| **Visit Raspberry Island Light** | Sail to **WP 1** off the south shore. Look to port. Open the binoculars and tap **Raspberry Island Light** to aim at the tower. The visit finishes offshore. |
+| **Visit Raspberry Island Light** | Start tied to the west face of the island pier. Tap **Go ashore** and hold **Walk** or `W` to follow the path up the steps to the light. Turn or drag to explore freely. |
+| **Sail past Raspberry Island Light** | Sail to **WP 1** off the south shore. Look to port. Open the binoculars and tap **Raspberry Island Light** to aim at the tower. The visit finishes offshore. |
+
+At [Raspberry Island](CHARTS.md#raspberry-island-light-station), look for the loaded supply car climbing from the dock. To skip the walk, go ashore, open **M**, pick **Raspberry Island Light** or **Tramway steps**, and tap **Go here**. **Back aboard** returns you to the pier. To leave under power, **Cast off**, start the motor, and tap **Ahead**.
 
 While walking, tap the round chart or press `M`. The **You** marker shows where you stand and its blue pointer shows which way you face. **Locate me** and **Locate boat** switch the chart between you and the boat without moving either.
 
-To save a shortcut, bookmark the trip after launching it. To play offline, download **Apostle Islands** first. [Walking in Bayfield](CHARTS.md#walk-or-jump-to-a-landmark) uses local [OpenStreetMap](https://www.openstreetmap.org/copyright) streets and building outlines. Cycle **↻ 1×** through Run 3× and Sprint 9×, or hold Shift. Open the chart with **M**, pick a spot or **Old Rittenhouse Inn**, then tap **Go here**. **Back aboard** flies back to Joy. **Skip** returns immediately. On a regular Apostle Islands sail, add `&ashore=1` to an existing query to enable it at City Dock.
+To save a shortcut, bookmark the trip after launching it. To play offline, download **Apostle Islands** first. [Walking in Bayfield](CHARTS.md#walk-or-jump-to-a-landmark) uses local [OpenStreetMap](https://www.openstreetmap.org/copyright) streets and building outlines. Cycle **↻ 1×** through Run 3× and Sprint 9×, or hold Shift. Open the chart with **M**, pick a spot or **Old Rittenhouse Inn**, then tap **Go here**. **Back aboard** flies back to Joy. **Skip** returns immediately. On a regular Apostle Islands sail, add `&ashore=1` to an existing query to enable it at City Dock and the Raspberry Island pier.
 
 ## Sailing physics
 

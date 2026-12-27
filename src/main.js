@@ -26,8 +26,9 @@ import {lookout,describe} from './sim/collision.js'
 import {display as unit,setUnits,choices,clean as cleanUnits} from './sim/units.js'
 import {showWaypoint} from './sim/waypoint.js'
 import {shore} from './world/shoreline.js'
-import {harborNight,walkable,town} from './places/harbor.js'
+import {harborFrame,walkable,town} from './places/harbor.js'
 import * as bayfield from './places/bayfield.js'
+import * as island from './places/raspberry.js'
 import {alongside,oldBerth} from './places/berth.js'
 import {rigLines} from './world/dock-lines.js'
 import {downtown} from './world/skyline.js'
@@ -149,15 +150,26 @@ let feel
 let voyageLog=tally(),passages=entries(loadPassages())
 // The guided first sail, and whether it has been offered on this device.
 const tutor=lesson()
-// Bayfield's harbor is the Apostles' port. piers: where a boat can lie alongside, on whichever water this is.
+// Only the outer face of the island pier takes visitors.
 const port=inland?null:bayfield,piers=shore?.docks||port?.docks||null
+function dockHere(x,z,a){
+ if(port&&island.nearby(x,z))return island.dockSide(x,z)>island.halfWidth?dockNear(island.docks,x,z,a,small):null
+ return dockNear(piers,x,z,a,small)
+}
+function stepOff(){
+ if(!port||!mooring?.dock)return null
+ return tied?.island?island.landing(x,z):landing(port,x,z)
+}
+function shoreName(p){
+ return tied?.island?island.location(p):whereabouts(port,town,p)||'Bayfield'
+}
 // Someone walking ashore: where they stand and face, or null while everyone is aboard. feet: the walking keys held.
 const lines=port?rigLines(scene,boat,vesselId):null
 let tied=null,walker=null,destination=null,returning=null
 const feet={a:0,d:0,w:0,s:0,fast:false}
 const lift=lakeId==='portage'?liftBridge(!small):null
 const moveSpan=lift?buildPortage(scene,inland):null
-const hazards=lift?lift.banks:port?.hazards||piers,clearance=small?5:12
+const hazards=lift?lift.banks:port?[...port.hazards,...island.hazards]:piers,clearance=small?5:12
 const clearOfObstacles=(u,v)=>!obstructed(hazards,clearance,u,v)
 // The catamaran's crew: 0 sitting in on the trampoline, .5 hiked on the windward hull, 1 out on the trapeze.
 const crewPlaces=[[0,'In'],[.5,'Hiked'],[1,'Trapeze']]
@@ -269,6 +281,7 @@ $('dockExit').onclick=$('exitAdventure').onclick=()=>{
 }
 if(temporary){
  document.body.classList.add(practice?'docking':'adventuring')
+ if(adventure?.goal==='station')document.body.classList.add('stationTrip')
  $('dockScore').hidden=!practice
  $('launch').disabled=true
  $('moveBoat').disabled=$('go').disabled=true
@@ -568,7 +581,7 @@ function restart(){
  setWeather($('scenario').value);updateSky();traffic.update(simTime,racingUI.fleet)
  t=turn=rudder=0;helm=null;speed=small?3.2:6.3;heel=10;wind=+$('strength').value
  relative=wrap(+$('direction').value-a+180)-180
- view=0;yaw=initialYaw();elev=vesselId==='sunfish'?.32:.256;zoom=vessel.zoom;notice='';depth=sound(x,z)
+ view=0;yaw=initialYaw();elev=adventure?.elev??(vesselId==='sunfish'?.32:.256);zoom=vessel.zoom;notice='';depth=sound(x,z)
  document.body.classList.remove('cockpit');resize()
  trims.splice(0,3,38,27,22)
  for(let i=0;i<sailsCount;i++)angles[i]=-Math.sign(relative)*trims[i]
@@ -761,7 +774,7 @@ function resume(log){
  if(log.mooring){
   const m=log.mooring
   if(m.dock){
-   if(dockNear(piers,x,z,a,small)?.alongside)tieUp()
+   if(dockHere(x,z,a)?.alongside)tieUp()
    else if(port){
     const prior=oldBerth(x,z,a)
     if(prior){[x,z,a]=prior;tieUp()}
@@ -827,8 +840,9 @@ if(adventure?.sight){
  $('landmarkSight').hidden=false
  $('landmarkSight').textContent=target.name
  $('landmarkSight').onclick=()=>{
-  sightYaw=degrees(Math.atan2(target.x-x,z-target.z)/rad)
-  sightAlt=Math.atan2(target.height-vessel.eye[1],Math.hypot(target.x-x,target.z-z))/rad
+  const dx=target.x-(walker?.x??x),dz=(walker?.z??z)-target.z
+  sightYaw=degrees(Math.atan2(dx,dz)/rad)
+  sightAlt=Math.atan2(target.height-(walker?walker.y+eyeHeight:3.35),Math.hypot(dx,dz))/rad
  }
 }
 const input=k=>keys[k]?1:0
@@ -841,7 +855,7 @@ function berth(){
   const p=docking(x,z,a,speed)
   return {title:'Tie up',dock:true,ok:!dockResult&&p.ready,hint:dockResult||dockReport()}
  }
- const pier=dockNear(piers,x,z,a,small)
+ const pier=dockHere(x,z,a)
  const slow=abs(speed)<=1
  if(mooring)return {title:mooring.dock?'Cast off':'Weigh anchor',hint:mooring.dock?'Secured alongside':(notice==='Anchor dragging'?'Dragging · ':'')+mooring.rode+' m of rode',ok:true}
  if(pier)return {title:'Tie up',dock:true,ok:slow&&pier.alongside&&t>=hardContact,
@@ -861,9 +875,10 @@ function setAshore(on,instant=false){
  document.body.classList.remove('returning')
  if(on){
   if(!ashoreOn)return
-  const spot=port&&mooring?.dock&&landing(port,x,z)
+  const spot=stepOff()
   if(!spot)return
   walker=spot
+  shorePlaces()
  }else{
   walker=null
   // Walking can take the plotter several blocks away from the helm's last view.
@@ -960,7 +975,7 @@ $('pilotHeading').onchange=()=>{
 }
 function simulate(dt,settings){
  // Walk in bounded steps even on slow displays. Passage speed only affects the boat.
- if(walker&&!returning)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a,speed:walkPace()[1]},dt,walkable)
+ if(walker&&!returning)walker=stride(walker,{ahead:feet.w-feet.s,turn:feet.d-feet.a,speed:walkPace()[1]},dt,tied?.island?island.walkable:walkable)
  t+=dt
  if(capsized){
   heel+=(85*capsized-heel)*dt*3
@@ -1053,7 +1068,7 @@ function draw(){
  renderer.toneMappingExposure=(1+4.4*sky.day*(1-sky.day))*(1+.4*wx.dark)*(1+1.8*(1-sky.day)**4)
  reflectSky(renderer)
  const night=lampsLit(sky.day,wx.visibility)
- if(port)harborNight(night)
+ if(port)harborFrame(t,x,z,night)
  drawTraffic(traffic.update(simTime,racingUI.fleet),x,z,t,night,cam.position)
  fly?.(t,flying,apparent)
  mixer.frame({wx,t,speed,loose:flying?[...loose,flying.loose]:loose,x,z,a,wind,heel,wave,hoist,trims,motor,throttle:orders[order][0],paused:panel.open})
@@ -1069,7 +1084,7 @@ function draw(){
   // Ashore she walks at her own pace whatever the passage rate, and the view is from her own eyes.
   if(!mooring?.dock)setAshore(false)
   else{
-   notice=returning?'Returning to '+vessel.name:whereabouts(port,town,walker)||'Ashore in Bayfield'
+   notice=returning?'Returning to '+vessel.name:shoreName(walker)
   }
  }
  boat.visible=!below&&!sight
@@ -1198,7 +1213,7 @@ $('resetRoute').onclick=()=>{plotWarningUntil=0;pick(-1);waypoints=[];navigation
 function locate(){
  if(walker&&!drill){
   helmPlot??=chartView()
-  centerMap(walker.x,walker.z,Math.max(5,zoomLevel))
+  centerMap(walker.x,walker.z,Math.max(tied?.island?8:5,zoomLevel))
  }else{
   zoomLevel=Math.max(2,zoomLevel);panX=panZ=0;chart(true)
  }
@@ -1214,25 +1229,42 @@ $('centerBoat').onclick=()=>{
 }
 const plotter=$('chart')
 const places=$('shorePlace')
-for(const b of [...town.landmarks].sort((a,b)=>a.name.localeCompare(b.name))){
- const option=new Option(b.name,b.kind)
- if(b.kind==='mansion')places.add(option,1)
- else places.add(option)
+const shoreLandmarks=()=>tied?.island?island.landmarks:town.landmarks
+function shorePlaces(){
+ const station=tied?.island
+ places.setAttribute('aria-label',station?'Visit a Raspberry Island landmark':'Visit a Bayfield landmark')
+ places.length=1
+ places.add(new Option(station?'Raspberry Island pier':'City Dock','dock'))
+ if(station)places.add(new Option('Tramway steps','stairs'))
+ for(const b of [...shoreLandmarks()].sort((a,b)=>a.name.localeCompare(b.name))){
+  const option=new Option(b.name,b.kind)
+  if(b.kind==='mansion'||b.kind==='light')places.add(option,1)
+  else places.add(option)
+ }
 }
 function pickSpot(point,b){
- destination=point&&visit(port,town,walkable,...point,walker.a,b)
+ const station=tied?.island
+ destination=point&&(station?island.visit(...point,walker.a,b):visit(port,town,walkable,...point,walker.a,b))
  $('goHere').disabled=!destination
- const label=destination&&(b?.name||whereabouts(port,town,destination)||'Bayfield')
+ const label=destination&&(b?.name||shoreName(destination))
  $('shoreHint').textContent=destination?'Go to '+label+' · '+unit.distance(Math.hypot(destination.x-walker.x,destination.z-walker.z))+' away':
-  point?'Choose open ground in Bayfield or a spot on the dock.':'Tap the map or choose a place. Your boat stays tied up.'
+  point?'Choose open ground '+(station?'on the island':'in Bayfield')+' or a spot on the dock.':'Tap the map or choose a place. Your boat stays tied up.'
 }
 places.onchange=()=>{
  if(!walker||drill)return
- const b=town.landmarks.find(b=>b.kind===places.value)
- pickSpot(b?[b.x,b.z]:places.value==='dock'?port.at(145,0):null,b)
+ const b=shoreLandmarks().find(b=>b.kind===places.value)
+ const dock=tied?.island?island.quay(12):port.at(145,0)
+ pickSpot(b?[b.x,b.z]:places.value==='dock'?dock:places.value==='stairs'?island.climb(.1):null,b)
  if(destination){
-  if(!b)destination.a=270
-  centerMap(destination.x,destination.z,Math.max(6,zoomLevel))
+  if(!b){
+   if(tied?.island){
+    const stairs=places.value==='stairs'
+    destination.a=stairs?island.up:island.heading-180
+    destination.pitch=stairs?-.34:-.16
+    destination.guide=stairs?2:0
+   }else destination.a=270
+  }
+  centerMap(destination.x,destination.z,Math.max(tied?.island?8:6,zoomLevel))
  }else chart(true)
 }
 $('goHere').onclick=()=>{
@@ -1480,7 +1512,7 @@ const resetPlotInput=bindChartInput(plotter,{
   }
   if(walker){
    const hit=chartTransform.places.find(p=>Math.abs(p.x-u)<=p.w&&Math.abs(p.z-v)<=p.h)
-   const b=hit?.building||town.landmarks.find(b=>port.nearBuilding(b,u,v,1))
+   const b=hit?.building||shoreLandmarks().find(b=>(tied?.island?island:port).nearBuilding(b,u,v,1))
    places.value=b?.kind||''
    pickSpot(point,b)
    chart(true)
@@ -1563,7 +1595,7 @@ function chart(big=false){
   buttonText('center',walking?'Locate me':'Locate')
   $('centerBoat').hidden=!walking
   $('shoreTravel').hidden=!walking
-  if(!drill)$('chart').setAttribute('aria-label',walking?'Tap a place to visit in Bayfield':'Tap open water to add waypoints')
+  if(!drill)$('chart').setAttribute('aria-label',walking?'Tap a place to visit '+(tied?.island?'on Raspberry Island':'in Bayfield'):'Tap open water to add waypoints')
   $('courseMode').disabled=temporary||!!buoy||!!drill||!!circuit
   $('circuitToggle').disabled=!!drill||!!racingUI.course
   racingUI.report()
@@ -1573,7 +1605,7 @@ function chart(big=false){
   $('circuitProgress').textContent=circuit?circuitText():''
   if($('circuit').open)for(const [i,el] of [...$('gateList').children].entries())el.classList.toggle('passed',!!circuit&&i<circuit.next)
  }
- const transform=drawChart(big,{drill,buoy,circuit,course:racingUI.course,x,z,a,walker:returning?.marker||walker,returning,destination,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
+ const transform=drawChart(big,{shoreName,drill,buoy,circuit,course:racingUI.course,x,z,a,walker:returning?.marker||walker,returning,destination,lift,zoomLevel,panX,panZ,maxZoom,moving,movePoint,port,waypoints,plotWarningUntil,legSummary,speed,sky,traffic,fix,berth,mooring,track,offered,shifting,shiftTo,picked})
  if(big)chartTransform=transform
 }
 for(const [i,[label]] of starts.entries())$('start').add(new Option(label,i))
@@ -1602,6 +1634,10 @@ $('minus').onclick=()=>zoomChart(-1)
 const gauges=sailKeys.map(([tighten,ease])=>({tighten:document.querySelector('[data-key='+tighten+']'),ease:document.querySelector('[data-key='+ease+']'),bar:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.power'),hoist:document.querySelector('[data-key='+tighten+']').parentElement.querySelector('.hoist')}))
 function adventureHint(){
  if(!adventure||walker||view===4||adventure.goal==='visit')return ''
+ if(adventure.goal==='station'){
+  if(!mooring?.dock)return completed?'':'Come alongside the island pier or replay'
+  return completed?'Raspberry Island Light · Visit complete':'Raspberry Island pier · Go ashore to visit the light'
+ }
  if(mooring?.dock)return completed?'Welcome to Bayfield':'City Dock · Go ashore to explore Bayfield'
  if(!mooring&&!completed)return dockHint(x,z,berth(),motor,order>neutral,unit,slowest())
  return ''
@@ -1611,11 +1647,11 @@ function updateUI(){
   completed=true
   $('outingState').textContent='Adventure complete'
   $('vesselTitle').textContent='Complete · Menu'
-  if(adventure.sight)say(adventure.sight.name+' · Try binoculars')
+  if(adventure.goal==='visit')say(adventure.sight.name+' · Try binoculars')
  }
  const b=berth()
  $('quickSecure').hidden=!!capsized||!b.ok||!!walker
- $('quickAshore').hidden=!(ashoreOn&&(walker||port&&mooring?.dock&&landing(port,x,z)))
+ $('quickAshore').hidden=!(ashoreOn&&(walker||stepOff()))
  buttonText('quickAshore',returning?'Skip':walker?'Back aboard':'Go ashore')
  if(walker){
   const [name,multiplier]=walkPace()
@@ -1656,7 +1692,7 @@ function updateWatch(){
   $('depthLabel').textContent=watch==='unknown'?'No sounding':watch==='clear'?'Depth':'Shallow'
   sounder.setAttribute('aria-label',watch==='alarm'?'Shallow water alarm. Press to silence.':'Depth')
  }
- if(watch==='alarm'&&mixer.enabled&&(!panel.open||chartRunning())&&performance.now()-pipped>1300){pipped=performance.now();mixer.pips()}
+ if(watch==='alarm'&&!walker&&mixer.enabled&&(!panel.open||chartRunning())&&performance.now()-pipped>1300){pipped=performance.now();mixer.pips()}
  // A close approach outranks trim advice but not grounding, shore, dock or mooring warnings.
  const urgent=/^(Bridge|Hull flying high|Shoal|Close to shore|Dock|Chart limit|Hard contact|Anchor dragging|Swing obstructed|Aground)/.test(notice)
  const collision=traffic.threat&&!urgent
@@ -1664,8 +1700,9 @@ function updateWatch(){
  const margin=depth===null?'Shallow water':'Shoal water · '+unit.depth(depth-vessel.draft)+' '+unit.depthUnit+' under keel'
  const shoaling=notice.startsWith('Shoal water')
  const advice=abs(overloadTime)>1?'Ease sheets · Capsize risk':heelTime>=3?'High heel · Take reef '+(plan.level+1):''
+ const hint=adventureHint()
  const text=collision?'Close approach · '+traffic.threat.text:
-  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||lift?.status(x,z)||pilotAdvice||(buoy?pickupReport():adventureHint()||notice)
+  shoaling?margin+(watch==='alarm'?' · Tap depth to silence':''):urgent?notice:advice||lift?.status(x,z)||pilotAdvice||(buoy?pickupReport():hint||notice)
  const banner=$('chartAlert')
  const warning=urgent&&!shoaling||collision?text:advice
  const sounding=shallow?margin:watch==='unknown'?'No sounding':''
@@ -1676,6 +1713,7 @@ function updateWatch(){
   $('chartSilence').hidden=watch!=='alarm'
  }
  if($('status').textContent!==text)$('status').textContent=text
+ $('status').classList.toggle('place',!!(tied?.island&&mooring?.dock&&!collision&&(walker||hint&&text===hint)))
  $('status').classList.toggle('danger',!!collision)
  $('status').classList.toggle('alert',!!(urgent||collision||advice||watch==='alarm'))
 }

@@ -1,5 +1,5 @@
 import {at,place} from '../places/bayfield.js'
-import {raspberry} from '../places/raspberry.js'
+import {raspberry,quay,heading} from '../places/raspberry.js'
 
 // IDs are bookmarks. Positions and marks are chart metres, independent of the
 // plotter's numbered restart locations and the player's saved routes.
@@ -12,7 +12,10 @@ export const adventures=[
  {...bayfield,id:'bayfield-ashore',title:'Dock at Bayfield and go ashore',icon:'footprints',
   brief:'Start tied up at City Dock. Step off Joy and walk up Rittenhouse Avenue.',
   start:at(160.5,0),yaw:-1.25,mode:'moored',goal:'ashore'},
- {...joy,id:'raspberry-light',title:'Visit Raspberry Island Light',icon:'binoculars',area:'Raspberry Is.',
+ {...joy,id:'raspberry-light',title:'Visit Raspberry Island Light',icon:'footprints',area:'Raspberry Is.',
+  brief:'Start at the pier. Go ashore and hold Walk to follow the tramway steps to the lighthouse.',
+  start:quay(12,4.52),heading,direction:52,wind:7,yaw:2.65,elev:.18,mode:'moored',goal:'station',ashore:true,sight:raspberry},
+ {...joy,id:'raspberry-sail',title:'Sail past Raspberry Island Light',icon:'binoculars',area:'Raspberry Is.',
   brief:'Sail to the mark off the south shore. Look to port for the lighthouse.',
   // Allow for leeway. The same course carries on clear of the island after the mark.
   start:[-6350,12260],heading:104,direction:185,wind:13,mode:'sail',goal:'visit',mark:[-5900,12340],
@@ -25,6 +28,7 @@ export const adventureFor=(id,lake,boat)=>adventures.find(item=>item.id===id&&it
 export function reached(item,{x,z,mooring,walker}){
  if(item.goal==='visit')return Math.hypot(x-item.mark[0],z-item.mark[1])<40
  if(!mooring?.dock)return false
+ if(item.goal==='station')return !!walker&&walker.y>=raspberry.base-.1&&Math.hypot(walker.x-raspberry.x,walker.z-raspberry.z)<18
  return item.goal==='dock'||!!walker
 }
 

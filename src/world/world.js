@@ -10,7 +10,7 @@ import {inland,lakeId,small,vessel,vesselId} from '../places/voyage.js'
 import {land,lights,segments,distanceTo,onLand} from '../places/geography.js'
 import {addHarbor} from '../places/harbor.js'
 import {wooded} from '../places/bayfield.js'
-import {raspberry,treeScale} from '../places/raspberry.js'
+import {raspberry,treeScale,grade,bluff} from '../places/raspberry.js'
 import * as T from 'three'
 import {Water} from 'three/addons/objects/Water.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -275,17 +275,20 @@ if(shore)addShore(scene,treeMat)
 let treeSeed=103
 const broadleaf=hardwoods(()=>((treeSeed=(Math.imul(treeSeed,1664525)+1013904223)>>>0)/4294967296))
 sunlit(broadleaf)
-if(!inland)addHarbor(scene,treeMat,broadleaf)
-for(const {verts,faces,edge,surround,name} of land){
+if(!inland)addHarbor(scene,treeMat,broadleaf,stone)
+for(const area of land){
+ const {edge,surround,name}=area
  if(!shore||!surround){
+  const {verts,faces}=name==='Raspberry'?grade(area.verts,area.faces):area
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(verts.flatMap(([x,z,y])=>[x,y,z]),3))
   g.setAttribute('uv',new T.Float32BufferAttribute(verts.flatMap(([x,z])=>[x/85,z/85]),2))
-  g.setIndex(faces);g.computeVertexNormals();mesh(scene,g,soil).receiveShadow=!inland&&!surround&&!name
+  g.setIndex(faces);g.computeVertexNormals();mesh(scene,g,soil).receiveShadow=!inland&&!surround&&(!name||name==='Raspberry')
  }
  surface(scene,edge.length,1,(s,t,i)=>{
   const [x,z,h]=edge[i%edge.length]
-  return [x,t?h:-3,z,i*.4,t,t?.8:.22]
+  const rim=name==='Raspberry'?bluff(x,z,h):h
+  return [x,t?rim:-3,z,i*.4,t,t?.8:.22]
  },inland?soil:rock)
 }
 const near=new Map(),rocks=new T.MeshLambertMaterial({map:stone,color:0xaf9890})
@@ -299,6 +302,7 @@ function landscape(segment){
  function rand(){random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296}
  surface(group,count,caveCoast?26:7,(s,t)=>{
   let d=s*len+distance,top=h+(H-h)*s+.34*sin((x+dx*s)*.37+(z+dz*s)*.29)
+  if(name==='Raspberry')top=bluff(x+dx*s,z+dz*s,top)-.16
   let y=-2+(top+2)*t,arch=Math.max(0,sin(d*.132+1.35*sin(d*.067)+.43*sin(d*.34))-.24)
   let cave=caveCoast?Math.min(1,Math.max(0,(arch*9-y*y/6)*.51)):0
   let off=(inland?.34:1)*(1-t**12)*(1.35+.23*sin(y*3.1+.65*sin(d*.13))+.44*sin(y*1.3)+.36*sin(d*.76)+rand()*.48+1.55*cave)
@@ -316,7 +320,11 @@ function landscape(segment){
   if(!inland&&!name){const keep=wooded(X,Z);if(keep<1&&((X*7.31+Z*3.17)%1+1)%1>=keep)continue}
   if(lights.some(([a,b])=>Math.hypot(a-X,b-Z)<25 || (name==="Devils" && Z<10 && Math.abs(X+1.22*Z)<31)))continue
   let size=(inland?9+rand()*17:8+rand()*13)*(name==='Long'?.53:1),kind=Math.floor(rand()*5),u0=(cuts[kind]+4)/1774,u1=(cuts[kind+1]-4)/1774,c=.62+rand()*.5
-  if(name==='Raspberry')size*=treeScale(X,Z)
+  if(name==='Raspberry'){
+   size*=treeScale(X,Z)
+   if(size<.6)continue
+   Y=bluff(X,Z,Y)-.46
+  }
   const deciduous=kind<2
   if(deciduous){
    const species=Math.floor(s*3)
@@ -384,10 +392,10 @@ for(let i of [-1,1])box(tower,red,10,8,i*2.3,14,.5,5.6).rotation.x=i*.51
 for(let i=5;i<=15;i+=3)box(tower,dark,i,5,4.05,1,1.75,.13)
 
 for(const [x,z,h] of lights){
- if(!x&&!z)continue
- const light=tower.clone(),smallTower=x===raspberry.x&&z===raspberry.z
- light.position.set(x,smallTower?raspberry.base:h,z)
- light.scale.setScalar(smallTower?.56:.88);scene.add(light)
+ if(!x&&!z||x===raspberry.x&&z===raspberry.z)continue
+ const light=tower.clone()
+ light.position.set(x,h,z)
+ light.scale.setScalar(.88);scene.add(light)
 }
 // Gulls wheel above the channel, gliding between short bursts of wingbeats.
 const gulls=[]

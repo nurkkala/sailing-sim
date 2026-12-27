@@ -6,8 +6,10 @@ with sync_playwright() as p:
  page=b.new_page()
  source=Path('src/places/geography.js').read_text().replace('export ','')
  source+=Path('src/places/bayfield.js').read_text().replace('export ','')
+ station=Path('src/places/raspberry.js').read_text().replace('export ','')
+ source+='const {pierSounding,quay}=(()=>{'+station+'\nreturn {pierSounding,quay}})()\n'
  source+=Path('src/places/sounder.js').read_text().replace('export ','')
- for line in ("import {dredged} from './bayfield.js'","import {lake,inland,coast} from './voyage.js'","import {inland,superior} from './voyage.js'","import {onLand} from './geography.js'"):
+ for line in ("import {pierSounding} from './raspberry.js'","import {dredged} from './bayfield.js'","import {lake,inland,coast} from './voyage.js'","import {inland,superior} from './voyage.js'","import {onLand} from './geography.js'"):
   assert line in source,line
   source=source.replace(line,'')
  source="const inland=null,lake={},superior="+Path('data/depth.json').read_text()+",coast="+Path('data/coast.json').read_text()+";"+source
@@ -20,6 +22,10 @@ with sync_playwright() as p:
   return Math.min(...Array.from({length:Math.floor(v-40)+1},(_,i)=>sound(x-i*Math.tan(a*Math.PI/180),z+i)))
  }""")
  assert least>3.048,least
+ # The outer (west) face is a shallow berth. Do not deepen the east side.
+ west,east,approach=page.evaluate("""()=>[sound(...quay(12,4.52)),sound(...quay(12,-4.52)),
+  Math.min(...Array.from({length:65},(_,i)=>sound(...quay(i+9,4.52))))]""")
+ assert 5*.3048<=west<=6*.3048 and east<west and approach>1.37,(west,east,approach)
  print(page.evaluate('''()=>{
  const errors=[]
  let n=0,missing=0

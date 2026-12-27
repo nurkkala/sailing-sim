@@ -409,9 +409,9 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 #walkPad #quickRun.fast{background:#ffe2a6;color:#103647}
 .ashore #walkPad{display:flex}
 /* Keep place names with the weather readout, clear of roofs and steeples. */
-body.ashore:not(.lessoning):not(.offering) #status:not(.alert):not(.danger){left:3%;transform:none;top:var(--place-top,151px)}
-@media(max-width:740px){body.ashore #status{font-size:13px;--place-top:164px}}
-@media(max-height:540px){body.ashore #status{--place-top:101px}}
+body.ashore:not(.lessoning):not(.offering) #status:not(.alert):not(.danger),body #status.place{left:3%;transform:none;top:var(--place-top,151px)}
+@media(max-width:740px){body.ashore #status,body #status.place{font-size:13px;--place-top:164px}}
+@media(max-height:540px){body.ashore #status,body #status.place{--place-top:101px}}
 .returning #walkPad{display:none}
 .ashore #boatCoords{white-space:pre-line;line-height:1.45}
 .ashore #position{padding-right:38px}
@@ -438,6 +438,11 @@ body.ashore:not(.lessoning):not(.offering) #status:not(.alert):not(.danger){left
 }
 .ashore footer,.ashore #dial,.ashore #quickSecure{display:none}
 .ashore #quickAshore{bottom:88px}
+@media(max-height:540px) and (min-width:630px){
+ .stationTrip:not(.ashore):has(#quickAshore:not([hidden])) :is(#quickAshore,#quickSecure){left:auto;right:3%;transform:none;bottom:auto;top:64px}
+ .stationTrip:not(.ashore):has(#quickAshore:not([hidden])) #quickSecure{top:106px}
+ .stationTrip:not(.ashore) #status.place{max-width:35vw}
+}
 .clean #walkPad{display:none}
 @media(max-width:740px){#quickAshore{bottom:200px;height:36px;font-size:12px}#walkPad{bottom:8px}#walkPad button{height:52px}.ashore #quickAshore{bottom:72px}}
 @media(max-height:540px){#quickAshore{bottom:164px}#walkPad button{height:42px}.ashore #quickAshore{bottom:58px}}

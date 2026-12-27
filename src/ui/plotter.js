@@ -7,8 +7,7 @@ import {lake,inland} from '../places/voyage.js'
 import {land,landAreas,lakeWater,shoals,lights} from '../places/geography.js'
 import {points} from '../places/sounder.js'
 import {shore,plotShore} from '../world/shoreline.js'
-import {plotBasin,plotHarbor,town} from '../places/harbor.js'
-import {whereabouts} from '../places/ashore.js'
+import {plotBasin,plotHarbor} from '../places/harbor.js'
 const $=id=>document.getElementById(id)
 const {abs,sin,cos,PI}=Math,rad=PI/180
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
@@ -243,7 +242,7 @@ export function drawChart(big,state){
   g.fillStyle='#092332d9';g.fillRect(-585,421,dx+46,65)
   path(g,[[-562,461],[-562,470],[-562+dx,470],[-562+dx,461]],'white',3)
   g.font='500 21px Inter Variable';g.fillStyle='white';g.fillText(n+(inland?' m':' NM'),-562+dx/2,445)
-  $('position').textContent=walker?'Ashore · '+(whereabouts(port,town,walker)||'Bayfield'):
+  $('position').textContent=walker?'Ashore · '+state.shoreName(walker):
    (inland?lake.name:'Lake Superior')+' · '+(zoomLevel>=2?'Depths in '+(unit.depthUnit==='ft'?'feet':'metres'):'North up')
   $('minus').disabled=!zoomLevel;$('plus').disabled=zoomLevel>=maxZoom
  }
