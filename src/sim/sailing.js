@@ -11,6 +11,11 @@ import {obstructed} from './obstacles.js'
 // Sails are raised and the motor is off unless the controls say otherwise.
 const {sin,cos,abs}=Math,rad=Math.PI/180
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),wrap=a=>((a%360)+360)%360
+// Guidance uses the same no-go angle and first angle of full flow as the sails.
+export function sailLimits(boat){
+ const start=31+(boat.cat?.close??0)
+ return {start,noGo:start+3,full:start+21}
+}
 // Wind coming from starboard is positive. Add forward boat velocity
 // to the bow component of the incoming wind, in knots.
 export function apparentWind(relative,wind,speed){
@@ -49,8 +54,8 @@ export function sail(state,controls,env,dt){
  const apparent=apparentWind(relative,wind,s.speed)
  const reach=clamp((abs(apparent.angle)-29)*.565,6,85)
  // A catamaran will not point as high as a boat with a keel or board.
- const cat=boat.cat,close=cat?cat.close:0
- const flow=clamp((angle-31-close)/21,0,1)*Math.min(1,wind,apparent.speed)
+ const cat=boat.cat,{start,noGo,full}=sailLimits(boat)
+ const flow=clamp((angle-start)/(full-start),0,1)*Math.min(1,wind,apparent.speed)
  // Reef selection survives a douse. Keep trim efficiency separate from area
  // so telltales and the trim bar still read full flow with less canvas.
  const previous=s.reef??0
@@ -94,8 +99,8 @@ export function sail(state,controls,env,dt){
  }
  s.auto=auto
  const throttle=throttleFor(boat,controls),motoring=throttle!==0
- if(angle<34+close&&canvas>.5&&!motoring)s.notice='In irons · Turn away from the wind'
- if(angle<31+close&&canvas>.5&&!motoring&&abs(s.speed)<.15&&boat.motor)s.notice='In irons · Use the motor to regain steerage'
+ if(angle<noGo&&canvas>.5&&!motoring)s.notice='In irons · Turn away from the wind'
+ if(angle<start&&canvas>.5&&!motoring&&abs(s.speed)<.15&&boat.motor)s.notice='In irons · Use the motor to regain steerage'
  if(!wind)s.notice=canvas>.5&&!motoring?'Calm · Start the motor or increase wind':''
  if(canvas<.5&&!motoring&&abs(s.speed)<1)s.notice=controls.engine&&boat.motor?'Motor in neutral · Choose Ahead or Astern':'Sails down · Raise a sail or start the motor'
  // The windward hull lifts when the wind's load on the sails outweighs the boat and her crew.

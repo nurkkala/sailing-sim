@@ -28,7 +28,7 @@
 <span id="motorHint" role="status"></span>
 <button id="camera" title="Change camera (C)"></button><button id="settings" title="Settings and how to sail"></button><button id="pause" title="Pause (Space)"></button>
 </nav>
-<div id="dial" class="round" role="slider" aria-label="Drag to steer" aria-valuemin="-35" aria-valuemax="35" tabindex="0" title="Drag the helm or use A / D"><canvas id="windDial" width="420" height="420"></canvas></div>
+<div id="dial" class="round" role="slider" aria-label="Drag to steer" aria-describedby="windBrief" aria-valuemin="-35" aria-valuemax="35" tabindex="0" title="Drag the helm or use A / D"><canvas id="windDial" width="420" height="420"></canvas><span id="windBrief" aria-label="Apparent wind" title="Apparent wind"></span></div>
 <button id="map" class="round" title="Chart plotter (M)"><canvas id="mini" width="460" height="460"></canvas><span id="expand"></span></button>
 <div id="engine" class="control" hidden><button data-throttle="-1" title="More astern (Q)">Astern</button><span>Motor<b id="throttle">Neutral</b></span><button data-throttle="1" title="More ahead (E)">Ahead</button></div>
 <div id="weatherUI">
@@ -65,10 +65,31 @@
 <div id="lesson" hidden role="status" aria-live="polite"><small id="lessonStep"></small><b id="lessonTitle"></b><p id="lessonText"></p><p id="lessonHint"></p><div id="lessonBar"><i></i></div><div id="lessonButtons"><button id="lessonSkip">Skip step</button><button id="lessonLeave">Leave lesson</button></div></div>
 <div id="lessonOffer" hidden><span>New to sailing?</span><button id="lessonStart">Take the first-sail lesson</button><button id="lessonLater">Not now</button></div>
 <div id="navLeg" hidden></div>
+<aside id="windDetail" hidden aria-labelledby="windTitle">
+ <div class="windHead"><h2 id="windTitle">Wind</h2><span id="windFrom"></span><button id="windClose" aria-label="Close wind details">×</button></div>
+ <div class="windBody">
+  <div>
+   <div class="windTable">
+    <b><i class="trueArrow"></i>True</b><span><small title="True wind speed">TWS</small><b id="tws"></b></span><span><small title="True wind angle">TWA</small><b id="twa"></b></span>
+    <b><i class="airArrow"></i>Apparent</b><span><small title="Apparent wind speed">AWS</small><b id="aws"></b></span><span><small title="Apparent wind angle">AWA</small><b id="awa"></b></span>
+   </div>
+   <div class="windBearing"><span id="windHeading"></span><span id="windMark" hidden></span></div>
+   <div class="tacks">
+    <div id="portTack">Port tack <b id="portTackCourse"></b><small>After tack</small></div>
+    <div id="stbdTack">Stbd tack <b id="stbdTackCourse"></b><small>After tack</small></div>
+   </div>
+  </div>
+  <div class="windTrends">
+   <div class="trendHead"><b>True wind</b><span id="windSpan"></span></div>
+   <div class="trend"><span>Speed<b id="windSpeeds"></b></span><svg viewBox="0 0 240 46" preserveAspectRatio="none" aria-hidden="true"><path/><circle r="3"/></svg></div>
+   <div class="trend"><span>From<b id="windDirections"></b></span><svg viewBox="0 0 240 46" preserveAspectRatio="none" aria-hidden="true"><path/><circle r="3"/></svg></div>
+  </div>
+ </div>
+</aside>
 <footer>
 <div class="readouts">
 <section id="log" role="button" tabindex="0" title="Speed, with the target for this wind angle. Tap for the polar."><small><i data-lucide="gauge"></i><span id="speedLabel">Speed</span><span id="speedTarget"></span></small><strong id="speed">6.2</strong> <em id="speedUnit">kn</em></section>
-<section><small><i data-lucide="wind"></i>Wind</small><strong id="wind">12.4</strong> <em id="windUnit">kn</em></section>
+<section id="windGauge" role="button" tabindex="0" title="True wind · Show wind angles, tack headings and history" aria-controls="windDetail" aria-expanded="false"><small><i data-lucide="wind"></i>Wind</small><strong id="wind">12.4</strong> <em id="windUnit">kn</em></section>
 <section id="sounder" role="button" tabindex="0" title="Estimated water depth from NOAA chart data"><small><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="#82deeb" stroke-width="1.7"><path d="M1 4q2-2 5 0t5 0t5 0t3 0M10 7v10m-4-4 4 4 4-4"/></svg><span id="depthLabel">Depth</span></small><strong id="depth">—</strong> <em id="depthUnit">ft</em></section>
 <section><small><i data-lucide="waves"></i>Heel</small><strong id="heel">12°</strong></section>
 </div>
@@ -207,7 +228,8 @@
 <p>Drag the dashboard slider toward Port or Stbd. Stay near the middle for small corrections. The number shows rudder angle. Release to center.</p>
 <p id="steerHelp">Drag the helm dial or the wooden wheel in cockpit view. Release to center. Steering needs water flowing past the rudder and reverses when backing up.</p>
 <h3>Trim</h3>
-<p>The orange arrow on the round dial shows where the wind comes from. The shaded wedge around it is the no-go zone. Point the bow outside it or the sails cannot drive the boat.</p>
+<p>Both arrows on the dial point into the wind. The solid orange arrow shows true wind. The hollow arrow and the numbers above the dial show apparent wind, what you feel as the boat moves. Point the bow outside the shaded no-go zone to sail.</p>
+<p>Compare the pink waypoint diamond with the two V marks on the rim. They show close-hauled headings for port and starboard tack. Tap <b>Wind</b> to see the headings, the wind angles and the last five minutes of wind. Tap again to close. You still steer.</p>
 <p>Hold <b>In</b> to pull a sail in or <b>Out</b> to ease it. The bar under each sail shows its power. Fill it. A highlighted button shows which way to go. Automatic sail trim in Settings does this for you.</p>
 <p>Watch the red port and green starboard yarns. Aim for both streaming aft. Trim in when the windward yarn lifts and ease when the leeward yarn lifts. Wind softens behind land.</p>
 <h3>Anchor and dock</h3>

@@ -42,7 +42,9 @@ import {droplets,strength} from './world/lens.js'
 import {starts,segments,lights,gap,inBounds,bounds,onLand} from './places/geography.js'
 import {sound} from './places/sounder.js'
 import {obstructed} from './sim/obstacles.js'
-import {steer,sail,apparentWind} from './sim/sailing.js'
+import {steer,sail,sailLimits,apparentWind} from './sim/sailing.js'
+import {readings,windHistory} from './sim/compass.js'
+import {showWind,toggleWind} from './ui/wind.js'
 import {legProgress,groundTrack,nearestMark,removeMark,moveMark,routeLimit,routeBook,routeName,keepRoute,renameRoute,dropRoute} from './sim/route.js'
 import {landing,stride,visit,flyback,whereabouts,eye as eyeHeight} from './places/ashore.js'
 import '@fontsource-variable/inter'
@@ -379,6 +381,7 @@ let waypoints=[],track=[],chartTransform,underway=false,plotWarningUntil=0
 // legFrom is where the leg to the next waypoint began: the last mark passed, or the boat when the leg was set.
 let legFrom=null,progress=null
 const overGround=groundTrack()
+const windLog=windHistory(),limits=sailLimits(vessel)
 let savedClock
 const {epoch:toEpoch,read:clockAt,localTime}=lakeClock(lakeId)
 function lakeEpoch(){return toEpoch($('dateTime').value)}
@@ -474,7 +477,7 @@ function binoculars(on){
  sight=on
  document.body.classList.toggle('sighting',on)
  $('optics').hidden=!on;boat.visible=!on
- if(on){sightYaw=walker?walker.a:a;sightAlt=0;toggleRadar(false)}
+ if(on){sightYaw=walker?walker.a:a;sightAlt=0;toggleRadar(false);toggleWind(false)}
  resize()
 }
 $('binoculars').onclick=()=>binoculars(true)
@@ -545,6 +548,7 @@ function tieUp(){
  heel=0
 }
 function restart(){
+ windLog.reset();toggleWind(false)
  feel=feedback()
  setPilot('off')
  overloadTime=capsized=0
@@ -901,6 +905,7 @@ function setAshore(on,instant=false){
  document.body.classList.remove('returning')
  if(on){
   if(!ashoreOn)return
+  toggleWind(false)
   const spot=stepOff()
   if(!spot)return
   walker=spot
@@ -1156,7 +1161,7 @@ function draw(){
  for(const o of cloths)if(o.visible)o.geometry.computeVertexNormals()
  renderer.render(scene,cam)
  if(below)cabin.render(renderer,cam,brightness,sunlight)
- updateUI()
+ updateUI(apparent)
  showWaypoint(drill||below?null:racingUI.course?racingUI.flag():waypoints[0],cam,!!racingUI.course,progress?.range)
 }
 refinish(boat)
@@ -1180,7 +1185,11 @@ function loop(now){
  if(!panel.open||movingChart){
  const settings=frameSettings()
  if(dt<=0&&!wx.local)simulate(0,settings)
- while(dt>0){let s=Math.min(dt,.032);simulate(s,settings);dt-=s}
+ while(dt>0){
+  const s=Math.min(dt,.032)
+  simulate(s,settings);dt-=s
+  windLog.record(simTime,wind,wx.local.direction+sky.gridAngle)
+ }
  if(!settings.auto)$('auto').checked=false
  if(movingChart){
   updateSky();traffic.update(simTime,racingUI.fleet);navigation();updateWatch();instruments();chart(true)
@@ -1369,6 +1378,7 @@ $('jump').onclick=()=>{
  if(circuit)sailLeg(circuit,x,z,movePoint[0],movePoint[1],-1)
  x=movePoint[0];z=movePoint[1];lift?.step(x,z,0,true)
  if(moveIndex>=0)waypoints.splice(0,moveIndex+1)
+ windLog.reset()
  legFrom=null;overGround(x,z,simTime,true)
  voyageLog.jump()
  track=[[x,z]];depth=sound(x,z);notice='';turn=rudder=speed=0
@@ -1668,7 +1678,7 @@ function adventureHint(){
  if(!mooring&&!completed)return dockHint(x,z,berth(),motor,order>neutral,unit,slowest())
  return ''
 }
-function updateUI(){
+function updateUI(air){
  if(adventure&&!completed&&reached(adventure,{x,z,mooring,walker})){
   completed=true
   $('outingState').textContent='Adventure complete'
@@ -1703,7 +1713,11 @@ function updateUI(){
  }
  $('heel').textContent=Math.round(abs(heel))+'°'
  navigation();updateWatch()
- compass({a,relative,wind,angles,small,rudder,walker:returning?.marker||walker});updateSteering();chart();instruments();teach();showTarget();drawLens()
+ const mark=drill||racingUI.course?null:waypoints[0]
+ const dial=readings({a,relative,wind,speed,air,grid:sky.gridAngle,x,z,mark,limits})
+ compass({a,dial,noGo:limits.noGo,angles,small,rudder,walker:returning?.marker||walker})
+ showWind(dial,mark,progress?.range,windLog.samples)
+ updateSteering();chart();instruments();teach();showTarget();drawLens()
 }
 function chartRunning(){return panel.open&&!$('atlas').hidden&&underway}
 function updateWatch(){
@@ -1772,6 +1786,7 @@ function show(id){
  if(returning)setAshore(false,true)
  if(panel.open){panel.close();return}
  resetInput();toggleRadar(false)
+ if(id!=='break')toggleWind(false)
  for(let k of ['break','prefs','atlas','guide','journal','polarView','sailPlan'])$(k).hidden=k!==id
  if(id==='prefs'){
   $('pilot').disabled=!!mooring||!!walker||!!capsized||!!drill||notice.startsWith('Aground')

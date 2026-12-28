@@ -322,6 +322,92 @@ body.lessoning #status,body.offering #status{top:auto;bottom:292px}body.lessonin
 }
 #lessonGuide{margin:4px 0 6px}
 
+/* Wind detail stays clear of the helm. The rose remains a single drag target. */
+#windGauge{cursor:pointer;border-radius:9px}
+#windGauge small::after{content:"";border:4px solid transparent;border-bottom:0;border-top-color:#9fe9fa}
+#windGauge[aria-expanded=true]{background:#8de8ff17}
+#windGauge[aria-expanded=true] small::after{transform:rotate(180deg)}
+#windBrief{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 6px);display:flex;align-items:center;gap:5px;pointer-events:none;white-space:nowrap;font:600 12px 'Inter Variable',sans-serif;font-variant-numeric:tabular-nums;background:#092437ec;color:#d6f7ff;border:var(--line);border-radius:12px;padding:4px 9px}
+#windBrief::before,.trueArrow,.airArrow{content:"";display:inline-block;width:12px;height:13px;background:#ffac49;clip-path:polygon(50% 0,100% 100%,50% 79%,0 100%)}
+#windBrief::before,.airArrow{background:#8bebff;clip-path:polygon(50% 0,100% 100%,0 100%,50% 0,50% 35%,26% 83%,74% 83%,50% 35%)}
+#windDetail{position:absolute;z-index:5;left:3%;bottom:calc(80px + clamp(158px,15vw,226px));width:min(355px,94vw);max-height:calc(100dvh - 162px - clamp(158px,15vw,226px));font-size:13px;line-height:1.25;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#0b2236;border:1px solid #abdcee52;box-shadow:0 10px 34px #04142050;border-radius:19px;padding:12px 15px 14px;font-variant-numeric:tabular-nums}
+.clean #windDetail,.sighting #windDetail,.ashore #windDetail{display:none}
+.windHead,.windBearing,.trendHead,.tacks,.trend{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.windHead{position:sticky;top:0;background:#0b2236}
+.windHead h2{font-size:25px;margin:0}
+#windFrom{flex:1;margin-left:4px;font-size:13px;color:#ffcf8a;font-weight:600}
+#windClose{width:34px;height:34px;font-size:22px}
+.windTable{display:grid;grid-template-columns:1.13fr 1fr 1fr;align-items:center;gap:8px 3px;padding:8px 0}
+.windTable span{display:grid;gap:2px}
+.windTable small,.tacks small{font-size:10px;color:#a3c3d5;letter-spacing:1.2px}
+.windTable>b{display:flex;align-items:center;gap:6px;color:#ffcf8a}
+.windTable>b:nth-of-type(2){color:#9cecff}
+.windTable b,.tacks b,.trendHead b{font-weight:600;white-space:nowrap}
+.windBearing{border-top:var(--line);padding:7px 0;color:#d7ebf7;font-size:12px}
+#windMark{color:#ffbde5}
+#windMark::before{content:'◆';margin-right:4px}
+.tacks>div{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:3px;border:1px solid #ff958433;border-radius:11px;background:#ff95840e;color:#ffac9e;padding:8px;font-size:12px}
+.tacks #stbdTack{color:#7be9d0;background:#7be9d00e;border-color:#7be9d033}
+.tacks b{color:white;font-size:14px}
+.tacks small{grid-column:1/-1;visibility:hidden;font-size:9px;color:inherit}
+.tacks .next small{visibility:visible}
+.tacks .next,.tacks #stbdTack.next{border-color:currentColor}
+.windTrends{margin-top:10px;border-top:var(--line);padding-top:8px}
+.trendHead span,.trend span{color:#afd2e3;font-size:11px}
+.trend{margin-top:7px;color:#8bebff;gap:6px}
+.trend:last-child{color:#ffbf72}
+.trend b{display:block;color:#fff;font-weight:550;white-space:nowrap}
+.trend span{min-width:98px}
+.trend svg{width:100%;min-width:0;height:35px;background:linear-gradient(#ffffff0a,#ffffff06),repeating-linear-gradient(90deg,#ffffff21 0 1px,transparent 1px 25%);border-bottom:var(--line)}
+.trend path{stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.trend circle{fill:currentColor}
+@media(max-width:740px){
+ #windBrief{left:-3px;transform:none;font-size:10px;bottom:calc(100% + 4px);gap:3px;padding:3px 5px}
+ #windDetail{bottom:calc(var(--dial-bottom) + var(--dial-size) + 34px);max-height:calc(100dvh - var(--dial-bottom) - var(--dial-size) - 104px);padding:9px 12px 12px}
+ .cockpit #windDetail{bottom:166px;max-height:calc(100dvh - 296px - var(--cockpit-dial))}
+ #windGauge small{gap:4px}
+}
+@media(max-width:360px){
+ #windDetail{font-size:12px}
+ .windTable>b{gap:3px}
+ .tacks b{font-size:12px}
+ #windGauge small svg{display:none}
+}
+@media(max-width:740px),(max-height:540px){
+ body:has(#windDetail:not([hidden])) :is(#navLeg,#nextMark,#status:not(.alert),#status.place){visibility:hidden}
+}
+body:has(#windDetail:not([hidden])) #status.alert:not(.place){z-index:6;top:4px;left:50%;transform:translateX(-50%);max-width:60vw;pointer-events:none}
+@media(max-height:540px){
+ #windDetail,.cockpit #windDetail{width:clamp(500px,58vw,670px);left:50%;transform:translateX(-50%);bottom:142px;max-height:calc(100dvh - 150px);padding:7px 13px 10px}
+ .windBody{display:grid;grid-template-columns:minmax(262px,1.32fr) 1fr;gap:12px;font-size:12px}
+ .windTable{padding:2px 0;gap:4px 3px}
+ .windTable>b{gap:3px}
+ .tacks b{font-size:12px}
+ .windHead h2{font-size:22px}
+ .windHead{margin-bottom:3px}
+ .trendHead span{font-size:10px}
+ .windBearing{padding:5px 0;font-size:11px}
+ .windTrends{border:0;margin:0;padding:4px 0}
+ .trend span{min-width:82px}
+ .trend b{white-space:normal}
+ .tacks>div{padding:4px;row-gap:0}
+ .trend{gap:2px}
+ #windBrief{left:-3px;transform:none;font-size:10px;padding:3px 5px}
+}
+@media(max-height:540px) and (max-width:797px){
+ #windDetail,.cockpit #windDetail{width:94vw;--base:max(137px,16vw + 42px);bottom:var(--base);max-height:calc(100dvh - var(--base) - 6px)}
+ #windBrief{font-size:10px;gap:2px;padding:3px 4px}
+ .tacks small{font-size:8px}
+}
+@media(max-height:340px){
+ #windBrief{font-size:9px;letter-spacing:-.25px}
+ #windBrief::before{width:9px;height:10px}
+ .windBearing{padding:3px 0}
+ .windTable{padding:0}
+ .windTable small{font-size:9px}
+ .windHead{margin-bottom:0}
+}
+
 /* Target speed and the polar. */
 #speedTarget{color:#9fe3c9;margin-left:1px;letter-spacing:.6px}#log{cursor:pointer}
 #polar{width:100%;max-width:300px;display:block;margin:4px auto 6px}

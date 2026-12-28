@@ -47,7 +47,13 @@ To save a shortcut, bookmark the trip after launching it. To play offline, downl
 
 ## Sailing physics
 
-The wind instrument and orange arrow show true wind. Trim hints, automatic trim and heel respond to apparent wind, which changes as the boat moves. Expect a little sideways drift to leeward. A hard turn costs speed, so build up speed before tacking. If you stall head to wind, use the motor to regain steerage.
+**Read the rose.** Both arrows point toward the wind source. The solid orange arrow shows true wind. The hollow blue arrow shows apparent wind, the air moving past the boat. The reading above the dial gives its angle off the bow and speed. The arrows line up at rest. In calm air, motoring ahead creates an apparent headwind. A dash means there is no direction to show.
+
+**Compare tacks.** The pink diamond on the rim points to the next waypoint. The two V marks show the closest headings where the sails get full flow, 52° off the wind on a monohull or 59° on the Hobie. The shaded no-go zone is narrower. Tap **Wind** for true bearings and the heading to aim for after a tack. The guides leave steering and autopilot alone.
+
+**Watch for shifts.** Tap **Wind** to open or close the live display. TWS and TWA give true wind speed and angle. AWS and AWA give apparent wind speed and angle. The two plots show local true wind speed and direction over the last five simulated minutes of this sail. They pause with the simulator and clear when you restart or relocate.
+
+Trim hints, automatic trim and heel respond to apparent wind, which changes as the boat moves. Expect a little sideways drift to leeward. A hard turn costs speed, so build up speed before tacking. If you stall head to wind, use the motor to regain steerage.
 
 The speed label changes to **Astern** when the boat actually moves backward. Switching the throttle to reverse takes time to slow the hull first. The cutter models propeller wash over the rudder under forward power. All four boats use approximate performance curves for simulation.
 
